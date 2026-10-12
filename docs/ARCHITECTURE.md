@@ -15,12 +15,12 @@ Status: design document written in Phase 0 (2026-10-12). No application code exi
 ```
 semester-os/
   lib/
-    main.dart                 bootstrap: DbGuard, ProviderScope, error hooks
+    main.dart                 bootstrap: DbGuard, AppHost (app or recovery screen), error hooks
     app/                      app.dart, router.dart (route-name constants), theme/ (tokens)
     core/
-      database/               AppDatabase (Drift), tables, triggers, DbGuard, migrations
+      database/               AppDatabase (Drift), tables, triggers, DbGuard, DbFiles (move/restore), migrations
       errors/                 Failure hierarchy with SEM-* codes, ring buffer, diagnostics
-      time/                   Clock provider, ZoneConverter (device), civil date/time types
+      time/                   Clock provider, civil_time.dart (CivilDate, CivilDateTime), zone_converter.dart (ZoneConverter)
       config/                 AppLimits (app-level tunables and value ranges)
       domain/                 pure-Dart shared value types (TaskStatus, SessionStatus, ThemePreference)
       widgets/                AppScaffold, AdaptiveNavigation, PageHeader, EmptyState, ErrorState,
@@ -131,9 +131,10 @@ Constraints and indexes:
 ## 6. Time model
 
 - `Clock` comes from `package:clock`, injected everywhere "now" is read. Tests use a fake clock.
-- Civil values (dates, minutes-of-day) are converted to instants through a `ZoneConverter`:
-  - In the app: Dart local `DateTime` construction (OS time-zone rules).
-  - In the scheduler tests: `package:timezone` with explicit zones (America/New_York, Europe/London, Asia/Manila).
+- Civil values are the pure-Dart types in `lib/core/time/civil_time.dart`: `CivilDate` (strict ISO `YYYY-MM-DD`, rejects `2026-02-30`, `addDays`, ISO `weekday`) and `CivilDateTime` (date + minute of day 0..1439; `CivilDateTime.endOfDay` is the 23:59 of a date-only deadline). They are what the database stores and what domain code passes around; instants are UTC epoch milliseconds.
+- Civil values are converted to instants through a `ZoneConverter` (`lib/core/time/zone_converter.dart`: `toInstant`, `fromInstant`, `offsetAt`):
+  - In the app: `LocalZoneConverter`, an `OffsetZoneConverter` driven by the offsets the OS reports (`DateTime.timeZoneOffset`), exposed as `zoneConverterProvider`. The DST rules below live in `OffsetZoneConverter`, not in per-platform behavior of `DateTime(...)` (which is unspecified for gaps and overlaps).
+  - In tests and the scheduler tests: `OffsetZoneConverter` with explicit zone rules (`test/support/fake_zones.dart`: Asia/Manila, America/New_York, Europe/London, Australia/Sydney), so no test depends on the host time zone. `package:timezone` stays an option for the scheduler package (Phase 3) if it needs real tz data.
 - DST rules: a nonexistent local time moves forward to the first valid minute; an ambiguous local time uses the earlier occurrence; durations are real elapsed minutes.
 - Time-zone change detection: on app resume, compare `DateTime.now().timeZoneOffset` and `timeZoneName` with the last seen values; on change or local-date change, recompute derived state (missed sessions, Today, nudges).
 
@@ -197,9 +198,10 @@ Triggers that raise the non-modal "Your plan needs attention" banner (never auto
 - Global hooks: `FlutterError.onError` and `PlatformDispatcher.instance.onError` record the failure and show ErrorState (Retry / Go to Today). No silent catch-alls in features.
 - Ring buffer of the last 200 error and lifecycle events. Entries hold code, exception type and stack frames only, never `toString()` of foreign exceptions (those can contain backup content or SQL).
 - Settings > About: app version, schema version, database size, last error code, "Copy diagnostics".
-- **DbGuard** runs before Drift opens the file: reads `PRAGMA user_version` (newer than the app → recovery screen) and `PRAGMA quick_check` (failure → recovery screen). A runtime `SqliteException` with a corrupt or not-a-database result code also routes to recovery.
-- Recovery screen: Restore from backup / Start fresh (moves `semesteros.db`, `-wal` and `-shm` together to a timestamped name; nothing is deleted) / Show details.
-- Before any future migration: `VACUUM INTO 'semesteros.db.bak'`.
+- **DbGuard** runs before Drift opens the file (`lib/core/database/db_guard.dart`). It opens the file read-only with raw sqlite3 (so it never creates, checkpoints into, or deletes anything) and reads `PRAGMA user_version` (newer than the app → `DatabaseTooNewFailure`, SEM-DB-002) then `PRAGMA quick_check` (anything but `ok`, or a SQLite error → `DatabaseCorruptFailure`, SEM-DB-001). SQLite reads a `-wal` next to the file, so committed data that was never checkpointed counts. A non-empty `-wal` with no main file is refused as corrupt (replaying it into a new file cannot be trusted); an empty main file is a fresh database. `bootstrap()` runs `openDatabaseSafely`, and `AppHost` shows the app or the recovery screen.
+- Runtime corruption: `ErrorLog.record` sets `ErrorLog.runtimeFailure` (SEM-DB-004) when an error is SQLITE_CORRUPT (11) or SQLITE_NOTADB (26), looking through Drift's `DriftRemoteException`, `DriftWrappedException` and `CouldNotRollBackException`. Providers report through `ErrorLogObserver`, so a corrupt read anywhere ends in `AppHost` closing the database and showing the recovery screen.
+- Recovery screen (`lib/app/recovery_app.dart`, copy in UX_FLOWS §11): Restore from a backup (only when `semesteros.db.bak` exists and itself passes DbGuard) / Start fresh / Show details (the error code only). Start fresh and Restore go through `DbFiles` (`lib/core/database/db_files.dart`): `semesteros.db`, `-wal` and `-shm` move together to `semesteros.<UTC stamp>.db` (+ `-wal`, `-shm`; `-1`, `-2` ... on a name clash); nothing is deleted, and a move that fails part-way is undone. Restore copies the backup to a staging file first, moves the current files aside, then installs the copy; the backup stays. Afterwards `AppHost` runs `openDatabaseSafely` again and restarts the app on the new file. A failed action shows SEM-DB-005.
+- Backup helper: `DbGuard.backup` / `DbFiles.createBackup` write `semesteros.db.bak` with `VACUUM INTO` (temp name, then rename, so a stale backup is replaced and a failed run keeps the old one). It refuses an unhealthy database. `openDatabaseSafely` calls it before Drift can migrate a file whose `user_version` is older than the app's (never for a new or current file).
 
 ## 11. Backup format
 

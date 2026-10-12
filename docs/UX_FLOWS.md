@@ -121,7 +121,13 @@ Reachable from Plan at any time and as the Today secondary card on weekStartDay 
 
 ## 11. Recovery screen
 
-"SemesterOS couldn't open your data safely." Options: "Restore from a backup" · "Start fresh (your current data stays saved as a file; nothing is deleted)" · "Show details" (error code, no content).
+Shown instead of the app when the data file is refused at start, or when corruption surfaces while the app runs. A screen with the platform navigation bar (title "SemesterOS"): the message "SemesterOS couldn't open your data safely." (at runtime: "SemesterOS couldn't read your data safely."; for a file from a newer app: "This data was made by a newer version of SemesterOS." plus "Update SemesterOS to open it, or restore an older backup."), then a list:
+
+- "Restore from a backup" ("Use the backup saved on this phone."): present only when a backup file exists and passes the same integrity check; absent otherwise, so every visible control works. Moves the current files aside, installs the backup (which stays), reopens the app.
+- "Start fresh" ("Your current data stays saved as a file; nothing is deleted."): moves the database and its `-wal` and `-shm` files together to a timestamped name, then opens an empty database.
+- "Show details" / "Hide details": reveals "Error code SEM-DB-001" and nothing else (no file content, no version dump).
+
+While an action runs both are disabled. If it fails: "Couldn't finish. Your files are still on this phone. Error code SEM-DB-005", and the buttons work again. Neither action asks for confirmation because neither deletes anything; the moved files stay in the app folder.
 
 ## 12. Reminders (Phase 7)
 

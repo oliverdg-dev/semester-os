@@ -1,6 +1,8 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../database/db_guard.dart';
 import 'failure.dart';
 
 /// One diagnostics entry. Holds the failure code, the exception type and stack
@@ -32,14 +34,27 @@ class ErrorLog {
   final Clock _clock;
   final List<ErrorLogEntry> _entries = [];
 
+  /// Set once a corruption error (SQLITE_CORRUPT or NOTADB) is recorded after
+  /// the database was opened. The app host listens and switches to the
+  /// recovery screen (ARCHITECTURE §10).
+  final ValueNotifier<Failure?> runtimeFailure = ValueNotifier(null);
+
   List<ErrorLogEntry> get entries => List.unmodifiable(_entries);
   ErrorLogEntry? get last => _entries.isEmpty ? null : _entries.last;
 
   /// Records [error] without keeping its message text.
   ErrorLogEntry record(Object error, [StackTrace? stack]) {
+    final Failure failure = error is Failure
+        ? error
+        : DbGuard.isCorruption(error)
+        ? const DatabaseRuntimeCorruptFailure()
+        : const UnexpectedFailure();
+    if (failure is DatabaseRuntimeCorruptFailure) {
+      runtimeFailure.value = failure;
+    }
     final entry = ErrorLogEntry(
       at: _clock.now(),
-      code: error is Failure ? error.code : const UnexpectedFailure().code,
+      code: failure.code,
       type: error.runtimeType.toString(),
       frames: _frames(stack),
     );

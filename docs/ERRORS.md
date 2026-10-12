@@ -6,10 +6,11 @@ Status: initial catalogue from Phase 0 (2026-10-12). Codes are added as features
 
 | Code | Where | User message | Cause | Fix |
 |---|---|---|---|---|
-| SEM-DB-001 | open | "SemesterOS couldn't open your data safely." | `quick_check` failed or file is not a database | Restore from a backup, or Start fresh (old files kept) |
+| SEM-DB-001 | open | "SemesterOS couldn't open your data safely." | `quick_check` failed, file is not a database, or a `-wal` file is left with no database file | Restore from a backup, or Start fresh (old files kept) |
 | SEM-DB-002 | open | "This data was made by a newer version of SemesterOS." | `user_version` newer than the app | Update the app, or restore an older backup |
 | SEM-DB-003 | any write | "Couldn't save. Nothing was changed." | SQLite write failed (disk full, constraint) | Free space and retry; report with diagnostics if it repeats |
-| SEM-DB-004 | runtime | "SemesterOS couldn't read your data safely." | corruption detected after open | Recovery screen |
+| SEM-DB-004 | runtime | "SemesterOS couldn't read your data safely." | SQLITE_CORRUPT or SQLITE_NOTADB surfaced after open (also through Drift's isolate and statement wrappers) | The app switches to the recovery screen |
+| SEM-DB-005 | recovery | "Couldn't finish. Your files are still on this phone." | moving the database files aside or copying the backup failed (permissions, disk full) | Retry; nothing was deleted, and moved files stay in the app folder |
 | SEM-PLAN-001 | accept | "Your plan changed. Regenerate?" | inputs changed since the proposal (DataVersion) | Regenerate the proposal |
 | SEM-PLAN-002 | accept | "Your plan changed. Regenerate?" | time passed a proposed or existing session start | Regenerate the proposal |
 | SEM-PLAN-003 | generate | "Couldn't build a plan. Nothing was changed." | scheduler threw (bug) | Retry; report with diagnostics |

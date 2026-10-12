@@ -60,3 +60,14 @@ final class DatabaseRuntimeCorruptFailure extends Failure {
   @override
   String get userMessage => "SemesterOS couldn't read your data safely.";
 }
+
+/// "Restore from a backup" or "Start fresh" could not finish. No file was
+/// deleted.
+final class DatabaseRecoveryFailure extends Failure {
+  const DatabaseRecoveryFailure();
+  @override
+  String get code => 'SEM-DB-005';
+  @override
+  String get userMessage =>
+      "Couldn't finish. Your files are still on this phone.";
+}

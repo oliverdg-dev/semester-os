@@ -48,3 +48,6 @@ app.*.map.json
 
 # graphify knowledge graph (local, rebuilt with: graphify update .)
 graphify-out/
+
+# Agent worktrees
+.claude/worktrees/

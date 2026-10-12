@@ -8,6 +8,8 @@
 - Today leads with the next-action block and the date; empty states sit at the top of the page.
 - Color: every Material role mapped and contrast-tested; capacity warnings use an indigo ink, red only for real errors; subject colors kept apart from the accent and warnings.
 - Type: tabular numeric, timer and date-line styles.
+- Safe database opening: integrity and version checks before open, a recovery screen (Restore, Start fresh that never deletes, Show details) on both platforms, and routing for corruption found while running.
+- Civil time for deadlines and study times, so a 23:59 deadline stays 23:59 after travelling across time zones.
 - Developer workflow: `/harness` (dev, independent QA, ops) and `LEARNING.md`.
 
 ### Phase 1: Foundation

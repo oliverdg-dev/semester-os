@@ -11,6 +11,7 @@ void main() {
     const DatabaseTooNewFailure(found: 2, supported: 1),
     const DatabaseWriteFailure(),
     const DatabaseRuntimeCorruptFailure(),
+    const DatabaseRecoveryFailure(),
   ];
 
   test('every Failure subclass in failure.dart is listed in this test', () {
