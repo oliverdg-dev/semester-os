@@ -362,3 +362,12 @@ Also read: package source of `flutter_file_dialog` 3.3.3, `file_picker` 13.1.0, 
 - Storage Access Framework: https://developer.android.com/training/data-storage/shared/documents-files
 - Apple document picker: https://developer.apple.com/documentation/uikit/uidocumentpickerviewcontroller
 - Alarm limit (third-party mirror of AOSP, check against AOSP): https://gitlab.e.foundation/e/os/android_frameworks_base/-/commit/0187de1e096e62aa878b95abd26519cff4118c75
+
+## Owner decisions (2026-10-13)
+
+- D1: accepted. Export success = the platform save returned a location without an exception; `lastSuccessfulExportAt` is written then. A null result (cancel) or an exception changes nothing.
+- D2: accepted. Inexact alarms with honest copy in Settings > Reminders: "Reminders may arrive a little late." No exact-alarm permission.
+- D3: accepted. New code SEM-BACKUP-015 "Couldn't open that file." for a pick or copy failure on import.
+- D4: accepted. Placeholder monochrome notification icon until one is designed.
+- D5: accepted. Suppress reminder banners while the app is in the foreground on iOS.
+- D6: accepted. Suggested export name `semesteros-backup-YYYY-MM-DD-HHmm.json`.

@@ -41,6 +41,7 @@ Companion docs: [ARCHITECTURE](ARCHITECTURE.md) · [SCHEDULING_ALGORITHM](SCHEDU
 | BD4 | Commits never list Claude as co-author; `CLAUDE.md` is local and gitignored | Owner, 2026-10-12 |
 | BD5 | UI and UX work goes through the **impeccable** skill (direction, critique, audit, polish; its native iOS/Android references) with **tasteskill** (`design-taste-frontend`) anti-slop rules and pre-flight check as a second lens, so screens do not look templated. tasteskill targets web landing pages, so only its anti-slop rules apply, not its web stack advice. Both run locally at no cost. See the design gate under Git and change management. | Owner, 2026-10-12 |
 | BD6 | Platform design language is **adaptive**: iOS follows the HIG (Cupertino tab bar and navigation, sheets, switches, pickers, edge-swipe back), Android follows Material 3. One shared theme of tokens feeds both. | Owner, 2026-10-12 |
+| BD7 | Phase 7 choices (spike D1-D6): export success = save completed without error; inexact reminders with "Reminders may arrive a little late" copy; SEM-BACKUP-015 for a failed import pick; placeholder notification icon; no reminder banner while the iOS app is open; export file `semesteros-backup-YYYY-MM-DD-HHmm.json`. See docs/spikes/phase7-files-and-notifications.md. | Owner, 2026-10-13 |
 
 ## Pending owner decisions
 
