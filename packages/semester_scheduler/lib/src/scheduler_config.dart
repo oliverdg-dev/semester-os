@@ -61,4 +61,14 @@ class SchedulerConfig {
 
   /// Look-ahead used by the overloaded-day warning.
   final int overloadLookaheadDays;
+
+  /// Score value of [priority]; a missing entry is a configuration bug.
+  double priorityValue(TaskPriority priority) =>
+      priorityValues[priority] ??
+      (throw StateError('priorityValues has no entry for $priority'));
+
+  /// Importance of a task without a grade weight, by [type].
+  double typeImportanceValue(TaskType type) =>
+      typeImportance[type] ??
+      (throw StateError('typeImportance has no entry for $type'));
 }

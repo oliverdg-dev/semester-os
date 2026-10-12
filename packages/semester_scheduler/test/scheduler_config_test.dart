@@ -32,6 +32,37 @@ void main() {
     expect(documented, isNotEmpty);
   });
 
+  test('every documented key is a SchedulerConfig field and vice versa', () {
+    // Add a field to SchedulerConfig, add its row to §7 and to this list.
+    const configKeys = {
+      'weights.urgency',
+      'weights.priority',
+      'weights.importance',
+      'weights.pressure',
+      'priorityValues',
+      'typeImportance',
+      'minSessionMinutes',
+      'maxSessionsPerTaskPerDay',
+      'defaultHorizonCapDays',
+      'startRoundingMinutes',
+      'overloadLookaheadDays',
+    };
+    expect(documented.keys.toSet(), configKeys);
+  });
+
+  test('the §5 score formula uses the same weights as the §7 table', () {
+    final doc = File('../../docs/SCHEDULING_ALGORITHM.md').readAsStringSync();
+    final formula = RegExp(
+      r'score = ([0-9.]+)·urgency \+ ([0-9.]+)·priority \+ '
+      r'([0-9.]+)·importance \+ ([0-9.]+)·pressure',
+    ).firstMatch(doc);
+    expect(formula, isNotNull);
+    expect(double.parse(formula!.group(1)!), config.weights.urgency);
+    expect(double.parse(formula.group(2)!), config.weights.priority);
+    expect(double.parse(formula.group(3)!), config.weights.importance);
+    expect(double.parse(formula.group(4)!), config.weights.pressure);
+  });
+
   test('scoring weights match the documented defaults', () {
     expect(
       config.weights.urgency,
