@@ -73,6 +73,8 @@ final class ExistingSession with ValueEquality {
     this.isAdHoc = false,
     this.segmentStartedAtUtcMs,
     this.accumulatedSeconds = 0,
+    this.startedAtUtcMs,
+    this.endedAtUtcMs,
   }) {
     if (key.isEmpty) throw ArgumentError.value(key, 'key', 'must not be empty');
     if (plannedEndUtcMs < plannedStartUtcMs) {
@@ -89,6 +91,15 @@ final class ExistingSession with ValueEquality {
         'must not be negative',
       );
     }
+    final started = startedAtUtcMs;
+    final ended = endedAtUtcMs;
+    if (started != null && ended != null && ended < started) {
+      throw ArgumentError.value(
+        ended,
+        'endedAtUtcMs',
+        'must not be before startedAtUtcMs',
+      );
+    }
   }
 
   /// The caller's opaque id for this session; echoed in warnings.
@@ -101,6 +112,12 @@ final class ExistingSession with ValueEquality {
   final bool isAdHoc;
   final int? segmentStartedAtUtcMs;
   final int accumulatedSeconds;
+
+  /// When the student really started and finished (completed or skipped
+  /// sessions). When both are present they, not the planned times, are the busy
+  /// interval of the session (SCHEDULING_ALGORITHM §4 step 4).
+  final int? startedAtUtcMs;
+  final int? endedAtUtcMs;
 
   /// Real planned minutes (whole minutes, never negative).
   int get plannedMinutes =>
@@ -117,6 +134,8 @@ final class ExistingSession with ValueEquality {
     isAdHoc,
     segmentStartedAtUtcMs,
     accumulatedSeconds,
+    startedAtUtcMs,
+    endedAtUtcMs,
   ];
 }
 

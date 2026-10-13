@@ -4,6 +4,7 @@ import 'package:semester_scheduler/semester_scheduler.dart';
 import 'package:test/test.dart';
 
 import 'support/fixtures.dart';
+import 'support/format.dart';
 
 final _now = utcMs(2026, 10, 13, 4); // Tuesday 12:00 Manila
 
@@ -91,16 +92,27 @@ void main() {
       }
     });
 
-    test('the allocation and capacity stages are placeholders for now', () {
-      // Batch 2 replaces this test with real allocation tests. It pins the
-      // current contract: nothing is placed, nothing is silently dropped.
+    test('the busy scenario is planned in priority order around the pinned '
+        'session, with nothing left over', () {
       final result = plan(_busyInput());
-      expect(result.sessions, isEmpty);
-      expect(
-        result.unscheduled.fold<int>(0, (sum, u) => sum + u.minutes),
-        195, // 120 + 45 + 90, minus the pinned 60 minutes of 'a'
-      );
+      // 'c' is overdue (first), then 'b' (high priority), then the exam 'a',
+      // of which 60 of 120 minutes are already pinned for Thursday 10:00.
+      expect(plannedText(result), [
+        'c 10-13 12:00-13:00',
+        'c 10-13 13:10-13:40',
+        'b 10-13 13:50-14:35',
+        'a 10-13 14:45-15:45',
+      ]);
+      expect(result.sessions.first.reasons, [
+        const OverdueReason(),
+        const SplitLargeTaskReason(1, 2),
+      ]);
+      expect(result.unscheduled, isEmpty);
       expect(result.capacity.requiredMinutes, 195);
+      expect(result.sessions.fold<int>(0, (sum, s) => sum + minutesOf(s)), 195);
+      for (final s in result.sessions) {
+        expect(s.startUtcMs, greaterThanOrEqualTo(result.earliestStartUtcMs));
+      }
     });
 
     test(

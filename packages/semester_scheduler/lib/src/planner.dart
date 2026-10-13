@@ -1,9 +1,15 @@
+import 'allocation.dart';
+import 'busy.dart';
+import 'capacity.dart';
 import 'effort.dart';
 import 'horizon.dart';
 import 'inputs.dart';
 import 'outputs.dart';
+import 'report.dart';
 import 'scoring.dart';
+import 'session_warnings.dart';
 import 'slots.dart';
+import 'zone_converter.dart';
 
 /// Plans study sessions (SCHEDULING_ALGORITHM §1). Pure and deterministic: the
 /// same [input] always gives an equal [ScheduleResult], in the same order. It
@@ -13,22 +19,21 @@ import 'slots.dart';
 ///
 /// 1. horizon: [resolveHorizon] (defaults, cap, explicit override);
 /// 2. slots: [expandFreeSlots] (availability minus exceptions, civil to
-///    instants with DST rules, nothing before now rounded up);
+///    instants with DST rules, nothing before now rounded up) over the horizon
+///    and on to the end of the term, then [subtractBusy] (existing sessions
+///    from [collectBusyTime], padded by the break);
 /// 3. effort: [effortToSchedule] per task (pinned and out-of-horizon planned
 ///    sessions subtracted);
 /// 4. score: [rankTasks] (urgency, priority, importance, pressure, tie-breaks);
-/// 5. allocate: [allocate], **placeholder**. Phase 3 batch 2 replaces it with
-///    the greedy day-by-day allocation (busy-time subtraction with break
-///    padding, daily limit, splitting, exam revision window, pinned sessions
-///    and their conflicts). Until then it proposes nothing and reports every
-///    minute as unscheduled;
-/// 6. capacity: [summarizeCapacity], **placeholder**. Batch 2 makes it the
-///    whole-term check without the horizon cap and adds `termOverload`,
-///    `deadlineAtRisk` and `overloadedDay`. Until then it compares free minutes
-///    inside the horizon with required effort and adds no warning.
+/// 5. allocate: [allocate], the greedy day-by-day placement (daily limit,
+///    splitting, exam revision window);
+/// 6. report: [buildCapacityReport] (whole-term capacity, unscheduled reasons,
+///    `deadlineAtRisk`, `overloadedDay`, `termOverload`) and [sessionWarnings]
+///    (pinned conflicts, completed tasks, sessions after the deadline).
 ScheduleResult plan(SchedulerInput input) {
   final zone = input.zone;
   final config = input.config;
+  final settings = input.settings;
 
   // Stage 1: horizon.
   final horizon = resolveHorizon(
@@ -43,18 +48,9 @@ ScheduleResult plan(SchedulerInput input) {
     input.nowUtcMs,
     config.startRoundingMinutes,
   );
+  final today = zone.fromInstant(input.nowUtcMs).date;
 
-  // Stage 2: free slots.
-  final slots = expandFreeSlots(
-    zone: zone,
-    from: horizon.start,
-    to: horizon.end,
-    availability: input.availability,
-    exceptions: input.exceptions,
-    notBeforeUtcMs: earliestStart,
-  );
-
-  // Stage 3: effort to schedule.
+  // Stage 3 (before slots, which need the term end): effort to schedule.
   final work = <TaskWork>[];
   for (final task in input.tasks) {
     final deadline = zone.toInstant(task.deadline);
@@ -75,8 +71,42 @@ ScheduleResult plan(SchedulerInput input) {
     );
   }
 
+  // Stage 2: free slots over the horizon and on to the end of the term, with
+  // existing sessions cut out.
+  final end = termEnd(
+    work: work,
+    horizon: horizon,
+    config: config,
+    zone: zone,
+    today: today,
+  );
+  final slotsEnd = end.date.isAfter(horizon.end) ? end.date : horizon.end;
+  final rawSlots = expandFreeSlots(
+    zone: zone,
+    from: horizon.start,
+    to: slotsEnd,
+    availability: input.availability,
+    exceptions: input.exceptions,
+    notBeforeUtcMs: earliestStart,
+  );
+  final busy = collectBusyTime(
+    sessions: input.sessions,
+    nowUtcMs: input.nowUtcMs,
+    horizonStart: horizon.start,
+    horizonEnd: horizon.end,
+    zone: zone,
+  );
+  final slots = subtractBusy(
+    rawSlots,
+    paddedUnion(busy.blocks, settings.breakMinutes * msPerMinute),
+  );
+  final term = TermCapacity(
+    slots: slots,
+    countedMinutes: busy.countedMinutes,
+    dailyLimitMinutes: settings.dailyLimitMinutes,
+  );
+
   // Stage 4: score and order (ranked for the first planned day).
-  final today = zone.fromInstant(input.nowUtcMs).date;
   final firstDay = today.isAfter(horizon.start) ? today : horizon.start;
   final ranked = rankTasks(
     work: work.where((w) => w.effortToSchedule > 0),
@@ -86,14 +116,33 @@ ScheduleResult plan(SchedulerInput input) {
     zone: zone,
   );
 
-  // Stage 5: allocation (placeholder).
-  final allocation = allocate(ranked: ranked, slots: slots, input: input);
+  // Stage 5: allocation.
+  final allocation = allocate(
+    input: input,
+    horizon: horizon,
+    work: work,
+    slots: slots,
+    busy: busy,
+    term: term,
+  );
 
-  // Stage 6: capacity (placeholder).
-  final capacity = summarizeCapacity(slots: slots, work: work);
+  // Stage 6: capacity, unscheduled reasons and warnings.
+  final report = buildCapacityReport(
+    input: input,
+    horizon: horizon,
+    work: work,
+    order: [for (final r in ranked) r.work.task.key],
+    term: term,
+    allocation: allocation,
+    busy: busy,
+    end: end,
+    today: today,
+  );
 
   final warnings = <PlanWarning>[
     for (final w in _overdueOrder(work)) TaskOverdue(w.task.key),
+    ...sessionWarnings(input: input, busy: busy, work: work),
+    ...report.warnings,
   ];
 
   return ScheduleResult(
@@ -101,9 +150,9 @@ ScheduleResult plan(SchedulerInput input) {
     horizonEnd: horizon.end,
     earliestStartUtcMs: earliestStart,
     sessions: allocation.sessions,
-    unscheduled: allocation.unscheduled,
+    unscheduled: report.unscheduled,
     warnings: warnings,
-    capacity: capacity,
+    capacity: report.summary,
   );
 }
 
@@ -117,56 +166,4 @@ List<TaskWork> _overdueOrder(List<TaskWork> work) {
       return byCreated != 0 ? byCreated : a.task.key.compareTo(b.task.key);
     });
   return overdue;
-}
-
-/// What the allocation stage produced.
-final class Allocation {
-  const Allocation({required this.sessions, required this.unscheduled});
-
-  final List<ProposedSession> sessions;
-  final List<UnscheduledItem> unscheduled;
-}
-
-/// Stage 5. PLACEHOLDER: places nothing. Every task's effort is reported
-/// unscheduled, in priority order, as `noAvailability` when the horizon has no
-/// free slot at all and `notEnoughTime` otherwise. Replaced in Phase 3 batch 2.
-Allocation allocate({
-  required List<RankedTask> ranked,
-  required List<FreeSlot> slots,
-  required SchedulerInput input,
-}) {
-  final reason = slots.isEmpty
-      ? UnscheduledReason.noAvailability
-      : UnscheduledReason.notEnoughTime;
-  return Allocation(
-    sessions: const [],
-    unscheduled: [
-      for (final r in ranked)
-        UnscheduledItem(
-          taskKey: r.work.task.key,
-          minutes: r.work.effortToSchedule,
-          reason: reason,
-        ),
-    ],
-  );
-}
-
-/// Stage 6. PLACEHOLDER: free minutes inside the horizon versus the effort
-/// still to place. Replaced in Phase 3 batch 2 by the whole-term check.
-CapacitySummary summarizeCapacity({
-  required List<FreeSlot> slots,
-  required List<TaskWork> work,
-}) {
-  var available = 0;
-  for (final s in slots) {
-    available += s.minutes;
-  }
-  var required = 0;
-  for (final w in work) {
-    required += w.effortToSchedule;
-  }
-  return CapacitySummary(
-    availableMinutes: available,
-    requiredMinutes: required,
-  );
 }

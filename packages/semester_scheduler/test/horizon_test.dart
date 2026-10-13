@@ -173,9 +173,11 @@ void main() {
 
   group('no session before now (through plan)', () {
     // Window 09:00-17:00 Manila on the 13th; one-day horizon so capacity is
-    // exactly the free time left today.
+    // exactly the free time left today (the daily limit is lifted so that only
+    // the slots decide).
     SchedulerInput at(int now) => input(
       now: now,
+      settings: defaultSettings(dailyLimit: 24 * 60),
       availability: weekly([2], 9 * 60, 17 * 60),
       horizonStart: _today,
       horizonEnd: _today,
@@ -219,6 +221,7 @@ void main() {
       final result = plan(
         input(
           now: manilaNow(12, 0),
+          settings: defaultSettings(dailyLimit: 24 * 60),
           availability: weekly([1, 2], 9 * 60, 17 * 60),
           horizonStart: _today.addDays(-1),
           horizonEnd: _today,
@@ -243,15 +246,20 @@ void main() {
       );
       expect(result.horizonStart, _today);
       expect(result.horizonEnd, _today.addDays(6));
-      expect(result.warnings, [
+      expect(result.warnings.whereType<TaskOverdue>(), [
         const TaskOverdue('late-2'),
         const TaskOverdue('late-1'),
         const TaskOverdue('late-3'),
       ]);
       expect(result.capacity.requiredMinutes, 180);
+      // Overdue work is placed in the earliest free slots, so all of it fits.
+      expect(result.unscheduled, isEmpty);
       expect(
-        {for (final u in result.unscheduled) u.taskKey: u.minutes},
-        {'late-2': 60, 'late-1': 90, 'late-3': 30},
+        result.sessions.fold<int>(
+          0,
+          (sum, s) => sum + (s.endUtcMs - s.startUtcMs) ~/ 60000,
+        ),
+        180,
       );
     });
 
@@ -268,7 +276,9 @@ void main() {
         ),
       );
       // Deadline exactly now is not before now: not overdue.
-      expect(result.warnings, [const TaskOverdue('past')]);
+      expect(result.warnings.whereType<TaskOverdue>(), [
+        const TaskOverdue('past'),
+      ]);
     });
 
     test('with no tasks the horizon is today through today + 6', () {

@@ -38,11 +38,16 @@ CivilDateTime civil(
   int minute = 0,
 ]) => CivilDateTime(CivilDate(year, month, day), hour * 60 + minute);
 
-SchedulerSettings defaultSettings() => SchedulerSettings(
-  preferredSessionMinutes: 60,
-  breakMinutes: 10,
-  dailyLimitMinutes: 240,
-  examRevisionDays: 7,
+SchedulerSettings defaultSettings({
+  int preferred = 60,
+  int breakMinutes = 10,
+  int dailyLimit = 240,
+  int examRevisionDays = 7,
+}) => SchedulerSettings(
+  preferredSessionMinutes: preferred,
+  breakMinutes: breakMinutes,
+  dailyLimitMinutes: dailyLimit,
+  examRevisionDays: examRevisionDays,
 );
 
 PlanTask task(
@@ -71,6 +76,10 @@ ExistingSession session(
   SessionStatus status = SessionStatus.planned,
   bool pinned = false,
   bool adHoc = false,
+  int? segmentStartedAt,
+  int accumulatedSeconds = 0,
+  int? startedAt,
+  int? endedAt,
 }) => ExistingSession(
   key: key,
   taskKey: taskKey,
@@ -79,6 +88,10 @@ ExistingSession session(
   status: status,
   isPinned: pinned,
   isAdHoc: adHoc,
+  segmentStartedAtUtcMs: segmentStartedAt,
+  accumulatedSeconds: accumulatedSeconds,
+  startedAtUtcMs: startedAt,
+  endedAtUtcMs: endedAt,
 );
 
 /// Enabled windows for the given ISO weekdays.
@@ -105,6 +118,7 @@ SchedulerInput input({
   CivilDate? horizonStart,
   CivilDate? horizonEnd,
   SchedulerConfig config = const SchedulerConfig(),
+  SchedulerSettings? settings,
 }) => SchedulerInput(
   nowUtcMs: now,
   zone: zone ?? sendableManila,
@@ -112,7 +126,7 @@ SchedulerInput input({
   sessions: sessions,
   availability: availability,
   exceptions: exceptions,
-  settings: defaultSettings(),
+  settings: settings ?? defaultSettings(),
   horizonStart: horizonStart,
   horizonEnd: horizonEnd,
   config: config,

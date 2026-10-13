@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Phase 3: Scheduling engine (in progress)
-- Engine API (inputs, structured outputs, no ids, no user-facing text), time-zone-aware slot expansion with DST rules, effort to schedule, planning horizon and scoring with deterministic tie-breaks. Allocation and capacity checks follow.
+- Engine API (inputs, structured outputs, no ids, no user-facing text), time-zone-aware slot expansion with DST rules, effort to schedule, planning horizon and scoring with deterministic tie-breaks. Allocation (busy time, breaks, daily limit, splitting, exam revision window), pinned sessions with structured conflicts, whole-term capacity warnings and "Why here?" reasons; 200 tasks over 16 weeks plan in about 60 ms.
 
 ### Phase 2: Database and core data (in progress)
 - Schema v1: all nine tables, CHECK constraints tied to `AppLimits`, the one-live-session index and DataVersion triggers, with a committed Drift schema snapshot and a test that fails on any unrecorded change.

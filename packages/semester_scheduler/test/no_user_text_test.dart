@@ -23,6 +23,26 @@ final _developerMessage = RegExp(
   r'UnsupportedError|UnimplementedError|AssertionError)\b',
 );
 final _letters = RegExp(r'[A-Za-z]{2,}');
+final _simpleString = RegExp(r'''(?:'[^'\n]*'|"[^"\n]*")''');
+
+/// Whether the literal that follows [prefix] is an argument of the last
+/// `throw`/`assert`/exception-constructor in the statement, i.e. it sits inside
+/// parentheses opened after that token and not yet closed. A literal that is
+/// merely in the same statement (`cond ? throw X : 'Text'`,
+/// `throw X('m') ? ... : 'Text'`) is user-facing.
+bool _isDeveloperArgument(String prefix) {
+  final matches = _developerMessage.allMatches(prefix).toList();
+  if (matches.isEmpty) return false;
+  final after = prefix
+      .substring(matches.last.end)
+      .replaceAll(_simpleString, "''");
+  var depth = 0;
+  for (final c in after.split('')) {
+    if (c == '(') depth++;
+    if (c == ')') depth--;
+  }
+  return depth > 0;
+}
 
 /// Finds string literals outside comments, with the text of the statement they
 /// sit in up to the literal (statements end at `;`, `{` or `}`).
@@ -119,7 +139,7 @@ List<String> userFacingLiterals(String source) {
   for (final literal in findLiterals(source)) {
     if (!_letters.hasMatch(literal.text)) continue;
     final prefix = literal.statementPrefix;
-    if (_directive.hasMatch(prefix) || _developerMessage.hasMatch(prefix)) {
+    if (_directive.hasMatch(prefix) || _isDeveloperArgument(prefix)) {
       continue;
     }
     offenders.add('line ${literal.line}: "${literal.text}"');
@@ -189,6 +209,48 @@ void main() {
       expect(
         userFacingLiterals(
           "final e = ArgumentError.value(1, 'x', 'must be 1');",
+        ),
+        isEmpty,
+      );
+    });
+
+    test('flags a literal that only shares a statement with a throw', () {
+      expect(
+        userFacingLiterals(
+          "String f(bool c) => c ? throw StateError('x') : 'Text';",
+        ),
+        hasLength(1),
+      );
+      expect(
+        userFacingLiterals(
+          "String f(bool c) => c ? 'Text' : throw StateError('x');",
+        ),
+        hasLength(1),
+      );
+      expect(
+        userFacingLiterals("String f(bool c) => c ? throw X : 'Text here';"),
+        hasLength(1),
+      );
+      expect(
+        userFacingLiterals("final s = assert(ok) ? 'Shown to the user' : '';"),
+        hasLength(1),
+      );
+      expect(
+        userFacingLiterals("void f() { throw 'Plain string thrown'; }"),
+        hasLength(1),
+      );
+    });
+
+    test('still allows a message nested inside the exception arguments', () {
+      expect(
+        userFacingLiterals(
+          "void f(bool c) { throw ArgumentError(c ? 'is bad' : 'is worse'); }",
+        ),
+        isEmpty,
+      );
+      expect(
+        userFacingLiterals(
+          "int f(int? v) => v ?? (throw StateError('missing entry for \$v'));",
         ),
         isEmpty,
       );

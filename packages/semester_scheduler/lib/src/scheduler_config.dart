@@ -39,6 +39,9 @@ class SchedulerConfig {
     this.defaultHorizonCapDays = 55,
     this.startRoundingMinutes = 5,
     this.overloadLookaheadDays = 2,
+    this.deadlineSoonDays = 2,
+    this.highImportanceThreshold = 0.6,
+    this.termCapacityCapDays = 730,
   });
 
   final ScoringWeights weights;
@@ -61,6 +64,18 @@ class SchedulerConfig {
 
   /// Look-ahead used by the overloaded-day warning.
   final int overloadLookaheadDays;
+
+  /// A session gets the `deadlineSoon` reason when its task is due within this
+  /// many civil days.
+  final int deadlineSoonDays;
+
+  /// A session gets the `highImportance` reason when the task importance is at
+  /// least this (0..1).
+  final double highImportanceThreshold;
+
+  /// The whole-term capacity check looks at most this many days past today, so
+  /// a far-future deadline cannot make it loop for years.
+  final int termCapacityCapDays;
 
   /// Score value of [priority]; a missing entry is a configuration bug.
   double priorityValue(TaskPriority priority) =>

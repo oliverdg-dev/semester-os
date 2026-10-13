@@ -1,6 +1,6 @@
 # SemesterOS Scheduling Algorithm
 
-Status: specification written in Phase 0 (2026-10-12), implemented in Phase 3 in `packages/semester_scheduler` (pure Dart, no Flutter or database imports). Phase 3 batch 1 (2026-10-13) implements the public API, time and DST handling, slot expansion, effort to schedule, horizon, and scoring (§1-§5 up to the allocation loop, §7, §8). Allocation, pinned-session conflicts, capacity warnings and the §11 test list are batch 2; until then `plan()` places nothing and reports every minute as unscheduled (see "Pipeline" below).
+Status: specification written in Phase 0 (2026-10-12), implemented in Phase 3 in `packages/semester_scheduler` (pure Dart, no Flutter or database imports). Phase 3 batch 1 (2026-10-13) implemented the public API, time and DST handling, slot expansion, effort to schedule, horizon and scoring. Batch 2 (2026-10-13) implemented busy-time subtraction, greedy allocation, exam revision, pinned sessions and their conflicts, whole-term capacity and warnings, the §11 test list and the benchmark. Every rule below is implemented, and each is asserted by a test in `packages/semester_scheduler/test` (`required_tests_test.dart` maps every §11 item to a test; the reason codes' order and conditions are asserted in `allocation_test.dart`, group "reason codes"). Planted defects were used to confirm the allocation, busy-time, capacity, conflict and reason-code tests can fail. Not yet covered: the check that the app's providers pass the `SchedulerConfig`/`AppLimits` values documented in §7, which belongs to Phase 4.
 
 All weights and thresholds below are **heuristic defaults chosen by judgment, not scientifically validated**. They live in `SchedulerConfig` and are documented here; a test fails if the code defaults and this document disagree.
 
@@ -28,7 +28,7 @@ Conventions of the Dart API (`package:semester_scheduler`):
 | `zone` | `ZoneConverter` for civil date/minute ↔ instant |
 | `horizonStart`, `horizonEnd` | civil dates, inclusive |
 | `tasks` | incomplete, non-deleted tasks: id, type, priority, gradeWeightPct?, deadline (civil date + minute), remainingEffortMinutes, createdAt |
-| `sessions` | non-deleted existing sessions: taskId, plannedStart/End, status, isPinned, isAdHoc, segmentStartedAt?, accumulatedSeconds |
+| `sessions` | non-deleted existing sessions: taskId, plannedStart/End, status, isPinned, isAdHoc, segmentStartedAt?, accumulatedSeconds, startedAt?, endedAt? (the real interval of a completed or skipped session; when both are present they, not the planned times, are its busy interval) |
 | `availability` | weekly windows (dayOfWeek, startMinute, endMinute, enabled) |
 | `exceptions` | one-off busy windows (date, startMinute, endMinute) |
 | `settings` | preferredSessionMinutes, breakMinutes, dailyLimitMinutes, examRevisionDays |
@@ -56,9 +56,10 @@ Reason and warning names in code: reasons are `HighestScoreReason`, `OverdueReas
 2. Slots (`expandFreeSlots`, §4 steps 1-3 and 5).
 3. Effort to schedule (`effortToSchedule`, §2).
 4. Score and order (`rankTasks`, §5).
-5. Allocate (`allocate`): **placeholder in batch 1.** Proposes nothing; reports each task's effort as unscheduled in priority order (`noAvailability` when the horizon has no slot, else `notEnoughTime`). Batch 2 implements §4 step 4 (busy time with break padding), the greedy loop of §5, exam revision and pinned-session conflicts.
-6. Capacity (`summarizeCapacity`): **placeholder in batch 1.** Free minutes inside the horizon versus required effort; no warnings except `TaskOverdue`, which is already emitted. Batch 2 makes it the whole-term check (§6).
+5. Allocate (`allocate`): greedy day-by-day placement (§5). Sessions come out in chronological order.
+6. Report (`buildCapacityReport`, `sessionWarnings`): whole-term capacity, unscheduled reasons, `deadlineAtRisk`, `overloadedDay`, `termOverload` (§6) and the warnings about existing sessions (pinned conflicts, completed tasks, sessions after the deadline; §5, "Pinned sessions").
 
+Slots are expanded from the horizon start to the end of the term (§6), not only to the horizon end, so the whole-term check and the scoring pressure see free time beyond the 8-week cap; allocation only uses slots inside the horizon. Warnings come out in a fixed order: `TaskOverdue` (earliest deadline first), existing-session warnings (by session start, then key, then kind), `OverloadedDay` (by date), `DeadlineAtRisk` (by deadline, createdAt, key), `TermOverload`.
 
 The engine emits **structured reason codes only**. The app renders all user-facing copy, so the engine contains no English messages and can be localized later.
 
@@ -81,7 +82,7 @@ Precise rules (implemented):
 - A pinned planned session is subtracted when `plannedStart ≥ now` (the raw `now`, not the rounded one), inside the horizon or not. A pinned session that started before now is missed work and is **not** subtracted.
 - An unpinned planned session is subtracted only when `plannedStart ≥ now` **and** the civil date of its start (in the run's zone) lies outside `[horizonStart, horizonEnd]`. Unpinned sessions inside the horizon are replaced by the proposal; unpinned sessions already in the past are missed and not subtracted.
 - Planned minutes are whole real minutes (`floor((end − start) / 60 s)`). The result is clamped at zero: effort exactly consumed or over-consumed schedules nothing, never a negative amount.
-- Sessions of tasks that are not in the input (completed or deleted) are ignored here; `taskAlreadyComplete` is raised by the batch 2 conflict stage.
+- Sessions of tasks that are not in the input (completed or deleted) are ignored here; the session conflict stage reports them (§5, "Pinned sessions").
 
 ## 3. Horizon
 
@@ -93,7 +94,7 @@ Precise rules (implemented):
 - "Today" is the civil date of `now` in the converter's zone. No tasks, or only overdue tasks, give today..today+6 (a past deadline never shortens the horizon). A deadline exactly on `today + 55` is kept; later ones are capped. The cap is `SchedulerConfig.defaultHorizonCapDays`.
 - An explicit `horizonStart` or `horizonEnd` replaces that default and is **not** capped (the caller chose it). If an explicit start puts the default end before the start, the horizon is one day.
 - Rounding works on absolute time: `ceil(now / 5 min) × 5 min`, so 11:57 becomes 12:00, exactly 12:00:00.000 stays, and 12:00:00.001 becomes 12:05. This equals wall-clock rounding for every zone whose offset is a multiple of 5 minutes. Slots are cut at the rounded value; the rounded instant is also returned as `earliestStartUtcMs`.
-- Tasks whose deadline is after `horizonEnd` are labeled **planned later (from <date>)** when the whole-term capacity check (§6) says they fit, and **notEnoughTime** when it does not.
+- Tasks whose deadline is after `horizonEnd` are labeled **planned later (from <date>)** (`beyondPlanningWindow`, `plannedLaterFrom` = the day after the horizon end) when the whole-term capacity check (§6) says they fit, and **notEnoughTime** when it does not.
 
 ## 4. Free time (slot expansion)
 
@@ -106,11 +107,20 @@ For each civil date in the horizon:
 
 Unpinned planned sessions inside the horizon with `plannedStart ≥ generatedAt` are **not** treated as busy: the proposal replaces them.
 
-Precise rules for steps 1-3 and 5 (implemented in `expandFreeSlots`; step 4 is batch 2):
+Precise rules for steps 1-3 and 5 (`expandFreeSlots`):
 - Windows of the same weekday are unioned: overlapping or touching windows become one slot. A zero-length window or exception is ignored.
 - Exceptions are subtracted in **civil minutes** before conversion. An exception that only touches a window edge removes nothing; one that covers the window leaves no slot.
 - Each remaining civil range `[start, end)` is converted by converting its start and its end separately (§8), so its length is real elapsed time. A range that collapses to zero or negative length is dropped. A window ending at minute 1440 ends at the next local midnight.
 - A slot straddling the rounded `now` is cut at it; slots ending at or before it are dropped. Slots keep the civil date of the window they came from, and the result is sorted by start instant.
+
+Busy time (step 4, `collectBusyTime`, `paddedUnion`, `subtractBusy`), by session status:
+- `planned`: blocks its planned interval when it is pinned or ad-hoc (always), or when it starts at or after `now` and its start date is outside the horizon (it stays; the proposal does not replace it). An unpinned planned session inside the horizon, or one that already started before `now` (missed), blocks nothing.
+- `active` and `paused`: block `[now, max(plannedEnd, now + remaining)]`, where remaining is the planned time minus the elapsed time (`accumulatedSeconds` plus the running segment, never negative). A session that overran therefore blocks nothing beyond `now`, but its break still applies.
+- `completed`: blocks its real interval `[startedAt, endedAt]` when both are known, else its planned interval. `skipped`: the same (the slot stays blocked even though no study happened).
+- Every blocking interval is widened by `breakMinutes` on both sides before it is cut out of the slots. The break also carries across slots and days: the next generated session starts at least `breakMinutes` after the previous generated one ended, even when a new window opens earlier. Windows themselves are not padded, so a session may start at a window's first minute and end at its last.
+- Generated sessions start and end on whole minutes.
+
+The daily budget (`dailyLimitMinutes` minus what is already counted on that civil day) counts: completed sessions (real or planned interval, clipped to each civil day), the greater of planned and elapsed minutes of an active or paused session (on today), and planned minutes of upcoming (start at or after `now`) pinned, ad-hoc and out-of-horizon sessions. Skipped sessions and missed sessions count nothing. A session crossing midnight is split between the two days. The same sessions (except skipped ones) count toward the task's sessions that day.
 
 ## 5. Prioritization and allocation
 
@@ -165,20 +175,50 @@ for each civil day d in horizon (ascending):
 - Completed tasks are never inputs (rule 3); completed and skipped sessions are busy time and are never moved (rule 4).
 - Pinned sessions are never moved, deleted or overlapped; rules 1 and 6 constrain generated sessions only. A pinned session that now violates availability, an exception, the daily limit or its deadline stays and produces `pinnedConflict(kind)` with an Unpin action.
 
+Precise rules (`allocate`, `sessionLength`):
+- **Order.** Tasks are re-ranked at the start of each day (§5 score, with the task's current remaining effort); within the day the order is fixed and each placement takes the first task that can still be placed. Overdue tasks (`deadline < now`) have no deadline limit: they are placed first, in the earliest free slots, and their sessions carry only the `overdue` reason. They never give `deadlineAtRisk`, `afterDeadline` or `sessionAfterDeadline`.
+- **Session length.** A session is `min(preferredSessionMinutes, effort left, slot remaining, day budget, minutes to the deadline)`, with these rules about fragments: (1) it is never shorter than `min(minSessionMinutes, effort left)`, so a task whose whole remaining effort is below the minimum still gets one short session; (2) a split never leaves a remainder below `minSessionMinutes`: when it would, the session absorbs the remainder if the slot, budget and deadline allow (so it can exceed the preferred length by less than `minSessionMinutes`: 70 minutes of effort is one 70-minute session, 75 is 60 + 15), otherwise it is shortened so the remainder is exactly `minSessionMinutes`; (3) if neither works (for example 20 minutes of effort and 18 minutes of room) the task is skipped for that slot and tried in the next.
+- **Deadline.** Sessions end at or before the deadline instant. A deadline at 00:00 excludes that whole day; a deadline at 23:59 allows a session to end at 23:59 (never at 24:00); a deadline inside a slot cuts the last session there.
+- **Max sessions per task per day** counts proposed sessions plus the existing counted sessions of that task on that day.
+- **Exam window.** `examRevisionDays` before the exam's deadline date is the nominal start (0 days: the exam day alone). The window is extended earlier one day at a time while the free capacity in it (per day: free slot minutes capped by the day's remaining budget, ignoring other tasks; the exam day only up to the deadline) is below the effort, down to the first plannable day (today, or the horizon start). Exam sessions are placed only on or after the (extended) start; sessions on days before the nominal start carry `revisionWindowExtended` followed by `examRevisionWindow(daysBefore)`. A window that cannot hold the effort even from today is impossible: whatever fits is placed and the rest is reported `notEnoughTime` with `deadlineAtRisk`. An exam whose window starts after the horizon end is not placed now (it is reported planned later when the term has room, §6). The window ignores competition from other tasks, so a crowded window can still leave exam effort unplaced; that shows up as `notEnoughTime`.
+- **Far-future exams.** Days after the last free slot add nothing to a window, so an exam due far in the future (even year 9999) does not walk back day by day.
+
+### Pinned sessions (E10)
+
+`sessionWarnings` judges planned sessions that start at or after `now`; a session already past its start is missed history, not a plan. Existing sessions are never changed, deleted or moved: a conflict is reported and the session stays, and the proposal is planned around it.
+- A pinned session of a task that is not in the input (completed) gives `PinnedConflict(taskAlreadyComplete)` and nothing else; an unpinned one gives `TaskAlreadyComplete(session)`.
+- Otherwise a pinned session gives one `PinnedConflict` per kind that applies, in this order: `outsideAvailability` (not wholly inside the enabled weekly windows of the dates it touches; windows touching across midnight count as one; **ad-hoc sessions are exempt**), `overlapsBusyTime` (overlaps an availability exception, or another session's raw busy interval, including another pinned session; both are reported; touching is not overlapping; a session never overlaps itself), `overDailyLimit` (the day's counted minutes, taken in start order, pass the limit at this pinned session), `afterDeadline` (it ends after the task's deadline; ending exactly at it is fine).
+- Spacing closer than the break is not a conflict for pinned sessions (it is the user's choice); the break is only kept for generated sessions.
+- An unpinned planned session that ends after its task's deadline gives `SessionAfterDeadline(session)`, whether or not the proposal replaces it (the warning describes the existing state). Overdue tasks have no deadline to break.
+- The app's "Unpin" action is available on every `PinnedConflict`; the session key is in the warning.
+
 ### Reason codes on each proposed session
 
 `highestScore`, `overdue`, `deadlineSoon(daysLeft)`, `highPriority`, `highImportance(weight)`, `examRevisionWindow(daysBefore)`, `revisionWindowExtended`, `fitsBeforeDeadline`, `splitLargeTask(part, total)`. The "Why here?" line renders the first two.
 
+Order and conditions (`allocate`):
+1. Overdue task: `overdue` only (plus the split code below).
+2. Exam: `revisionWindowExtended` (only on days before the nominal window start), then `examRevisionWindow(daysBefore)`.
+3. `deadlineSoon(daysLeft)` when the deadline is within `deadlineSoonDays` days (`daysLeft` is at least 0).
+4. `highPriority` when the priority is high; `highImportance(importance)` when the importance (§5) is at least `highImportanceThreshold`.
+5. `highestScore` when the task is first in that day's ranking and at least two tasks competed that day.
+6. `splitLargeTask(part, total)` when the task has more than one proposed session in this result (parts numbered by start time).
+7. `fitsBeforeDeadline` closes the list of every session whose task is not overdue, so the list is never empty.
+
 ## 6. Capacity and warnings
 
-- **Whole-term capacity** (no 8-week cap): free minutes from now to the latest deadline vs Σ `effortToSchedule` over all incomplete tasks. Shortfall → `termOverload(minutesShort)`.
-- **Deadline at risk**: after allocation, a task with effort left and a deadline inside the horizon → `deadlineAtRisk(task, minutesShort)` and an unscheduled entry `notEnoughTime`.
-- **Overloaded day**: busy + proposed minutes on a day exceed `dailyLimitMinutes` (possible only through pinned/ad-hoc sessions), or a day is fully used while a task due within 2 days still has effort left → `overloadedDay(date, minutesOver)`.
-- **Overdue**: deadline instant < now → `overdue(task)`; scheduled at the earliest free slots.
-- **Session after deadline**: an existing session for a task that now ends after the task's deadline → `sessionAfterDeadline`; a deadline change regenerates the task's full span in the next proposal.
-- **No availability at all**: every task unscheduled with `noAvailability`.
+- **Whole-term capacity** (no 8-week cap; `TermCapacity`, `termEnd`): the usable minutes from now to the end of the term versus Σ `effortToSchedule` over all incomplete tasks (overdue tasks included). Shortfall → `termOverload(minutesShort)`; `capacity.availableMinutes` and `requiredMinutes` are these two numbers. Usable minutes are counted per civil day as `min(free slot minutes after availability, exceptions and busy time, remaining daily budget)`. The figure is optimistic (it ignores break spacing and unusable fragments), so a reported shortfall is real. The term ends at the latest deadline instant of a task that still has effort; with an overdue task that has effort, or with no such task, it reaches at least the end of the horizon; it never reaches past `today + termCapacityCapDays` unless the horizon itself does. It starts at today (or the horizon start when that is later).
+- **Unscheduled reasons**, per task, for the effort left after allocation, in priority order:
+  - `noAvailability` when the student has no enabled availability window at all (windows swallowed by exceptions are `notEnoughTime`, not this);
+  - `beyondPlanningWindow` (with `plannedLaterFrom` = the day after the horizon end) when the deadline is after the horizon and the task fits the whole term: everything due no later than it, plus all overdue effort, is at most the term capacity up to its deadline (an earliest-deadline-first check, so a task is only "planned later" when it can be);
+  - `notEnoughTime` otherwise.
+- **Deadline at risk**: after allocation, a task that is not overdue, has effort left and a deadline inside the horizon → `deadlineAtRisk(task, minutesShort)` (`minutesShort` = effort left) and an unscheduled entry. A deadline after the horizon never gives this warning (the task is planned later or `notEnoughTime`).
+- **Overloaded day** (`overloadedDay(date, minutesOver)`), from today onward, as the sum of two parts: (1) the study already on the day (completed, active, pinned, ad-hoc) exceeds `dailyLimitMinutes` → the excess; (2) the daily limit, not free time, stopped the allocation (less than `minSessionMinutes` of the limit left and free slot time unused) on a day within `overloadLookaheadDays` before the deadline of a task that still has effort left → that effort, added to the day closest to the deadline on which this happened (each task is blamed on one day only). Proposed sessions never exceed the limit, so (1) can only come from existing sessions.
+- **Overdue**: deadline instant < now → `overdue(task)`; scheduled at the earliest free slots (no deadline limit).
+- **Session after deadline**: an existing unpinned planned session that now ends after the task's deadline → `sessionAfterDeadline`; a pinned one gives `PinnedConflict(afterDeadline)` (§5, "Pinned sessions"). A deadline change regenerates the task's full span in the next proposal.
+- **No availability at all**: every task unscheduled with `noAvailability` (and `termOverload` and `deadlineAtRisk` follow from the numbers).
 
-Nothing is ever silently dropped (rule 10): every minute of effort is either in a proposed session, in an existing session, or in `unscheduled` with a reason.
+Nothing is ever silently dropped (rule 10): every minute of effort is either in a proposed session, in an existing session, or in `unscheduled` with a reason. A property test checks `placed + unscheduled = effortToSchedule` for every task in every generated scenario.
 
 ## 7. Configuration (`SchedulerConfig`)
 
@@ -193,8 +233,11 @@ Nothing is ever silently dropped (rule 10): every minute of effort is either in 
 | `minSessionMinutes` | 15 | shorter fragments are not scheduled |
 | `maxSessionsPerTaskPerDay` | 2 | spreads work |
 | `defaultHorizonCapDays` | 55 | 8 weeks |
-| `startRoundingMinutes` | 5 | |
-| `overloadLookaheadDays` | 2 | for `overloadedDay` |
+| `startRoundingMinutes` | 5 | generated sessions start at now rounded up to this many minutes |
+| `overloadLookaheadDays` | 2 | for `overloadedDay`: a full day within this many days before a task's deadline is blamed for its leftover effort |
+| `deadlineSoonDays` | 2 | a session gets the `deadlineSoon` reason when its task is due within this many days |
+| `highImportanceThreshold` | 0.6 | a session gets the `highImportance` reason when the task importance is at least this |
+| `termCapacityCapDays` | 730 | the whole-term check looks at most this far past today (two years), so a far-future deadline cannot make it loop |
 
 User settings that feed the engine: preferred session length, break length, daily limit, exam revision days, availability and exceptions.
 
@@ -212,7 +255,7 @@ The engine works in civil dates and minutes-of-day and converts through the inje
 
 ## 9. Performance
 
-The engine runs in `Isolate.run` with plain input types. Budget: 200 tasks over a 16-week horizon in under 500 ms on CI (benchmark test). Complexity is O(days × slots × candidate tasks) with small constants.
+The engine runs in `Isolate.run` with plain input types. Budget: 200 tasks over a 16-week term in under 500 ms on CI (`test/benchmark_test.dart`, tag `benchmark`, also part of the default `dart test`; run alone with `dart test -t benchmark`). The scenario is a seeded generator (`test/support/benchmark_input.dart`): 200 tasks (10 % exams, projects, quizzes, assignments, readings) with deadlines over 16 weeks, three weekday windows and a weekend window, 25 exceptions, 40 completed, 25 pinned and 80 earlier planned sessions. Measured on 2026-10-13 on the development Mac (Dart VM, JIT, first call in the process): 53 ms for the default 8-week horizon (322 sessions, 118 unscheduled), about 10 ms warm. Complexity is O(days × (slots + candidate tasks × slots)) with small constants: tasks are re-ranked once per day with free-time lookups over the slot list.
 
 ## 10. Considered alternatives (deferred)
 

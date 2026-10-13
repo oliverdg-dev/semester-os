@@ -15,6 +15,45 @@ Map<String, String> _documentedDefaults() {
   return rows;
 }
 
+/// The Notes column of the same table, by key.
+Map<String, String> _documentedNotes() {
+  final doc = File('../../docs/SCHEDULING_ALGORITHM.md').readAsStringSync();
+  final section = doc.split('## 7. Configuration').last.split('\n## ').first;
+  final rows = <String, String>{};
+  final rowPattern = RegExp(
+    r'^\| `([^`]+)` \| [^|]+ \|([^|]*)\|',
+    multiLine: true,
+  );
+  for (final match in rowPattern.allMatches(section)) {
+    rows[match.group(1)!] = match.group(2)!.trim();
+  }
+  return rows;
+}
+
+/// The field names declared in lib/src/scheduler_config.dart, as documented
+/// keys (`weights.x` for the scoring weights).
+Set<String> _declaredFields() {
+  final source = File('lib/src/scheduler_config.dart').readAsStringSync();
+  Set<String> fieldsOf(String className) {
+    final start = source.indexOf('class $className');
+    final end = source.indexOf('\n}\n', start);
+    final body = source.substring(start, end);
+    return {
+      for (final m in RegExp(
+        r'^  final [\w<>, ]+ (\w+);',
+        multiLine: true,
+      ).allMatches(body))
+        m.group(1)!,
+    };
+  }
+
+  return {
+    for (final f in fieldsOf('ScoringWeights')) 'weights.$f',
+    for (final f in fieldsOf('SchedulerConfig'))
+      if (f != 'weights') f,
+  };
+}
+
 Map<String, double> _parsePairs(String text) {
   final pairs = <String, double>{};
   for (final part in text.split(',')) {
@@ -46,8 +85,25 @@ void main() {
       'defaultHorizonCapDays',
       'startRoundingMinutes',
       'overloadLookaheadDays',
+      'deadlineSoonDays',
+      'highImportanceThreshold',
+      'termCapacityCapDays',
     };
     expect(documented.keys.toSet(), configKeys);
+  });
+
+  test('every field declared in the source is documented in section 7', () {
+    // Parses the class bodies, so a field added without a doc row fails here
+    // even if nobody remembers the key list above.
+    expect(_declaredFields(), documented.keys.toSet());
+  });
+
+  test('every documented field has a default and an explanation', () {
+    final notes = _documentedNotes();
+    for (final key in documented.keys) {
+      expect(documented[key], isNotEmpty, reason: '$key has no default');
+      expect(notes[key], isNotEmpty, reason: '$key has no note');
+    }
   });
 
   test('the §5 score formula uses the same weights as the §7 table', () {
@@ -124,6 +180,18 @@ void main() {
     expect(
       config.overloadLookaheadDays,
       int.parse(documented['overloadLookaheadDays']!),
+    );
+    expect(config.deadlineSoonDays, int.parse(documented['deadlineSoonDays']!));
+    expect(
+      config.termCapacityCapDays,
+      int.parse(documented['termCapacityCapDays']!),
+    );
+  });
+
+  test('the importance threshold matches the documented default', () {
+    expect(
+      config.highImportanceThreshold,
+      double.parse(documented['highImportanceThreshold']!),
     );
   });
 }

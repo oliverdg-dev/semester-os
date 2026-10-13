@@ -3,6 +3,7 @@ import 'package:semester_scheduler/src/effort.dart';
 import 'package:test/test.dart';
 
 import 'support/fixtures.dart';
+import 'support/format.dart' hide manilaMs;
 
 // Now is 2026-10-13 12:00 in Manila (UTC+8) = 04:00Z. The default horizon is
 // 2026-10-13 .. 2026-10-19.
@@ -245,6 +246,21 @@ void main() {
       // 1..7 (14 sessions, 840 min incl. the pinned one) are already planned.
       expect(result.capacity.requiredMinutes, 960 - 840);
       expect(result.horizonEnd, _horizonEnd);
+
+      // Exactly the 120 unallocated minutes are proposed (two sessions today,
+      // the per-day maximum), nothing is left unscheduled, and nothing starts
+      // before now or outside the one-week horizon.
+      expect(plannedText(result), [
+        'big 10-13 12:00-13:00',
+        'big 10-13 13:10-14:10',
+      ]);
+      expect(placedMinutes(result, 'big'), 120);
+      expect(result.unscheduled, isEmpty);
+      expect(unscheduledMinutes(result, 'big'), 0);
+      for (final s in result.sessions) {
+        expect(s.startUtcMs, greaterThanOrEqualTo(result.earliestStartUtcMs));
+        expect(s.endUtcMs, lessThan(_manila(10, 20, 0)));
+      }
     });
 
     test('a pinned session missed earlier today is not subtracted', () {
