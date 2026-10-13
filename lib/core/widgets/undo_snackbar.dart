@@ -17,6 +17,28 @@ const undoSnackBarDuration = Duration(seconds: 10);
 /// FAB (56) plus its margins, kept clear of the snackbar on Android.
 const double _fabClearance = 56 + Space.lg * 2;
 
+/// Margin that leaves the FAB's corner free of a snackbar (Android; iOS has no
+/// FAB, so null). The root Scaffold shows snackbars, so a page's own FAB would
+/// otherwise sit underneath one and could not be tapped while it shows.
+EdgeInsetsGeometry? fabClearMargin(BuildContext context) =>
+    isCupertinoPlatform(Theme.of(context).platform)
+    ? null
+    : const EdgeInsetsDirectional.fromSTEB(
+        Space.lg,
+        0,
+        _fabClearance,
+        Space.lg,
+      );
+
+/// Shows [message] as a plain confirmation snackbar that keeps the FAB free.
+void showConfirmationSnackBar(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(message), margin: fabClearMargin(context)),
+    );
+}
+
 /// Shows [message] with an Undo action for 10 seconds and keeps [token] valid
 /// for exactly as long: the token expires when the snackbar closes, when
 /// another delete replaces it, or on navigation, and the snackbar closes when
@@ -30,9 +52,6 @@ void showUndoSnackBar(
   ref.read(undoRegistryProvider).register(token);
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
-  // The root Scaffold shows the snackbar, so a page's own FAB (Android) would
-  // sit underneath it. Leave the FAB's corner free.
-  final cupertino = isCupertinoPlatform(Theme.of(context).platform);
   final controller = messenger.showSnackBar(
     SnackBar(
       content: Text(message),
@@ -40,14 +59,7 @@ void showUndoSnackBar(
       // A snackbar with an action stays until dismissed by default; Undo is
       // only valid for 10 seconds (ARCHITECTURE §8).
       persist: false,
-      margin: cupertino
-          ? null
-          : const EdgeInsetsDirectional.fromSTEB(
-              Space.lg,
-              0,
-              _fabClearance,
-              Space.lg,
-            ),
+      margin: fabClearMargin(context),
       action: SnackBarAction(
         label: 'Undo',
         onPressed: () async {

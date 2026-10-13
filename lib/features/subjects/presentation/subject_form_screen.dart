@@ -11,6 +11,8 @@ import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../../core/widgets/undo_snackbar.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../application/subject_providers.dart';
 import '../domain/subject.dart';
 import 'widgets/subject_color_picker.dart';
@@ -113,6 +115,15 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
   String? _nameError;
   String? _codeError;
   bool _saving = false;
+  bool _saved = false;
+
+  /// What the form looked like when it opened; any difference is an unsaved
+  /// change ("Discard changes?").
+  late final String _initial = _snapshot();
+
+  String _snapshot() => '${_name.text}\u0001${_code.text}\u0001$_color';
+
+  bool get _dirty => !_saved && _snapshot() != _initial;
 
   bool get _editing => widget.subject != null;
 
@@ -151,6 +162,7 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
     }
     setState(() => _saving = true);
     final messenger = ScaffoldMessenger.of(context);
+    final margin = fabClearMargin(context);
     final repo = ref.read(subjectRepositoryProvider);
     try {
       if (_editing) {
@@ -159,6 +171,8 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
         await repo.create(_input);
       }
       if (!mounted) return;
+      // Saved: leaving is not a loss, so no "Discard changes?".
+      setState(() => _saved = true);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -166,6 +180,7 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
             content: Text(
               _editing ? SubjectFormCopy.saved : SubjectFormCopy.added,
             ),
+            margin: margin,
           ),
         );
       context.pop();
@@ -181,41 +196,40 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
 
   @override
   Widget build(BuildContext context) {
-    return DetailScaffold(
-      title: _editing ? SubjectFormCopy.editTitle : SubjectFormCopy.newTitle,
-      actions: [
-        BarTextButton(
-          label: SubjectFormCopy.save,
-          onPressed: _saving ? null : _save,
-        ),
-      ],
-      body: FormPage(
-        children: [
-          AdaptiveTextField(
-            label: SubjectFormCopy.nameLabel,
-            controller: _name,
-            autofocus: !_editing,
-            errorText: _nameError,
-            onChanged: (_) {
-              if (_nameError != null) setState(() => _nameError = null);
-            },
-          ),
-          AdaptiveTextField(
-            label: SubjectFormCopy.courseCodeLabel,
-            controller: _code,
-            errorText: _codeError,
-            textCapitalization: TextCapitalization.characters,
-            textInputAction: TextInputAction.done,
-            onChanged: (_) {
-              if (_codeError != null) setState(() => _codeError = null);
-            },
-            onSubmitted: (_) => _save(),
-          ),
-          SubjectColorPicker(
-            selected: _color,
-            onChanged: (value) => setState(() => _color = value),
+    return UnsavedChangesGuard(
+      hasChanges: _dirty,
+      child: DetailScaffold(
+        title: _editing ? SubjectFormCopy.editTitle : SubjectFormCopy.newTitle,
+        actions: [
+          BarTextButton(
+            label: SubjectFormCopy.save,
+            onPressed: _saving ? null : _save,
           ),
         ],
+        body: FormPage(
+          children: [
+            AdaptiveTextField(
+              label: SubjectFormCopy.nameLabel,
+              controller: _name,
+              autofocus: !_editing,
+              errorText: _nameError,
+              onChanged: (_) => setState(() => _nameError = null),
+            ),
+            AdaptiveTextField(
+              label: SubjectFormCopy.courseCodeLabel,
+              controller: _code,
+              errorText: _codeError,
+              textCapitalization: TextCapitalization.characters,
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => setState(() => _codeError = null),
+              onSubmitted: (_) => _save(),
+            ),
+            SubjectColorPicker(
+              selected: _color,
+              onChanged: (value) => setState(() => _color = value),
+            ),
+          ],
+        ),
       ),
     );
   }

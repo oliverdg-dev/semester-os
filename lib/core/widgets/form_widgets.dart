@@ -102,6 +102,7 @@ class AdaptiveTextField extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.maxLines = 1,
+    this.leading,
   });
 
   final String label;
@@ -115,6 +116,10 @@ class AdaptiveTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final int? maxLines;
+
+  /// A control left of the field on the same row, under the label (the
+  /// checkbox of a milestone).
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +172,72 @@ class AdaptiveTextField extends StatelessWidget {
       label: label,
       errorText: errorText,
       helperText: helperText,
-      child: Semantics(label: label, textField: true, child: field),
+      child: leading == null
+          ? Semantics(label: label, textField: true, child: field)
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                leading!,
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Semantics(label: label, textField: true, child: field),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// A text-style action with an icon, for "Add milestone" style rows: a
+/// Cupertino button on iOS, a Material text button on Android. At least 48 dp
+/// tall.
+class InlineActionButton extends StatelessWidget {
+  const InlineActionButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.iosIcon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData iosIcon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (isCupertinoPlatform(theme.platform)) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: CupertinoButton(
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(44, 48),
+          onPressed: onPressed,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(iosIcon, size: 20),
+              const SizedBox(width: Space.xs),
+              Flexible(
+                child: Text(
+                  label,
+                  style: const TextStyle(fontFamily: kIosSystemFontFamily),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon),
+        label: Text(label),
+      ),
     );
   }
 }

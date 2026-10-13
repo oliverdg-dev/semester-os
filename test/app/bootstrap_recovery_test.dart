@@ -66,7 +66,12 @@ void main() {
     test(
       'an uncheckpointed-WAL database opens and its rows are visible',
       () async {
-        createUncheckpointedWalDb(files.dbPath, scratchDir: dir.path, rows: 4);
+        createUncheckpointedWalDb(
+          files.dbPath,
+          scratchDir: dir.path,
+          rows: 4,
+          schemaTables: true,
+        );
         final result = await open();
         expect(result.failure, isNull);
         final row = await result.db!
@@ -141,7 +146,7 @@ void main() {
     test(
       'an older schema version is backed up with VACUUM INTO before opening',
       () async {
-        createHealthyDb(files.dbPath, rows: 3, version: 1);
+        createHealthyDb(files.dbPath, rows: 3, schemaTables: true);
         final v2 = DbFiles(dir, supportedSchemaVersion: 2);
         final result = await open(withFiles: v2);
         expect(result.failure, isNull);
@@ -153,7 +158,7 @@ void main() {
     test(
       'no backup is made for a current-version or brand-new database',
       () async {
-        createHealthyDb(files.dbPath, version: 1);
+        createHealthyDb(files.dbPath, schemaTables: true);
         await open();
         expect(File(files.backupPath).existsSync(), isFalse);
         await openDbs.removeLast().close();
@@ -253,7 +258,7 @@ void main() {
     testWidgets('Restore from a backup installs it and opens the app on it', (
       tester,
     ) async {
-      createHealthyDb(files.backupPath, rows: 5);
+      createHealthyDb(files.backupPath, rows: 5, schemaTables: true);
       File(files.dbPath).writeAsStringSync('junk' * 2000);
       final initial = await tester.runAsync(open);
       await pumpHost(tester, initial!);
@@ -301,7 +306,7 @@ void main() {
       'a newer-version file (SEM-DB-002): Restore installs an older backup',
       (tester) async {
         createHealthyDb(files.dbPath, rows: 3, version: 5);
-        createHealthyDb(files.backupPath, rows: 8, version: 1);
+        createHealthyDb(files.backupPath, rows: 8, schemaTables: true);
         final initial = await tester.runAsync(open);
         expect(initial!.failure, isA<DatabaseTooNewFailure>());
         expect(initial.canRestore, isTrue);

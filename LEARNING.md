@@ -17,12 +17,24 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-10-12: Drift only records CHECK constraints in the schema snapshot when they are literal strings. `test/core/database/schema_test.dart` checks the literals against `AppLimits`; update both together.
 - 2026-10-12: The schema snapshot test must open a fresh `AppDatabase.memory()`. Opening the verifier's own snapshot connection compares the snapshot with itself and always passes. Prove a schema test can fail with a planted change before trusting it.
 
+- 2026-10-13: Widget tests start from fresh in-memory databases, so a bug that only hits a file written by an earlier build never shows. When a build changes what it writes, add a fixture of the old file shape (raw sqlite3, as `test/core/database/tableless_v1_test.dart` does) and open it through the real path.
+- 2026-10-13: `db.customStatement(...)` does not notify Drift streams. A widget test that changes the database behind a live screen must use `customUpdate(sql, updates: {db.table})` or the screen never refreshes.
+- 2026-10-13: Drift runs no `onCreate` for a file already stamped with the current `user_version`. If an earlier build ever stamped the version without creating the tables (the Phase 1 build did), every query fails. When a schema version is "reserved" before its tables exist, treat a file with no user tables as fresh (`AppDatabase.beforeOpen`), and send a partly-built file to recovery instead of creating over it. Test with a raw-sqlite3 fixture of the old shape, not only `AppDatabase.memory()`.
+- 2026-10-13: A fixture that opens a `createHealthyDb` file (table `t` only) through Drift now needs `schemaTables: true`, or the partial-schema check sends it to recovery.
+
 ## UI and design
 
 - 2026-10-12: Platform is decided by `Theme.of(context).platform` (`isCupertinoPlatform`). Test UI with `TargetPlatformVariant.only(TargetPlatform.iOS)` and `.android`; the default test platform is Android.
 - 2026-10-12: Goldens need real fonts: `setUpAll(loadAppFonts)` from `test/support/load_fonts.dart`. iOS goldens are not useful because the SF font cannot load in tests; verify iOS on the simulator.
 - 2026-10-12: Text-scale tests must include landscape heights (852×393, 667×375); `setWindowSize` takes a height. Width-only checks missed real overflows.
 - 2026-10-12: Subject swatches must stay apart from the accent and capacity colors (RGB distance > 50) and from each other (> 40); the contrast test enforces it.
+
+- 2026-10-13: go_router 18 builds a page with no transition and no back gesture when the app's `MaterialApp` is not the `material_ui` one (it is not: `package:flutter/material.dart`). Every pushed route needs `pageBuilder` returning a `MaterialPage` (see `_page` in `lib/app/router.dart`); otherwise iOS has no edge swipe. Check `route.runtimeType` in a test.
+- 2026-10-13: A `Stack` with only `Positioned.fill` children fills its parent, which made a bottom sheet full-screen. Wrap sheet content so the first child is not positioned. `SingleChildScrollView` shrinks to its content; `ListView(shrinkWrap)` builds lazily and hides fields from `find`.
+- 2026-10-13: `PopScope(canPop: false)` disables the iOS native edge swipe, and a sheet's drag-to-dismiss calls `Navigator.pop` and skips `PopScope`. For "Discard changes?" add your own edge-swipe detector and set `enableDrag: false` on sheets.
+- 2026-10-13: A snackbar from the root `ScaffoldMessenger` covers a page's FAB and blocks taps on it. Give confirmation snackbars the `fabClearMargin` on Android.
+- 2026-10-13: A widget test cannot drive the Material calendar or Cupertino wheel to an arbitrary date. Forms read the picker from `civilDatePickerProvider`; tests script dates with `test/support/scripted_dates.dart`.
+- 2026-10-13: A failing widget test can leave the runner hanging for ~3 minutes in teardown. Run single files with `timeout 175` and grep the `[E]` lines instead of waiting.
 
 ## Process
 

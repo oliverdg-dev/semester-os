@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/pump_app.dart';
+import '../support/ui_helpers.dart';
 
 final android = TargetPlatformVariant.only(TargetPlatform.android);
 final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
@@ -124,12 +125,117 @@ void main() {
     expect(find.text('Add your first deadline'), findsOneWidget);
   }, variant: android);
 
-  testWidgets('no quick-add button is shown until quick add exists', (
-    tester,
-  ) async {
-    await pumpApp(tester, width: 360);
-    expect(find.byType(FloatingActionButton), findsNothing);
-  }, variant: android);
+  group('quick add slots (UX_FLOWS §1, DESIGN_SYSTEM §13)', () {
+    Finder fab(String tooltip) => find.byTooltip(tooltip);
+
+    Future<void> opensQuickAdd(WidgetTester tester, Finder button) async {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('Title'), findsOneWidget, reason: 'quick add is open');
+    }
+
+    testWidgets('compact: a button on Today and Plan only; Tasks keeps its own '
+        'add action; none on Insights or a pushed page', (tester) async {
+      await pumpApp(tester, width: 360);
+      expect(fab('Quick add'), findsOneWidget, reason: 'Today');
+      await goToTab(tester, 'Plan');
+      expect(fab('Quick add'), findsOneWidget, reason: 'Plan');
+      await goToTab(tester, 'Tasks');
+      expect(fab('Quick add'), findsNothing, reason: 'Tasks');
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(fab('Add task'), findsOneWidget);
+      await goToTab(tester, 'Insights');
+      expect(
+        find.byType(FloatingActionButton),
+        findsNothing,
+        reason: 'Insights',
+      );
+      await goToTab(tester, 'Today');
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(FloatingActionButton),
+        findsNothing,
+        reason: 'Settings',
+      );
+    }, variant: android);
+
+    testWidgets('compact: the Today and Plan buttons open quick add', (
+      tester,
+    ) async {
+      await pumpApp(tester, width: 360);
+      await opensQuickAdd(tester, fab('Quick add'));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await goToTab(tester, 'Plan');
+      await opensQuickAdd(tester, fab('Quick add'));
+    }, variant: android);
+
+    testWidgets('medium: the rail carries a Quick add button on every tab', (
+      tester,
+    ) async {
+      await pumpApp(tester, width: 700);
+      for (final tab in ['Today', 'Plan', 'Tasks', 'Insights']) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationRail),
+            matching: find.text(tab),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(NavigationRail),
+            matching: fab('Quick add'),
+          ),
+          findsOneWidget,
+          reason: tab,
+        );
+      }
+      await opensQuickAdd(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationRail),
+          matching: fab('Quick add'),
+        ),
+      );
+    }, variant: android);
+
+    testWidgets('expanded: the drawer carries a Quick add button', (
+      tester,
+    ) async {
+      await pumpApp(tester, width: 1024);
+      final button = find.descendant(
+        of: find.byType(NavigationDrawer),
+        matching: find.text('Quick add'),
+      );
+      expect(button, findsOneWidget);
+      await opensQuickAdd(tester, button);
+    }, variant: android);
+
+    testWidgets('iOS: a "+" in the navigation bar of Today and Plan, never a '
+        'floating button', (tester) async {
+      await pumpApp(tester, width: 390);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.bySemanticsLabel('Quick add'), findsWidgets);
+      await tester.tap(find.bySemanticsLabel('Quick add').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Title'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      await goToTab(tester, 'Plan');
+      await tester.tap(find.bySemanticsLabel('Quick add').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Title'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      await goToTab(tester, 'Insights');
+      expect(find.bySemanticsLabel('Quick add'), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
+    }, variant: ios);
+  });
 
   for (final (w, h) in [
     (360.0, 800.0),

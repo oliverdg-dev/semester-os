@@ -20,8 +20,9 @@ final taskListProvider = StreamProvider<List<TaskListItem>>(
   retry: databaseReadRetry,
 );
 
-/// One live task for the edit form (null when it was deleted meanwhile).
-final taskProvider = FutureProvider.autoDispose.family<Task?, String>(
-  (ref, id) => ref.watch(taskRepositoryProvider).find(id),
+/// One live task with its checklist and tracked minutes, for the edit form
+/// (null when it was deleted meanwhile).
+final taskProvider = FutureProvider.autoDispose.family<TaskDetail?, String>(
+  (ref, id) => ref.watch(taskRepositoryProvider).findDetail(id),
   retry: databaseReadRetry,
 );

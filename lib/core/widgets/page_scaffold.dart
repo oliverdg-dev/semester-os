@@ -59,9 +59,11 @@ class PageScaffold extends StatelessWidget {
     final gutter = pageGutter(context);
     final add = addAction;
     // Room under the last row so the FAB never covers it.
-    final bottom = add != null && !cupertino ? Space.xxxl * 2 : Space.xxl;
+    final bottom = add != null && !cupertino && add.showFabOnAndroid
+        ? Space.xxxl * 2
+        : Space.xxl;
     return Scaffold(
-      floatingActionButton: add == null || cupertino
+      floatingActionButton: add == null || cupertino || !add.showFabOnAndroid
           ? null
           : FloatingActionButton(
               onPressed: add.onPressed,
@@ -164,11 +166,19 @@ class PageScaffold extends StatelessWidget {
 
 /// The "add" action of a page (a new task, a new subject).
 class PageAddAction {
-  const PageAddAction({required this.label, required this.onPressed});
+  const PageAddAction({
+    required this.label,
+    required this.onPressed,
+    this.showFabOnAndroid = true,
+  });
 
   /// Accessible name and tooltip, e.g. "Add task".
   final String label;
   final VoidCallback onPressed;
+
+  /// False when Android reaches this action elsewhere (the shell's quick-add
+  /// button on Today and Plan), so the page adds only the iOS "+".
+  final bool showFabOnAndroid;
 }
 
 /// Page gutter for the current window (RESPONSIVE_DESIGN §1). On iOS it

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:semester_scheduler/semester_scheduler.dart' show TaskType;
+import 'package:semester_scheduler/semester_scheduler.dart'
+    show TaskPriority, TaskType;
 
+import '../../../app/theme/tokens.dart';
 import '../../../core/config/app_limits.dart';
 import '../../../core/domain/validation.dart';
 import '../../../core/errors/failure.dart';
@@ -11,64 +13,43 @@ import '../../../core/time/civil_time.dart';
 import '../../../core/time/clock_provider.dart';
 import '../../../core/widgets/adaptive_dialogs.dart';
 import '../../../core/widgets/adaptive_pickers.dart';
+import '../../../core/widgets/adaptive_segmented.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../../core/widgets/undo_snackbar.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
+import '../../settings/application/settings_providers.dart';
+import '../../settings/domain/planning_defaults.dart';
 import '../../subjects/application/subject_providers.dart';
 import '../application/task_providers.dart';
+import '../domain/milestone.dart';
 import '../domain/task.dart';
+import '../domain/task_draft.dart';
+import '../domain/task_progress.dart';
+import '../domain/weekly_repeat.dart';
+import 'task_form_copy.dart';
+import 'widgets/deadline_fields.dart';
+import 'widgets/milestone_editor.dart';
+import 'widgets/task_progress_view.dart';
 
-/// Copy and validation messages of the task form.
-abstract final class TaskFormCopy {
-  static const newTitle = 'New task';
-  static const editTitle = 'Edit task';
-  static const save = 'Save';
-  static const titleLabel = 'Title';
-  static const deadlineLabel = 'Deadline';
-  static const typeLabel = 'Type';
-  static const subjectLabel = 'Subject';
-  static const noSubject = 'No subject';
-  static const titleRequired = 'Enter a title.';
-  static String titleTooLong(int max) => 'Use $max characters or fewer.';
-  static const deadlineRequired = 'Choose a deadline.';
-  static const added = 'Task added';
-  static const saved = 'Task saved';
-
-  static String typeName(TaskType type) => switch (type) {
-    TaskType.assignment => 'Assignment',
-    TaskType.project => 'Project',
-    TaskType.quiz => 'Quiz',
-    TaskType.exam => 'Exam',
-    TaskType.reading => 'Reading',
-    TaskType.other => 'Other',
-  };
-
-  static String? issueMessage(FieldIssue issue) =>
-      switch ((issue.field, issue.kind)) {
-        (TaskInput.titleField, IssueKind.required) => titleRequired,
-        (TaskInput.titleField, IssueKind.tooLong) => titleTooLong(
-          issue.limit ?? AppLimits.taskTitleMax,
-        ),
-        _ => null,
-      };
-}
-
-/// Create or edit a task. This batch has the essentials (title, deadline date,
-/// type, optional subject); the full form (priority, estimate, grade weight,
-/// description, milestones, repeat) grows from [_TaskFormBodyState] and
-/// [TaskInput] without changing how saving works.
+/// Create or edit a task (UX_FLOWS §4): title, subject, type, deadline (date
+/// and optional time), estimate, priority, grade weight, description,
+/// milestones and, when creating, a weekly repeat. [draft] carries what quick
+/// add had entered ("More options").
 class TaskFormScreen extends ConsumerWidget {
-  const TaskFormScreen({super.key, this.taskId});
+  const TaskFormScreen({super.key, this.taskId, this.draft});
 
   /// The task to edit, or null to create one.
   final String? taskId;
+  final TaskDraft? draft;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = taskId;
-    if (id == null) return const _TaskFormBody();
+    if (id == null) return _TaskFormBody(draft: draft);
     return ref
         .watch(taskProvider(id))
         .when(
@@ -80,51 +61,171 @@ class TaskFormScreen extends ConsumerWidget {
             title: TaskFormCopy.editTitle,
             body: ErrorState(error: error),
           ),
-          data: (task) => task == null
+          data: (detail) => detail == null
               ? DetailScaffold(
                   title: TaskFormCopy.editTitle,
                   body: const ErrorState(error: NotFoundFailure()),
                 )
-              : _TaskFormBody(task: task),
+              : _TaskFormBody(detail: detail),
         );
   }
 }
 
 class _TaskFormBody extends ConsumerStatefulWidget {
-  const _TaskFormBody({this.task});
+  const _TaskFormBody({this.detail, this.draft});
 
-  final Task? task;
+  final TaskDetail? detail;
+  final TaskDraft? draft;
 
   @override
   ConsumerState<_TaskFormBody> createState() => _TaskFormBodyState();
 }
 
 class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
-  late final TextEditingController _title = TextEditingController(
-    text: widget.task?.title ?? '',
-  );
-  late TaskType _type = widget.task?.type ?? TaskType.assignment;
-  late CivilDate? _date = widget.task?.deadline.date;
-  late String? _subjectId = widget.task?.subjectId;
-  String? _titleError;
-  String? _dateError;
-  bool _saving = false;
+  final _title = TextEditingController();
+  final _estimate = TextEditingController();
+  final _gradeWeight = TextEditingController();
+  final _description = TextEditingController();
+  final _milestones = <MilestoneDraft>[];
 
-  bool get _editing => widget.task != null;
+  TaskType _type = TaskType.assignment;
+  TaskPriority _priority = TaskPriority.medium;
+  CivilDate? _date;
+  int? _minute;
+  String? _subjectId;
+  bool _repeat = false;
+  CivilDate? _repeatUntil;
+
+  /// The student typed in the estimate field: stop following the type default.
+  bool _estimateTouched = false;
+
+  /// Inline error per field name ([TaskInput.titleField], 'deadline', ...).
+  final _errors = <String, String>{};
+  bool _saving = false;
+  bool _saved = false;
+
+  /// What the form looked like when it opened; any difference is an unsaved
+  /// change.
+  late final String _initial;
+
+  static const _deadlineField = 'deadline';
+
+  bool get _editing => widget.detail != null;
+  Task? get _task => widget.detail?.task;
+
+  @override
+  void initState() {
+    super.initState();
+    final task = _task;
+    if (task != null) {
+      _title.text = task.title;
+      _type = task.type;
+      _priority = task.priority;
+      _date = task.deadline.date;
+      _minute = task.deadline.minuteOfDay == AppLimits.endOfDayMinute
+          ? null
+          : task.deadline.minuteOfDay;
+      _subjectId = task.subjectId;
+      _estimate.text = '${task.estimatedMinutes}';
+      _estimateTouched = true;
+      _gradeWeight.text = task.gradeWeightPct?.toString() ?? '';
+      _description.text = task.description ?? '';
+      for (final m in widget.detail!.milestones) {
+        _milestones.add(MilestoneDraft.from(m));
+      }
+    } else {
+      _estimate.text = '${_defaults.estimateFor(_type)}';
+    }
+    _initial = _snapshot();
+
+    final draft = widget.draft;
+    if (draft != null) {
+      _title.text = draft.title;
+      _type = draft.type;
+      _date = draft.date;
+      _minute = draft.minuteOfDay;
+      _estimate.text = '${_defaults.estimateFor(_type)}';
+    }
+    if (!_editing) {
+      // Defaults load asynchronously; until the student types an estimate it
+      // follows the type default.
+      ref.listenManual(planningDefaultsProvider, (_, _) => _followDefault());
+    }
+  }
 
   @override
   void dispose() {
     _title.dispose();
+    _estimate.dispose();
+    _gradeWeight.dispose();
+    _description.dispose();
+    for (final m in _milestones) {
+      m.dispose();
+    }
     super.dispose();
   }
 
+  PlanningDefaults get _defaults =>
+      ref.read(planningDefaultsProvider).value ?? PlanningDefaults.standard;
+
+  void _followDefault() {
+    if (_estimateTouched || !mounted) return;
+    setState(() => _estimate.text = '${_defaults.estimateFor(_type)}');
+  }
+
+  /// Every value of the form as one string, to tell whether anything changed.
+  /// An estimate nobody typed is left out: it follows the type.
+  String _snapshot() => [
+    _title.text,
+    _type.name,
+    _priority.name,
+    _date,
+    _minute,
+    _subjectId,
+    _estimateTouched ? _estimate.text : 'auto',
+    _gradeWeight.text,
+    _description.text,
+    _repeat,
+    _repeatUntil,
+    for (final m in _milestones) '${m.id}:${m.done}:${m.controller.text}',
+  ].join('\u0001');
+
+  bool get _dirty => !_saved && _snapshot() != _initial;
+
+  CivilDate get _today => CivilDate.fromDateTime(ref.read(clockProvider).now());
+
+  void _clear(String field) {
+    if (_errors.containsKey(field)) _errors.remove(field);
+  }
+
   Future<void> _pickDate() async {
-    final today = CivilDate.fromDateTime(ref.read(clockProvider).now());
-    final picked = await pickCivilDate(context, initial: _date ?? today);
+    final picked = await ref.read(civilDatePickerProvider)(
+      context,
+      initial: _date ?? _today,
+    );
     if (picked == null || !mounted) return;
     setState(() {
       _date = picked;
-      _dateError = null;
+      _clear(_deadlineField);
+      _clear(WeeklyRepeat.untilField);
+    });
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await pickMinuteOfDay(context, initial: _minute ?? 9 * 60);
+    if (picked != null && mounted) setState(() => _minute = picked);
+  }
+
+  Future<void> _pickRepeatUntil() async {
+    final first = _date ?? _today;
+    final picked = await ref.read(civilDatePickerProvider)(
+      context,
+      initial: _repeatUntil ?? first.addDays(7),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _repeatUntil = picked;
+      _clear(WeeklyRepeat.untilField);
     });
   }
 
@@ -141,7 +242,14 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
           ),
       ],
     );
-    if (picked != null && mounted) setState(() => _type = picked);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _type = picked;
+      if (!_estimateTouched) {
+        _estimate.text = '${_defaults.estimateFor(picked)}';
+        _clear(TaskInput.estimateField);
+      }
+    });
   }
 
   /// "No subject" in the picker. The sheet returns null when dismissed, so
@@ -171,57 +279,91 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
     setState(() => _subjectId = picked == _noSubject ? null : picked);
   }
 
-  TaskInput _input(CivilDate date) {
-    final existing = widget.task;
-    if (existing == null) {
-      return TaskInput.withDefaults(
-        title: _title.text,
-        type: _type,
-        deadline: CivilDateTime.endOfDay(date),
-        subjectId: _subjectId,
-      );
+  // Milestones.
+  void _addMilestone() => setState(() => _milestones.add(MilestoneDraft()));
+
+  void _moveMilestone(int index, int delta) => setState(() {
+    final to = index + delta;
+    if (to < 0 || to >= _milestones.length) return;
+    _milestones.insert(to, _milestones.removeAt(index));
+    _errors.removeWhere((k, _) => k.startsWith(MilestoneInput.fieldPrefix));
+  });
+
+  void _removeMilestone(int index) => setState(() {
+    _milestones.removeAt(index).dispose();
+    _errors.removeWhere((k, _) => k.startsWith(MilestoneInput.fieldPrefix));
+  });
+
+  /// Reads the form into a [TaskInput]. The estimate and grade weight are text
+  /// the student may have mistyped: a value that is not a whole number is
+  /// reported in [problems] and replaced by a stand-in so everything else is
+  /// still validated and every error shows at once.
+  TaskInput _input(CivilDate date, Set<String> problems) {
+    final estimate = int.tryParse(_estimate.text.trim());
+    if (estimate == null) problems.add(TaskInput.estimateField);
+    final gradeText = _gradeWeight.text.trim();
+    final grade = gradeText.isEmpty ? null : int.tryParse(gradeText);
+    if (gradeText.isNotEmpty && grade == null) {
+      problems.add(TaskInput.gradeWeightField);
     }
-    // Editing keeps everything this form does not show.
     return TaskInput(
       title: _title.text,
       type: _type,
-      deadline: CivilDateTime(date, existing.deadline.minuteOfDay),
-      estimatedMinutes: existing.estimatedMinutes,
+      deadline: CivilDateTime(date, _minute ?? AppLimits.endOfDayMinute),
+      estimatedMinutes: estimate ?? AppLimits.estimateMinMinutes,
       subjectId: _subjectId,
-      description: existing.description,
-      priority: existing.priority,
-      gradeWeightPct: existing.gradeWeightPct,
+      description: _description.text,
+      priority: _priority,
+      gradeWeightPct: grade,
+      milestones: [for (final m in _milestones) m.toInput()],
     );
   }
 
   Future<void> _save() async {
     final date = _date;
-    // A stand-in date lets title problems and a missing date show together.
-    final input = _input(
-      date ?? CivilDate.fromDateTime(ref.read(clockProvider).now()),
-    );
-    final issues = input.validate();
+    final problems = <String>{};
+    // A stand-in date lets the other problems show together with a missing one.
+    final input = _input(date ?? _today, problems);
+    final issues = [
+      ...input.validate(),
+      for (final p in problems) FieldIssue(p, IssueKind.invalid),
+    ];
+    final repeat = _repeatUntil == null
+        ? null
+        : WeeklyRepeat(until: _repeatUntil!);
+    if (_repeat && !_editing) {
+      if (_repeatUntil == null) {
+        issues.add(
+          const FieldIssue(WeeklyRepeat.untilField, IssueKind.required),
+        );
+      } else if (repeat != null) {
+        issues.addAll(repeat.validate(input.deadline));
+      }
+    }
     if (date == null || issues.isNotEmpty) {
       _showIssues(issues, missingDate: date == null);
       return;
     }
     setState(() => _saving = true);
-    final messenger = ScaffoldMessenger.of(context);
     final repo = ref.read(taskRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final margin = fabClearMargin(context);
     try {
+      var count = 1;
       if (_editing) {
-        await repo.update(widget.task!.id, input);
+        await repo.update(_task!.id, input);
+      } else if (_repeat && repeat != null) {
+        count = (await repo.createRepeating(input, repeat)).length;
       } else {
         await repo.create(input);
       }
       if (!mounted) return;
+      // Saved: leaving is not a loss, so no "Discard changes?".
+      setState(() => _saved = true);
+      final saved = _editing ? TaskFormCopy.saved : TaskFormCopy.added(count);
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(_editing ? TaskFormCopy.saved : TaskFormCopy.added),
-          ),
-        );
+        ..showSnackBar(SnackBar(content: Text(saved), margin: margin));
       context.pop();
     } on InvalidInputFailure catch (failure) {
       if (mounted) _showIssues(failure.issues, missingDate: false);
@@ -234,15 +376,27 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
   }
 
   void _showIssues(List<FieldIssue> issues, {required bool missingDate}) {
-    String? title;
+    final errors = <String, String>{};
     for (final issue in issues) {
-      title ??= TaskFormCopy.issueMessage(issue);
+      final message =
+          issue.field == WeeklyRepeat.untilField &&
+              issue.kind == IssueKind.required
+          ? TaskFormCopy.repeatUntilRequired
+          : TaskFormCopy.issueMessage(issue);
+      if (message != null) errors.putIfAbsent(issue.field, () => message);
     }
+    if (missingDate) errors[_deadlineField] = TaskFormCopy.deadlineRequired;
     setState(() {
-      _titleError = title;
-      _dateError = missingDate ? TaskFormCopy.deadlineRequired : null;
+      _errors
+        ..clear()
+        ..addAll(errors);
     });
   }
+
+  Map<int, String> get _milestoneErrors => {
+    for (var i = 0; i < _milestones.length; i++)
+      i: ?_errors[MilestoneInput.field(i)],
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -254,53 +408,195 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
                   .map((s) => s.subject.name)
                   .firstOrNull ??
               TaskFormCopy.noSubject;
-    final existing = widget.task;
-    final date = _date;
-    return DetailScaffold(
-      title: _editing ? TaskFormCopy.editTitle : TaskFormCopy.newTitle,
-      actions: [
-        BarTextButton(
-          label: TaskFormCopy.save,
-          onPressed: _saving ? null : _save,
-        ),
-      ],
-      body: FormPage(
-        children: [
-          AdaptiveTextField(
-            label: TaskFormCopy.titleLabel,
-            controller: _title,
-            autofocus: !_editing,
-            errorText: _titleError,
-            onChanged: (_) {
-              if (_titleError != null) setState(() => _titleError = null);
-            },
-            onSubmitted: (_) => _save(),
-          ),
-          PickerField(
-            label: TaskFormCopy.deadlineLabel,
-            value: date == null
-                ? null
-                : formatDue(
-                    existing == null
-                        ? CivilDateTime.endOfDay(date)
-                        : CivilDateTime(date, existing.deadline.minuteOfDay),
-                  ),
-            placeholder: 'Choose a date',
-            errorText: _dateError,
-            onTap: _pickDate,
-          ),
-          PickerField(
-            label: TaskFormCopy.typeLabel,
-            value: TaskFormCopy.typeName(_type),
-            onTap: _pickType,
-          ),
-          PickerField(
-            label: TaskFormCopy.subjectLabel,
-            value: subjectName,
-            onTap: _pickSubject,
+    return UnsavedChangesGuard(
+      hasChanges: _dirty,
+      child: DetailScaffold(
+        title: _editing ? TaskFormCopy.editTitle : TaskFormCopy.newTitle,
+        actions: [
+          BarTextButton(
+            label: TaskFormCopy.save,
+            onPressed: _saving ? null : _save,
           ),
         ],
+        body: FormPage(
+          children: [
+            AdaptiveTextField(
+              label: TaskFormCopy.titleLabel,
+              controller: _title,
+              autofocus: !_editing && widget.draft == null,
+              errorText: _errors[TaskInput.titleField],
+              onChanged: (_) => setState(() => _clear(TaskInput.titleField)),
+            ),
+            PickerField(
+              label: TaskFormCopy.subjectLabel,
+              value: subjectName,
+              onTap: _pickSubject,
+            ),
+            PickerField(
+              label: TaskFormCopy.typeLabel,
+              value: TaskFormCopy.typeName(_type),
+              onTap: _pickType,
+            ),
+            DeadlineFields(
+              date: _date,
+              minuteOfDay: _minute,
+              dateError: _errors[_deadlineField],
+              onPickDate: _pickDate,
+              onPickTime: _pickTime,
+              onClearTime: () => setState(() => _minute = null),
+            ),
+            AdaptiveTextField(
+              label: TaskFormCopy.estimateLabel,
+              controller: _estimate,
+              keyboardType: TextInputType.number,
+              errorText: _errors[TaskInput.estimateField],
+              onChanged: (_) => setState(() {
+                _estimateTouched = true;
+                _clear(TaskInput.estimateField);
+              }),
+            ),
+            LabeledField(
+              label: TaskFormCopy.priorityLabel,
+              child: AdaptiveSegmentedControl<TaskPriority>(
+                semanticLabel: TaskFormCopy.priorityLabel,
+                selected: _priority,
+                onChanged: (value) => setState(() => _priority = value),
+                segments: [
+                  for (final p in TaskPriority.values)
+                    (p, TaskFormCopy.priorityName(p)),
+                ],
+              ),
+            ),
+            AdaptiveTextField(
+              label: TaskFormCopy.gradeWeightLabel,
+              controller: _gradeWeight,
+              keyboardType: TextInputType.number,
+              errorText: _errors[TaskInput.gradeWeightField],
+              onChanged: (_) =>
+                  setState(() => _clear(TaskInput.gradeWeightField)),
+            ),
+            AdaptiveTextField(
+              label: TaskFormCopy.descriptionLabel,
+              controller: _description,
+              maxLines: 6,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              errorText: _errors[TaskInput.descriptionField],
+              onChanged: (_) =>
+                  setState(() => _clear(TaskInput.descriptionField)),
+            ),
+            MilestoneEditor(
+              drafts: _milestones,
+              errors: _milestoneErrors,
+              onAdd: _addMilestone,
+              onChanged: (i) => setState(() {
+                _clear(MilestoneInput.field(i));
+              }),
+              onMove: _moveMilestone,
+              onRemove: _removeMilestone,
+            ),
+            if (_editing) _progress(),
+            if (!_editing) _repeatSection(),
+          ],
+        ),
       ),
+    );
+  }
+
+  /// Tracked time against the estimate in the form, milestones as checked now.
+  Widget _progress() {
+    final detail = widget.detail!;
+    final progress = TaskProgress(
+      trackedMinutes: detail.trackedMinutes,
+      estimatedMinutes:
+          int.tryParse(_estimate.text.trim()) ?? detail.task.estimatedMinutes,
+      milestonesDone: _milestones.where((m) => m.done).length,
+      milestonesTotal: _milestones.length,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            TaskFormCopy.progressLabel,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        const SizedBox(height: Space.sm),
+        TaskProgressView(progress: progress, alwaysShowTracked: true),
+      ],
+    );
+  }
+
+  Widget _repeatSection() {
+    final theme = Theme.of(context);
+    final date = _date;
+    final until = _repeatUntil;
+    String? preview;
+    if (_repeat) {
+      if (date == null) {
+        preview = 'Choose a deadline first.';
+      } else if (until == null) {
+        preview = 'Choose an end date to see how many tasks this creates.';
+      } else {
+        final first = CivilDateTime(date, _minute ?? AppLimits.endOfDayMinute);
+        final count = WeeklyRepeat(until: until).count(first);
+        if (count > 0) {
+          preview = TaskFormCopy.repeatPreview(
+            first: first,
+            until: until,
+            count: count,
+          );
+        }
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MergeSemantics(
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  TaskFormCopy.repeatLabel,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              Switch.adaptive(
+                value: _repeat,
+                onChanged: (value) => setState(() {
+                  _repeat = value;
+                  _clear(WeeklyRepeat.untilField);
+                }),
+              ),
+            ],
+          ),
+        ),
+        if (_repeat) ...[
+          const SizedBox(height: Space.md),
+          PickerField(
+            label: TaskFormCopy.repeatUntilLabel,
+            value: until == null ? null : formatCivilDate(until),
+            placeholder: TaskFormCopy.repeatUntilPlaceholder,
+            errorText: _errors[WeeklyRepeat.untilField],
+            onTap: _pickRepeatUntil,
+          ),
+          if (preview != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.sm),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  preview,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }

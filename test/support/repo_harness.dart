@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/features/settings/data/settings_repository.dart';
 import 'package:semester_os/features/subjects/data/subject_repository.dart';
 import 'package:semester_os/features/tasks/data/task_repository.dart';
 
@@ -17,12 +18,14 @@ class RepoHarness {
     clock = Clock(() => _now);
     subjects = SubjectRepository(db, clock: clock, ids: _nextId);
     tasks = TaskRepository(db, clock: clock, ids: _nextId);
+    settings = SettingsRepository(db, clock: clock);
   }
 
   late final AppDatabase db;
   late final Clock clock;
   late final SubjectRepository subjects;
   late final TaskRepository tasks;
+  late final SettingsRepository settings;
 
   DateTime _now;
   int _counter = 0;

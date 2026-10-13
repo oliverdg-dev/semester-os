@@ -55,6 +55,18 @@ Future<void> tapAdd(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// Opens quick add from the Tasks tab's add action.
+Future<void> openQuickAdd(WidgetTester tester) => tapAdd(tester, 'Add task');
+
+/// Opens the full new-task form: quick add, then "More options".
+Future<void> openNewTaskForm(WidgetTester tester) async {
+  await openQuickAdd(tester);
+  await tester.ensureVisible(find.text('More options'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('More options'));
+  await tester.pumpAndSettle();
+}
+
 /// Taps [label] in the open alert dialog (Cupertino alert or Material dialog).
 Future<void> tapDialogButton(WidgetTester tester, String label) async {
   final dialog = isIos
@@ -117,6 +129,39 @@ Future<void> confirmDatePicker(WidgetTester tester) async {
   await tester.tap(find.text(isIos ? 'Done' : 'OK'));
   await tester.pumpAndSettle();
 }
+
+/// Opens Settings from the current tab's header and then Settings > Planning
+/// defaults.
+Future<void> openPlanningDefaults(WidgetTester tester) async {
+  if (isIos) {
+    await tester.tap(find.bySemanticsLabel('Settings').first);
+  } else {
+    await tester.tap(find.byTooltip('Settings'));
+  }
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Planning defaults'));
+  await tester.pumpAndSettle();
+}
+
+/// Presses the system back button (Android back, predictive back) the way the
+/// platform sends it to the app.
+Future<void> systemBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}
+
+/// Taps the navigation bar's back chevron (iOS) or the app bar's back button
+/// (Android).
+Future<void> tapBackButton(WidgetTester tester) async {
+  await tester.tap(
+    find.byType(isIos ? CupertinoNavigationBarBackButton : BackButton),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Confirms the open time picker (Android "OK", iOS "Done").
+Future<void> confirmTimePicker(WidgetTester tester) =>
+    confirmDatePicker(tester);
 
 /// Types [text] into the [index]th text field of the page.
 Future<void> typeInto(WidgetTester tester, int index, String text) async {

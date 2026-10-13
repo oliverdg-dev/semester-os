@@ -18,6 +18,7 @@ import '../../subjects/presentation/subject_actions.dart';
 import '../../subjects/presentation/widgets/subject_tile.dart';
 import '../application/task_providers.dart';
 import '../domain/task.dart';
+import 'quick_add_sheet.dart';
 import 'task_actions.dart';
 import 'widgets/task_tile.dart';
 
@@ -45,9 +46,11 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       title: 'Tasks',
       addAction: PageAddAction(
         label: showingTasks ? 'Add task' : 'Add subject',
-        onPressed: () => context.pushNamed(
-          showingTasks ? Routes.taskNew : Routes.subjectNew,
-        ),
+        // The task add action is quick add; its "More options" opens the full
+        // form.
+        onPressed: () => showingTasks
+            ? showQuickAdd(context)
+            : context.pushNamed(Routes.subjectNew),
       ),
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -91,7 +94,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
               headline: 'Nothing due yet',
               message: 'Add assignments, exams and readings as they come up.',
               actionLabel: 'Quick add',
-              onAction: () => context.pushNamed(Routes.taskNew),
+              onAction: () => showQuickAdd(context),
             ),
           );
         }

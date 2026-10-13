@@ -87,7 +87,12 @@ void main() {
 
     setUp(() {
       path = p.join(dir.path, 'wal.db');
-      createUncheckpointedWalDb(path, scratchDir: dir.path, rows: 5);
+      createUncheckpointedWalDb(
+        path,
+        scratchDir: dir.path,
+        rows: 5,
+        schemaTables: true,
+      );
     });
 
     test('the fixture really keeps the data only in the -wal', () {

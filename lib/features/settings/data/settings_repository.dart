@@ -1,0 +1,82 @@
+import 'package:clock/clock.dart';
+import 'package:drift/drift.dart';
+import 'package:semester_scheduler/semester_scheduler.dart' show TaskType;
+
+import '../../../core/database/app_database.dart';
+import '../../../core/database/repository_support.dart';
+import '../../../core/errors/failure.dart';
+import '../domain/planning_defaults.dart';
+
+/// Reads and writes the single `settings` row (ARCHITECTURE §5). The row is
+/// not soft-deletable, so it has no `deleted_at` filter. Writes that only touch
+/// planning defaults do not bump DataVersion (the schema triggers fire for the
+/// scheduling columns only), so changing a default never raises "Your plan
+/// needs attention".
+class SettingsRepository {
+  SettingsRepository(this._db, {required this._clock});
+
+  final AppDatabase _db;
+  final Clock _clock;
+
+  /// The planning defaults, emitted again whenever the settings row changes.
+  Stream<PlanningDefaults> watchPlanningDefaults() => _row().watch().map(
+    (rows) => rows.isEmpty ? PlanningDefaults.standard : _defaults(rows.single),
+  );
+
+  Future<PlanningDefaults> planningDefaults() async {
+    final rows = await _row().get();
+    return rows.isEmpty ? PlanningDefaults.standard : _defaults(rows.single);
+  }
+
+  SimpleSelectStatement<$SettingsTable, SettingsRow> _row() =>
+      _db.select(_db.settings)..where((s) => s.id.equals(1));
+
+  /// Saves [defaults]. Refused with [InvalidInputFailure] (SEM-DATA-001, every
+  /// bad field listed) before anything is written.
+  Future<PlanningDefaults> savePlanningDefaults(
+    PlanningDefaults defaults,
+  ) async {
+    final issues = defaults.validate();
+    if (issues.isNotEmpty) throw InvalidInputFailure(issues);
+    await runWrite(_db, () async {
+      final changed =
+          await (_db.update(_db.settings)..where((s) => s.id.equals(1))).write(
+            SettingsCompanion(
+              defaultEstimateAssignment: Value(
+                defaults.estimateFor(TaskType.assignment),
+              ),
+              defaultEstimateProject: Value(
+                defaults.estimateFor(TaskType.project),
+              ),
+              defaultEstimateQuiz: Value(defaults.estimateFor(TaskType.quiz)),
+              defaultEstimateExam: Value(defaults.estimateFor(TaskType.exam)),
+              defaultEstimateReading: Value(
+                defaults.estimateFor(TaskType.reading),
+              ),
+              defaultEstimateOther: Value(defaults.estimateFor(TaskType.other)),
+              weekStartDay: Value(defaults.weekStartDay),
+              significantDiffPct: Value(defaults.significantDiffPct),
+              significantDiffMinutes: Value(defaults.significantDiffMinutes),
+              updatedAt: Value(nowMs(_clock)),
+            ),
+          );
+      // The migration inserts the row; an empty table means a damaged restore.
+      if (changed == 0) throw const NotFoundFailure();
+    });
+    return defaults;
+  }
+
+  PlanningDefaults _defaults(SettingsRow row) => PlanningDefaults(
+    estimates: {
+      TaskType.assignment: row.defaultEstimateAssignment,
+      TaskType.project: row.defaultEstimateProject,
+      TaskType.quiz: row.defaultEstimateQuiz,
+      TaskType.exam: row.defaultEstimateExam,
+      TaskType.reading: row.defaultEstimateReading,
+      TaskType.other: row.defaultEstimateOther,
+    },
+    weekStartDay: row.weekStartDay,
+    significantDiffPct: row.significantDiffPct,
+    significantDiffMinutes: row.significantDiffMinutes,
+  );
+}

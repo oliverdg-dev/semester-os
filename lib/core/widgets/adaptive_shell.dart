@@ -66,6 +66,7 @@ class AdaptiveShell extends StatelessWidget {
     required this.onDestinationSelected,
     required this.child,
     this.onQuickAdd,
+    this.showCompactQuickAdd = true,
     this.sessionBar,
   });
 
@@ -76,6 +77,10 @@ class AdaptiveShell extends StatelessWidget {
   /// Quick add on Android (FAB or rail button). On iOS it lives in the
   /// navigation bar of the screen instead (PageScaffold).
   final VoidCallback? onQuickAdd;
+
+  /// Whether the compact (bottom navigation) layout floats the quick-add button
+  /// on the current page. The rail and the drawer always carry theirs.
+  final bool showCompactQuickAdd;
 
   /// Mini session bar slot (Phase 4); hidden when null.
   final Widget? sessionBar;
@@ -100,7 +105,7 @@ class AdaptiveShell extends StatelessWidget {
 
   Widget _compact() => Scaffold(
     body: child,
-    floatingActionButton: onQuickAdd == null
+    floatingActionButton: onQuickAdd == null || !showCompactQuickAdd
         ? null
         : FloatingActionButton(
             onPressed: onQuickAdd,

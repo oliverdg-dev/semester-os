@@ -225,7 +225,7 @@ void main() {
       tester,
     ) async {
       final db = await openTasks(tester, seed: false);
-      await tapAdd(tester, 'Add task');
+      await openNewTaskForm(tester);
       expect(find.text('New task'), findsOneWidget);
       await typeInto(tester, 0, '  Read the paper ');
       await tester.tap(find.text('Choose a date'));
@@ -234,7 +234,7 @@ void main() {
       expect(find.text('Due Mon 12 Oct, end of day'), findsOneWidget);
       await tapSave(tester);
 
-      expect(find.text('Task added'), findsOneWidget);
+      expect(find.text('Task added.'), findsOneWidget);
       expect(find.text('Read the paper'), findsOneWidget);
       expect(find.text('Due Mon 12 Oct, end of day'), findsOneWidget);
       final row = (await rowOf(tester, db, 'SELECT * FROM tasks'))!;
@@ -253,7 +253,7 @@ void main() {
       tester,
     ) async {
       final db = await openTasks(tester, seed: false);
-      await tapAdd(tester, 'Add task');
+      await openNewTaskForm(tester);
       await typeInto(tester, 0, 'Final');
       await tester.tap(find.text('Assignment'));
       await tester.pumpAndSettle();
@@ -277,7 +277,7 @@ void main() {
       tester,
     ) async {
       final db = await openTasks(tester);
-      await tapAdd(tester, 'Add task');
+      await openNewTaskForm(tester);
       await typeInto(tester, 0, 'Lab');
       await tester.tap(find.text('Choose a date'));
       await tester.pumpAndSettle();
@@ -310,7 +310,7 @@ void main() {
 
     testWidgets('dismissing a picker leaves the value alone', (tester) async {
       await openTasks(tester, seed: false);
-      await tapAdd(tester, 'Add task');
+      await openNewTaskForm(tester);
       await tester.tap(find.text('Assignment'));
       await tester.pumpAndSettle();
       await tapSheetAction(tester, 'Cancel');
@@ -321,7 +321,7 @@ void main() {
       tester,
     ) async {
       await openTasks(tester, seed: false);
-      await tapAdd(tester, 'Add task');
+      await openNewTaskForm(tester);
       await tester.tap(find.text('Choose a date'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
@@ -333,7 +333,7 @@ void main() {
       tester,
     ) async {
       final db = await openTasks(tester, seed: false);
-      await tapAdd(tester, 'Add task');
+      await openNewTaskForm(tester);
       await tapSave(tester);
       expect(find.text('Enter a title.'), findsOneWidget);
       expect(find.text('Choose a deadline.'), findsOneWidget);
@@ -348,7 +348,7 @@ void main() {
 
     testWidgets('title 200 saves, 201 shows the limit', (tester) async {
       final db = await openTasks(tester, seed: false);
-      await tapAdd(tester, 'Add task');
+      await openNewTaskForm(tester);
       await typeInto(tester, 0, 't' * 201);
       await tester.tap(find.text('Choose a date'));
       await tester.pumpAndSettle();
@@ -434,17 +434,29 @@ void main() {
 
     testWidgets('the form uses the platform controls', (tester) async {
       await openTasks(tester, seed: false);
-      await tapAdd(tester, 'Add task');
+      await openNewTaskForm(tester);
+      // Title, estimate, grade weight and description.
       expect(
         find.byType(isIos ? CupertinoTextField : TextField),
-        findsOneWidget,
+        findsNWidgets(4),
       );
       expect(
         find.byType(isIos ? CupertinoNavigationBar : AppBar),
         findsOneWidget,
       );
       // Labels sit above the fields, never as placeholders only.
-      for (final label in ['Title', 'Deadline', 'Type', 'Subject']) {
+      for (final label in [
+        'Title',
+        'Deadline',
+        'Time (optional)',
+        'Type',
+        'Subject',
+        'Estimate (minutes)',
+        'Priority',
+        'Grade weight % (optional)',
+        'Description (optional)',
+        'Milestones',
+      ]) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
     }, variant: bothPlatforms);

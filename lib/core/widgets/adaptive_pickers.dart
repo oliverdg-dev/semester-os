@@ -1,8 +1,25 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../app/theme/app_theme.dart';
 import '../time/civil_time.dart';
+
+/// Opens a date picker. Forms read it from [civilDatePickerProvider], so a
+/// test can script the dates a student would pick (the wheel and the calendar
+/// grid cannot be driven to an arbitrary date by a widget test).
+typedef CivilDatePicker = Future<CivilDate?> Function(
+  BuildContext context, {
+  required CivilDate initial,
+  CivilDate? first,
+  CivilDate? last,
+});
+
+/// The date picker the forms use: the platform's ([pickCivilDate]).
+final civilDatePickerProvider = Provider<CivilDatePicker>(
+  (ref) => pickCivilDate,
+);
 
 /// Picks a calendar date with the platform's picker (BD6): a Cupertino wheel in
 /// a bottom popup with Cancel / Done on iOS, the Material 3 date picker dialog
@@ -31,19 +48,7 @@ Future<CivilDate?> pickCivilDate(
               height: 300,
               child: Column(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      CupertinoButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: const Text('Cancel'),
-                      ),
-                      CupertinoButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        child: const Text('Done'),
-                      ),
-                    ],
-                  ),
+                  const _PickerToolbar(),
                   Expanded(
                     child: CupertinoDatePicker(
                       mode: CupertinoDatePickerMode.date,
@@ -71,4 +76,88 @@ Future<CivilDate?> pickCivilDate(
     lastDate: asDateTime(lastDate),
   );
   return picked == null ? null : CivilDate.fromDateTime(picked);
+}
+
+/// Picks a time of day (minutes since midnight, 0..1439) with the platform's
+/// picker (BD6): a Cupertino time wheel in a bottom popup with Cancel / Done on
+/// iOS, the Material 3 time picker on Android. 24-hour clock on both, as times
+/// read everywhere else in the app. Resolves to null when cancelled.
+Future<int?> pickMinuteOfDay(
+  BuildContext context, {
+  required int initial,
+}) async {
+  if (isCupertinoPlatform(Theme.of(context).platform)) {
+    var chosen = initial;
+    final done = await showCupertinoModalPopup<bool>(
+      context: context,
+      builder: (context) {
+        final theme = Theme.of(context);
+        return Container(
+          color: theme.colorScheme.surface,
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 300,
+              child: Column(
+                children: [
+                  const _PickerToolbar(),
+                  Expanded(
+                    child: CupertinoDatePicker(
+                      mode: CupertinoDatePickerMode.time,
+                      use24hFormat: true,
+                      initialDateTime: DateTime(
+                        2000,
+                        1,
+                        1,
+                        initial ~/ 60,
+                        initial % 60,
+                      ),
+                      onDateTimeChanged: (value) =>
+                          chosen = value.hour * 60 + value.minute,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    return done == true ? chosen : null;
+  }
+
+  final picked = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay(hour: initial ~/ 60, minute: initial % 60),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+      child: child!,
+    ),
+  );
+  return picked == null ? null : picked.hour * 60 + picked.minute;
+}
+
+/// Cancel and Done above a Cupertino wheel. The buttons share the width, so
+/// at large text sizes their labels wrap instead of running off the screen.
+class _PickerToolbar extends StatelessWidget {
+  const _PickerToolbar();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Flexible(
+        child: CupertinoButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+      ),
+      Flexible(
+        child: CupertinoButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Done'),
+        ),
+      ),
+    ],
+  );
 }

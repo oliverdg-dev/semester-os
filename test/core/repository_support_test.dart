@@ -11,6 +11,7 @@ import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 import '../fixtures/seed_semester.dart';
 import '../support/builders.dart';
+import '../support/read_scan.dart';
 import '../support/repo_harness.dart';
 
 void main() {
@@ -150,8 +151,7 @@ void main() {
       );
     });
 
-    test('every repository read goes through the base query or filters '
-        'deleted_at itself', () {
+    test('every read statement in features/*/data hides deleted rows', () {
       final files = Directory('lib/features')
           .listSync(recursive: true)
           .whereType<File>()
@@ -159,21 +159,54 @@ void main() {
           .where((f) => !f.path.endsWith('.g.dart'));
       expect(files, isNotEmpty);
       for (final f in files) {
-        final source = f.readAsStringSync();
-        final reads = RegExp(r'\.(select|selectOnly|customSelect)\(')
-            .allMatches(source)
-            .length;
-        final filtered = RegExp(r'selectLive|deleted_at|deletedAt')
-            .allMatches(source)
-            .length;
-        if (reads > 0) {
-          expect(
-            filtered,
-            greaterThanOrEqualTo(reads),
-            reason:
-                '${f.path}: $reads reads but only $filtered deleted filters',
-          );
-        }
+        expect(
+          unfilteredReads(f.readAsStringSync()),
+          isEmpty,
+          reason: '${f.path} has a read that can return deleted rows',
+        );
+      }
+    });
+
+    test('the per-statement scan catches a planted bare select', () {
+      // Two reads and plenty of mentions of deletedAt elsewhere: counting
+      // mentions would pass this file, a per-statement scan must not.
+      const planted = '''
+class Repo {
+  // deletedAt deletedAt deletedAt deleted_at
+  Future<List<TaskRow>> all() => _db.select(_db.tasks).get();
+  Future<List<TaskRow>> live() =>
+      (_db.selectLive(_db.tasks)..where((t) => t.id.equals('x'))).get();
+}
+''';
+      final found = unfilteredReads(planted);
+      expect(found, hasLength(1));
+      expect(found.single, contains('select(_db.tasks)'));
+    });
+
+    test('the scan catches each way of reading without the filter', () {
+      for (final bare in [
+        'x = _db.select(_db.subjects).get();',
+        'x = (_db.select(_db.milestones)..where((m) => m.id.equals(i))).get();',
+        'x = _db.selectOnly(_db.studySessions)..addColumns([c]);',
+        "x = _db.customSelect('SELECT * FROM tasks WHERE id = 1').get();",
+        "x = _db.customSelect('SELECT * FROM study_sessions').get();",
+        "x = _db.customSelect('SELECT * FROM availability_exceptions').get();",
+        'x = select(availability).get();',
+      ]) {
+        expect(unfilteredReads(bare), hasLength(1), reason: bare);
+      }
+    });
+
+    test('the scan accepts filtered reads and reads of the settings row', () {
+      for (final fine in [
+        'x = _db.selectLive(_db.tasks).get();',
+        'x = (_db.selectOnly(s)..where(s.deletedAt.isNull())).get();',
+        "x = _db.customSelect('SELECT * FROM tasks WHERE deleted_at IS NULL');",
+        'x = (_db.select(_db.settings)..where((s) => s.id.equals(1))).get();',
+        "x = _db.customSelect('SELECT * FROM settings').get();",
+        "x = _db.customSelect('SELECT value FROM data_version').get();",
+      ]) {
+        expect(unfilteredReads(fine), isEmpty, reason: fine);
       }
     });
   });

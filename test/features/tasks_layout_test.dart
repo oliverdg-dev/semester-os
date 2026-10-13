@@ -73,7 +73,7 @@ void main() {
 
       testWidgets('task form with errors and the subject form', (tester) async {
         await open(tester, seed: false);
-        await tapAdd(tester, 'Add task');
+        await openNewTaskForm(tester);
         await tapSave(tester);
         expect(find.text('Enter a title.'), findsOneWidget);
         expect(find.text('Choose a deadline.'), findsOneWidget);

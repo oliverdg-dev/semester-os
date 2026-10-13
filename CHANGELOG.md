@@ -15,6 +15,8 @@
 - Civil time for deadlines and study times, so a 23:59 deadline stays 23:59 after travelling across time zones.
 - Subjects and tasks: create, edit, complete, reopen and delete with Undo (10 s), soft delete everywhere, the subject delete choice, and a guard against deleting a task with a running session; platform-adaptive dialogs, pickers and forms.
 - Coded errors for invalid input and missing records; a deterministic sample semester for tests and the Developer menu.
+- Quick add from Today, Tasks and the shell; planning defaults in Settings; the full task form with milestones, grade weight and weekly repeat (up to 26, keeps local time across clock changes); progress; "Discard changes?" on every form; inline validation that keeps what was typed.
+- Fixes: databases left without tables by the Phase 1 build now open correctly; pushed pages regain the iOS swipe-back and Android page transitions.
 - Developer workflow: `/harness` (dev, independent QA, ops) and `LEARNING.md`.
 
 ### Phase 1: Foundation

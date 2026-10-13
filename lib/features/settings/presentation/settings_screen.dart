@@ -9,8 +9,9 @@ import '../../../app/router.dart';
 import '../../../core/errors/error_log.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/settings_list.dart';
+import 'planning_defaults_screen.dart';
 
-/// Settings. Phase 1 ships About & diagnostics; planning defaults, study times,
+/// Settings. Planning defaults and About & diagnostics so far; study times,
 /// theme, reminders and backup arrive with their phases.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -23,6 +24,14 @@ class SettingsScreen extends StatelessWidget {
         children: [
           SettingsSection(
             tiles: [
+              SettingsTile(
+                title: PlanningDefaultsCopy.title,
+                subtitle: PlanningDefaultsCopy.subtitle,
+                icon: Icons.tune,
+                iosIcon: CupertinoIcons.slider_horizontal_3,
+                onTap: () =>
+                    context.pushNamed(Routes.planningDefaultsHere(context)),
+              ),
               SettingsTile(
                 title: 'About & diagnostics',
                 subtitle: 'Version, data format and recent error codes',

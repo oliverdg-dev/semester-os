@@ -7,6 +7,7 @@ import '../../../../core/time/civil_format.dart';
 import '../../../../core/time/civil_time.dart';
 import '../../../../core/widgets/subject_swatch.dart';
 import '../../domain/task.dart';
+import 'task_progress_view.dart';
 
 /// One task in the Tasks list (DESIGN_SYSTEM §7 TaskListTile): a complete /
 /// reopen toggle, the title with its subject and deadline, and a "more
@@ -130,6 +131,11 @@ class TaskTile extends StatelessWidget {
                         ),
                     ],
                   ),
+                  if (item.progress.hasTrackedTime ||
+                      item.progress.hasMilestones) ...[
+                    const SizedBox(height: Space.sm),
+                    TaskProgressView(progress: item.progress),
+                  ],
                 ],
               ),
             ),

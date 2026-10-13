@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/app.dart';
 import 'package:semester_os/app/bootstrap.dart';
@@ -36,6 +37,7 @@ Future<ErrorLog> pumpApp(
   double width = 400,
   double height = 900,
   AppDatabase? database,
+  List<Override> overrides = const [],
 }) async {
   setWindowSize(tester, width, height);
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -50,6 +52,7 @@ Future<ErrorLog> pumpApp(
         errorLogProvider.overrideWithValue(log),
         appDatabaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(Clock.fixed(testNow)),
+        ...overrides,
       ],
       child: _CloseDatabaseOnDispose(db: db, child: const SemesterOsApp()),
     ),

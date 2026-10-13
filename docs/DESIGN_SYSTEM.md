@@ -120,7 +120,11 @@ Android: Material Icons. iOS: Cupertino icons (`cupertino_icons`, the SF Symbols
 | SessionListTile | session in a list: time range, task, subject swatch, status label | semantics label includes all of it |
 | SessionBlock | session in the planner grid | pinned icon + label, never color only |
 | DeadlineItem | task, subject, "Due Fri, end of day", status | |
-| TaskListTile | complete/reopen toggle, title, subject, deadline, "Completed" / "Overdue since" text, More actions | `lib/features/tasks/presentation/widgets/task_tile.dart`; progress bar arrives with sessions (Phase 4) |
+| TaskListTile | complete/reopen toggle, title, subject, deadline, "Completed" / "Overdue since" text, progress, More actions | `lib/features/tasks/presentation/widgets/task_tile.dart`; progress is `TaskProgressView` (`widgets/task_progress_view.dart`): a bar and "1 h 45 m of 2 h tracked (88%)" once time is tracked, "2 of 5 done" for milestones |
+| QuickAddSheet | E1 quick add | Android modal bottom sheet (content height, pinned actions); iOS `showCupertinoSheet` with Cancel / Save in the bar; drag-to-dismiss off so the unsaved-changes prompt cannot be skipped. `lib/features/tasks/presentation/quick_add_sheet.dart` |
+| Task form fields | deadline date + optional time, estimate, priority segmented control, milestone checklist, weekly repeat with live preview | `task_form_screen.dart`, `widgets/deadline_fields.dart`, `widgets/milestone_editor.dart`; milestones reorder with Move up / Move down buttons |
+| UnsavedChangesGuard | "Discard changes?" on every form | `lib/core/widgets/unsaved_changes_guard.dart`: `PopScope` plus, on iOS while edits exist, a left-edge swipe detector (Flutter disables the native swipe for a page that vetoes leaving) |
+| Planning defaults rows | settings numbers and week start | iOS inset grouped rows (unit in the title, narrow trailing field, error under the title), Android labelled fields; `lib/features/settings/presentation/planning_defaults_screen.dart` |
 | SubjectRow | swatch, name, course code, open count, next deadline, More actions | `lib/features/subjects/presentation/widgets/subject_tile.dart` |
 | Adaptive dialogs, sheets, segmented control, form fields, pickers | confirm / notice dialogs, action sheet (iOS) or bottom sheet (Android, above the shell), single-choice picker, Tasks \| Subjects segment, labelled text field, picker field, date picker, Undo snackbar (10 s, not persistent) | `lib/core/widgets/adaptive_dialogs.dart`, `adaptive_segmented.dart`, `form_widgets.dart`, `adaptive_pickers.dart`, `undo_snackbar.dart`; destructive confirm buttons use the danger color |
 | WarningRow / WarningBadge | the warning taxonomy (§8) | one component everywhere |
@@ -157,7 +161,7 @@ Info = neutral information; attention = something the student should look at; ca
 - Visible labels above fields (never placeholder-only). Errors appear under the field in capacity color with an icon, and entered data is kept.
 - Primary button: filled accent. Secondary: outlined. Destructive actions: text button in the danger color inside a confirmation (capacity is indigo and never used for destructive actions).
 - Touch targets ≥ 48 × 48 dp.
-- Pickers and controls follow the platform (BD6): iOS uses Cupertino date/time pickers, `CupertinoSegmentedControl`/sliding segmented control for task type and priority, switches and action sheets; Android uses Material 3 pickers, segmented buttons, switches and bottom sheets. Primary actions on iOS that live in a navigation bar (Add, Done) use the bar, not a FAB.
+- Pickers and controls follow the platform (BD6): iOS uses Cupertino date/time pickers, the sliding segmented control for priority (task type uses a picker: six labels do not fit a segmented control at 360 dp or large text), switches and action sheets; Android uses Material 3 pickers, segmented buttons, switches and bottom sheets. Primary actions on iOS that live in a navigation bar (Add, Done) use the bar, not a FAB.
 
 ## 10. Charts
 
@@ -188,7 +192,8 @@ One shared token set feeds both platforms; structure and controls follow each pl
 | Page title | Large title, collapses on scroll | Pinned small top app bar |
 | Pushed screen | Navigation bar, back chevron, edge-swipe back | Top app bar, system Back / predictive back |
 | Settings lists | Inset grouped list, chevrons | List tiles |
-| Quick add (Phase 2) | "+" in the navigation bar | FAB (compact) or drawer/rail button |
+| Quick add | "+" in the navigation bar of Today, Plan and Tasks; a Cupertino sheet | FAB on Today and Plan (compact; Tasks has its own add FAB), rail or drawer button on every tab; a bottom sheet |
+| Confirmation snackbars | default margin (no FAB) | margin that keeps the FAB corner free (`fabClearMargin`), Undo included |
 | Pickers, segments, switches | Cupertino controls | Material 3 controls |
 | Control font | SF (system) | IBM Plex Sans |
 | Content font | IBM Plex Sans | IBM Plex Sans |
