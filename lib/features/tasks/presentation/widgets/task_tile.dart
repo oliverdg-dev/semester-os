@@ -1,0 +1,149 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../app/theme/app_theme.dart';
+import '../../../../app/theme/tokens.dart';
+import '../../../../core/time/civil_format.dart';
+import '../../../../core/time/civil_time.dart';
+import '../../../../core/widgets/subject_swatch.dart';
+import '../../domain/task.dart';
+
+/// One task in the Tasks list (DESIGN_SYSTEM §7 TaskListTile): a complete /
+/// reopen toggle, the title with its subject and deadline, and a "more
+/// actions" button. Status is always text as well as an icon: "Completed" or
+/// "Overdue since Tue", never color alone.
+class TaskTile extends StatelessWidget {
+  const TaskTile({
+    super.key,
+    required this.item,
+    required this.today,
+    required this.onOpen,
+    required this.onToggleComplete,
+    required this.onMore,
+  });
+
+  final TaskListItem item;
+
+  /// The student's local date, for the overdue label.
+  final CivilDate today;
+  final VoidCallback onOpen;
+  final VoidCallback onToggleComplete;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cupertino = isCupertinoPlatform(theme.platform);
+    final task = item.task;
+    final subject = item.subject;
+    final overdue = !task.isCompleted && task.deadline.date.isBefore(today);
+    final muted = theme.colorScheme.onSurfaceVariant;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconButton(
+          tooltip: task.isCompleted
+              ? 'Reopen ${task.title}'
+              : 'Mark ${task.title} complete',
+          onPressed: onToggleComplete,
+          icon: Icon(
+            task.isCompleted
+                ? (cupertino
+                      ? CupertinoIcons.checkmark_circle_fill
+                      : Icons.check_circle)
+                : (cupertino ? CupertinoIcons.circle : Icons.circle_outlined),
+            color: task.isCompleted
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outline,
+          ),
+        ),
+        Expanded(
+          child: InkWell(
+            onTap: onOpen,
+            borderRadius: const BorderRadius.all(Radii.block),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.title,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: task.isCompleted ? muted : null,
+                      decoration: task.isCompleted
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: Space.xs),
+                  Wrap(
+                    spacing: Space.md,
+                    runSpacing: Space.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (subject != null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SubjectSwatch(colorIndex: subject.colorIndex),
+                            const SizedBox(width: Space.xs),
+                            Flexible(
+                              child: Text(
+                                subject.name,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      Text(
+                        formatDue(task.deadline),
+                        style: context.appText.numeric.copyWith(
+                          fontSize: 14,
+                          height: 20 / 14,
+                          color: muted,
+                        ),
+                      ),
+                      if (task.isCompleted)
+                        Text('Completed', style: theme.textTheme.bodySmall)
+                      else if (overdue)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              cupertino
+                                  ? CupertinoIcons.exclamationmark_circle
+                                  : Icons.error_outline,
+                              size: 16,
+                              color: context.semantic.attention,
+                            ),
+                            const SizedBox(width: Space.xs),
+                            Flexible(
+                              child: Text(
+                                'Overdue since ${formatCivilDate(task.deadline.date)}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: context.semantic.attention,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'More actions for ${task.title}',
+          onPressed: onMore,
+          icon: Icon(
+            cupertino ? CupertinoIcons.ellipsis : Icons.more_vert,
+            color: muted,
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -25,19 +25,21 @@ class AsyncValueView<T> extends StatelessWidget {
     return value.when(
       data: data,
       error: (error, _) => ErrorState(error: error, onRetry: onRetry),
-      loading: () => const _DelayedProgress(),
+      loading: () => const DelayedProgress(),
     );
   }
 }
 
-class _DelayedProgress extends StatefulWidget {
-  const _DelayedProgress();
+/// A progress indicator that stays invisible for the first 150 ms, so quick
+/// local reads never flash a spinner.
+class DelayedProgress extends StatefulWidget {
+  const DelayedProgress({super.key});
 
   @override
-  State<_DelayedProgress> createState() => _DelayedProgressState();
+  State<DelayedProgress> createState() => _DelayedProgressState();
 }
 
-class _DelayedProgressState extends State<_DelayedProgress> {
+class _DelayedProgressState extends State<DelayedProgress> {
   static const _delay = Duration(milliseconds: 150);
   bool _visible = false;
   Timer? _timer;

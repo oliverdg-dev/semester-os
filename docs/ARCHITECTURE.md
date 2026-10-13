@@ -22,7 +22,8 @@ semester-os/
       errors/                 Failure hierarchy with SEM-* codes, ring buffer, diagnostics
       time/                   Clock provider, civil_time.dart (CivilDate, CivilDateTime), zone_converter.dart (ZoneConverter)
       config/                 AppLimits (app-level tunables and value ranges)
-      domain/                 pure-Dart shared value types (TaskStatus, SessionStatus, ThemePreference)
+      domain/                 pure-Dart shared value types (TaskStatus, SessionStatus, ThemePreference), UndoToken/UndoRegistry, field validation (FieldIssue)
+      dev/                    SeedSemester: the deterministic sample semester (tests and the debug Developer menu)
       widgets/                AppScaffold, AdaptiveNavigation, PageHeader, EmptyState, ErrorState,
                               WarningRow/WarningBadge, MiniSessionBar, PrimaryActionButton
     features/
@@ -71,7 +72,7 @@ semester-os/
 Dependency rules (enforced by a unit test that scans imports):
 - `presentation/` may import `application/`, `domain/`, `core/widgets`, `app/theme`. Never `data/`, never `package:drift`.
 - `application/` may import `domain/`, `data/`, `core/*`, `packages/semester_scheduler`.
-- `domain/` imports only Dart core, `core/domain` and `packages/semester_scheduler` value types.
+- `domain/` imports only Dart core, the pure-Dart parts of `core/` (`config`, `domain`, `time`), other features' `domain/` and `packages/semester_scheduler` value types (`show` the names it needs: the scheduler package also exports its own civil-time types).
 - `packages/semester_scheduler` imports only Dart core, `package:clock`/`package:timezone` in tests. No Flutter.
 
 ## 4. Stack and versions
@@ -163,8 +164,11 @@ Constraints and indexes:
 ## 8. Soft delete and undo
 
 - Subjects, tasks, milestones, sessions, availability and exceptions carry `deletedAt`. Deleting sets it in one transaction; Undo clears it (undo token held in memory, valid until navigation, snackbar 10 s).
-- Every repository read goes through a base query that filters `deletedAt IS NULL`. A test asserts the scheduler input builder never sees deleted rows.
-- "Keep its tasks without a subject" nulls `subjectId` on those tasks; the undo token remembers which tasks to restore.
+- Every repository read goes through a base query that filters `deletedAt IS NULL`: `AppDatabase.selectLive(table)` in `core/database/repository_support.dart` (raw SQL, such as the subject summaries, repeats `deleted_at IS NULL` itself). A test scans `features/*/data/` and fails when a file has more reads than deleted filters; another seeds tombstones and asks every repository query. A test asserts the scheduler input builder never sees deleted rows (Phase 4).
+- Writes go through `runWrite` (one transaction; a SQLite error becomes `DatabaseWriteFailure`, SEM-DB-003; corruption passes through to SEM-DB-004; a `Failure` thrown inside passes unchanged). Repositories validate input first (`InvalidInputFailure`, SEM-DATA-001; lengths count Unicode code points like SQLite's `length()`), and a missing or deleted row is `NotFoundFailure` (SEM-DATA-002).
+- "Keep its tasks without a subject" nulls `subjectId` on those tasks; the undo token remembers which tasks to restore, and restores only links that are still empty. "Delete its tasks too" soft-deletes the live tasks with their live milestones and sessions in the same transaction; the token holds exactly those ids (`DeletedRows` in `core/database/soft_delete.dart`), so rows that were already deleted stay deleted. Deleting a task, or a subject together with its tasks, is refused with `TaskHasLiveSessionFailure` (SEM-SESSION-002) while any of the tasks has an active or paused session.
+- Undo never restores a session as live: a restored row whose stored status is `active` or `paused` comes back as `skipped` (studied time kept as `actualMinutes`, `endedAt` set), so Undo cannot violate `one_live_session` even after the student started another session. A task restored while its subject is still deleted comes back without a subject.
+- `UndoToken` / `UndoRegistry` (`core/domain/undo_token.dart`, pure Dart): `undo()` runs once (a second or concurrent call does nothing, a failed restore stays retryable), `expire()` makes it unusable. The registry holds one token; a new delete or any navigation (route push/pop/replace on the root and tab navigators, tab change; `buildRouter(undo:)`) expires it. `showUndoSnackBar` ties the snackbar to the token: 10 seconds (`persist: false`, because Flutter keeps snackbars with an action open otherwise), closes when the token expires, expires the token when it closes.
 - Tombstones are kept in v1 (no purge). This keeps deletion semantics sync-friendly for a future optional sync.
 
 ## 9. Planning flow (generate, review, accept)
@@ -230,7 +234,7 @@ UUID ids, `updatedAt` on every row, soft-delete tombstones and a single write pa
 - `tool/check.sh`: format check, `flutter analyze`, `flutter test --exclude-tags golden` (goldens run on macOS), scheduler `dart test` with `TZ=America/New_York`.
 - `tool/gen.sh`: codegen only. `tool/test_integration.sh <device-id>`: integration journey.
 - CI (GitHub Actions): `tool/check.sh` + `flutter build apk --debug`; goldens and the emulator journey only while the repo is public (free minutes). README states CI status honestly.
-- Debug-only Settings > Developer (gated by `const kDebugMode`): seed sample semester (same fixture as tests), reset database, clock offset (never persisted), force recovery screen, dump database JSON.
+- Debug-only Settings > Developer (gated by `const kDebugMode`): seed sample semester (`SeedSemester.load` in `lib/core/dev/seed_semester.dart`, the same data the tests load through `test/fixtures/seed_semester.dart`, which adds the literal expectations; it lives in `lib/` because the app cannot import from `test/`), reset database, clock offset (never persisted), force recovery screen, dump database JSON.
 
 ## 15. How to
 

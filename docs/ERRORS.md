@@ -8,14 +8,16 @@ Status: initial catalogue from Phase 0 (2026-10-12). Codes are added as features
 |---|---|---|---|---|
 | SEM-DB-001 | open | "SemesterOS couldn't open your data safely." | `quick_check` failed, file is not a database, or a `-wal` file is left with no database file | Restore from a backup, or Start fresh (old files kept) |
 | SEM-DB-002 | open | "This data was made by a newer version of SemesterOS." | `user_version` newer than the app | Update the app, or restore an older backup |
-| SEM-DB-003 | any write | "Couldn't save. Nothing was changed." | SQLite write failed (disk full, constraint) | Free space and retry; report with diagnostics if it repeats |
+| SEM-DB-003 | any write | "Couldn't save. Nothing was changed." | SQLite write failed (disk full, a constraint such as a missing subject) and was rolled back; corruption is not mapped here but goes to SEM-DB-004 | Free space and retry; report with diagnostics if it repeats |
 | SEM-DB-004 | runtime | "SemesterOS couldn't read your data safely." | SQLITE_CORRUPT or SQLITE_NOTADB surfaced after open (also through Drift's isolate and statement wrappers) | The app switches to the recovery screen |
 | SEM-DB-005 | recovery | "Couldn't finish. Your files are still on this phone." | moving the database files aside or copying the backup failed (permissions, disk full) | Retry; nothing was deleted, and moved files stay in the app folder |
+| SEM-DATA-001 | any save | "Some of what you entered isn't valid." | a repository refused a value: empty or too long text, a number out of range (forms show the same rules inline first) | Fix the marked fields; entered data is kept |
+| SEM-DATA-002 | edit, delete, undo | "That item no longer exists." | the subject or task was deleted while it was being edited | Go back to the list |
 | SEM-PLAN-001 | accept | "Your plan changed. Regenerate?" | inputs changed since the proposal (DataVersion) | Regenerate the proposal |
 | SEM-PLAN-002 | accept | "Your plan changed. Regenerate?" | time passed a proposed or existing session start | Regenerate the proposal |
 | SEM-PLAN-003 | generate | "Couldn't build a plan. Nothing was changed." | scheduler threw (bug) | Retry; report with diagnostics |
 | SEM-SESSION-001 | start | "You're already studying {task}. Pause it or finish it first." | a live session exists | Pause and switch, or finish and switch |
-| SEM-SESSION-002 | delete task | "Finish or skip the current session first." | task has a live session | Finish or skip, then delete |
+| SEM-SESSION-002 | delete task or subject | "Finish or skip the current session first." | the task (or, deleting a subject with its tasks, one of its tasks) has a live session | Finish or skip, then delete |
 | SEM-SESSION-003 | edit time | "That overlaps another session." | overlap with an existing session | Pick another time |
 | SEM-SESSION-004 | edit time | "That's outside your study times." | outside availability or inside a busy time | Pick another time or change study times |
 | SEM-BACKUP-001 | import | "This file is too large to be a SemesterOS backup." | file > 10 MB | Choose the right file |

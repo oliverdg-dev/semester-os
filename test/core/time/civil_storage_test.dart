@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/time/civil_time.dart';
-import 'package:semester_scheduler/semester_scheduler.dart';
+import 'package:semester_scheduler/semester_scheduler.dart' show TaskType;
 
 import '../../support/fake_zones.dart';
 

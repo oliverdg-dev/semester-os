@@ -1,0 +1,31 @@
+import 'package:intl/intl.dart';
+
+import '../config/app_limits.dart';
+import 'civil_time.dart';
+
+/// Display text for civil dates and durations (docs/UX_FLOWS.md copy).
+
+/// "Fri 16 Oct".
+String formatCivilDate(CivilDate date) =>
+    DateFormat('EEE d MMM').format(DateTime(date.year, date.month, date.day));
+
+/// "Due Fri 16 Oct, end of day" for a date-only deadline (23:59), otherwise
+/// "Due Fri 16 Oct, 14:30" (UX_FLOWS §4).
+String formatDue(CivilDateTime deadline) {
+  final day = formatCivilDate(deadline.date);
+  if (deadline.minuteOfDay == AppLimits.endOfDayMinute) {
+    return 'Due $day, end of day';
+  }
+  final hh = deadline.hour.toString().padLeft(2, '0');
+  final mm = deadline.minute.toString().padLeft(2, '0');
+  return 'Due $day, $hh:$mm';
+}
+
+/// "45 m", "2 h", "1 h 30 m", "0 m".
+String formatMinutes(int minutes) {
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  if (h == 0) return '$m m';
+  if (m == 0) return '$h h';
+  return '$h h $m m';
+}

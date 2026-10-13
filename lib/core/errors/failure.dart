@@ -1,3 +1,5 @@
+import '../domain/validation.dart';
+
 /// Coded failures shown to the user. Every subclass must have a row in
 /// docs/ERRORS.md; test/core/errors_catalogue_test.dart enforces it.
 sealed class Failure implements Exception {
@@ -70,4 +72,38 @@ final class DatabaseRecoveryFailure extends Failure {
   @override
   String get userMessage =>
       "Couldn't finish. Your files are still on this phone.";
+}
+
+/// A repository refused a value (empty or too long text, a number out of
+/// range). Forms validate first and show these inline; this is the last line
+/// of defence, so nothing invalid reaches SQLite.
+final class InvalidInputFailure extends Failure {
+  const InvalidInputFailure(this.issues);
+
+  /// Every refused field, so a form can mark all of them at once.
+  final List<FieldIssue> issues;
+  @override
+  String get code => 'SEM-DATA-001';
+  @override
+  String get userMessage => "Some of what you entered isn't valid.";
+}
+
+/// The subject, task or other row being edited or deleted no longer exists
+/// (it was deleted meanwhile).
+final class NotFoundFailure extends Failure {
+  const NotFoundFailure();
+  @override
+  String get code => 'SEM-DATA-002';
+  @override
+  String get userMessage => 'That item no longer exists.';
+}
+
+/// Deleting a task (or a subject together with its tasks) was refused because
+/// a task has a session in progress.
+final class TaskHasLiveSessionFailure extends Failure {
+  const TaskHasLiveSessionFailure();
+  @override
+  String get code => 'SEM-SESSION-002';
+  @override
+  String get userMessage => 'Finish or skip the current session first.';
 }

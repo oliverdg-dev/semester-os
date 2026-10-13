@@ -1,0 +1,149 @@
+import 'package:drift/drift.dart' show Variable;
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/database/app_database.dart';
+
+import '../fixtures/seed_semester.dart';
+
+/// Runs a widget test once on Android (Material 3) and once on iOS
+/// (Cupertino), the two platforms BD6 targets.
+final bothPlatforms = TargetPlatformVariant({
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+});
+
+bool get isIos => defaultTargetPlatform == TargetPlatform.iOS;
+
+/// An in-memory database for a widget test: the seed semester when [seed] is
+/// true, otherwise empty. The seed is loaded outside the fake-async zone.
+Future<AppDatabase> testDatabase(
+  WidgetTester tester, {
+  bool seed = false,
+}) async {
+  final db = AppDatabase.memory();
+  if (seed) {
+    await tester.runAsync(() => SeedSemester.load(db));
+  }
+  return db;
+}
+
+/// Runs [body] with real asynchrony (database reads and writes the test makes
+/// directly), then lets the widgets catch up.
+Future<T> asyncDb<T>(WidgetTester tester, Future<T> Function() body) async {
+  final result = await tester.runAsync(body);
+  await tester.pumpAndSettle();
+  return result as T;
+}
+
+/// Opens a top-level destination from the navigation bar or tab bar.
+Future<void> goToTab(WidgetTester tester, String label) async {
+  final bar = isIos ? find.byType(CupertinoTabBar) : find.byType(NavigationBar);
+  await tester.tap(find.descendant(of: bar, matching: find.text(label)));
+  await tester.pumpAndSettle();
+}
+
+/// Taps the page's add action: the "+" in the iOS navigation bar, the FAB on
+/// Android.
+Future<void> tapAdd(WidgetTester tester, String label) async {
+  if (isIos) {
+    await tester.tap(find.bySemanticsLabel(label).first);
+  } else {
+    await tester.tap(find.byTooltip(label));
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Taps [label] in the open alert dialog (Cupertino alert or Material dialog).
+Future<void> tapDialogButton(WidgetTester tester, String label) async {
+  final dialog = isIos
+      ? find.byType(CupertinoAlertDialog)
+      : find.byType(AlertDialog);
+  await tester.tap(find.descendant(of: dialog, matching: find.text(label)));
+  await tester.pumpAndSettle();
+}
+
+/// Taps [label] in the open action sheet (iOS) or bottom sheet (Android).
+Future<void> tapSheetAction(WidgetTester tester, String label) async {
+  final sheet = isIos
+      ? find.byType(CupertinoActionSheet)
+      : find.byType(BottomSheet);
+  await tester.tap(find.descendant(of: sheet, matching: find.text(label)));
+  await tester.pumpAndSettle();
+}
+
+/// Opens the "more actions" menu of the row named [name] and picks [action].
+Future<void> rowAction(
+  WidgetTester tester, {
+  required String name,
+  required String action,
+}) async {
+  final more = find.byTooltip('More actions for $name');
+  await tester.ensureVisible(more);
+  await tester.pumpAndSettle();
+  await tester.tap(more);
+  await tester.pumpAndSettle();
+  await tapSheetAction(tester, action);
+}
+
+/// Scrolls the page until [finder] is on screen.
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Lets the Undo snackbar's 10 seconds run out.
+Future<void> letSnackBarExpire(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 11));
+  await tester.pumpAndSettle();
+}
+
+/// Taps a segment of the Tasks | Subjects control by its label.
+Future<void> tapSegment(WidgetTester tester, String label) async {
+  final control = find.byWidgetPredicate(
+    (w) => isIos ? w is CupertinoSlidingSegmentedControl : w is SegmentedButton,
+  );
+  await tester.tap(find.descendant(of: control, matching: find.text(label)));
+  await tester.pumpAndSettle();
+}
+
+/// Confirms the open date picker (Android "OK", iOS "Done").
+Future<void> confirmDatePicker(WidgetTester tester) async {
+  await tester.tap(find.text(isIos ? 'Done' : 'OK'));
+  await tester.pumpAndSettle();
+}
+
+/// Types [text] into the [index]th text field of the page.
+Future<void> typeInto(WidgetTester tester, int index, String text) async {
+  await tester.enterText(find.byType(EditableText).at(index), text);
+  await tester.pump();
+}
+
+/// Taps Save in the navigation bar or app bar of a form.
+Future<void> tapSave(WidgetTester tester) async {
+  await tester.tap(find.text('Save'));
+  await tester.pumpAndSettle();
+}
+
+/// Reads the first row of a query as a map (null when there is none).
+Future<Map<String, Object?>?> rowOf(
+  WidgetTester tester,
+  AppDatabase db,
+  String sql, [
+  List<Object?> args = const [],
+]) async {
+  final rows = await tester.runAsync(
+    () => db
+        .customSelect(
+          sql,
+          variables: [for (final a in args) Variable<Object>(a)],
+        )
+        .get(),
+  );
+  return rows!.isEmpty ? null : rows.first.data;
+}

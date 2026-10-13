@@ -12,17 +12,11 @@ import '../core/database/db_guard.dart';
 import '../core/errors/error_log.dart';
 import '../core/errors/error_log_observer.dart';
 import '../core/errors/failure.dart';
+import '../core/errors/retry_policy.dart';
 import 'app.dart';
 import 'recovery_app.dart';
 
-/// Default retry policy for every provider: no automatic retries, so failures
-/// surface as ErrorState immediately (ARCHITECTURE §4). Database read providers
-/// opt in to one retry with [databaseReadRetry].
-Duration? noRetry(int retryCount, Object error) => null;
-
-/// One retry after 200 ms for providers that read the database.
-Duration? databaseReadRetry(int retryCount, Object error) =>
-    retryCount < 1 ? const Duration(milliseconds: 200) : null;
+export '../core/errors/retry_policy.dart';
 
 /// Routes uncaught framework and platform errors into [log] instead of a blank
 /// screen. Error widgets come from each screen's ErrorState.

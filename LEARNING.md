@@ -26,6 +26,8 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 
 ## Process
 
+- 2026-10-13: A mutation that breaks a dialog can make a widget test wait forever. Wrap mutation runs in `timeout 180`, target single test files, and treat a hang as "caught".
+
 - 2026-10-12: Bulk `sed` across `docs/` also rewrites dated review records in `docs/reviews/`. Exclude that folder; those files are history.
 - 2026-10-12: Another Claude session may be working in this repo. Check `git status` and file timestamps before editing shared docs, and coordinate through SendMessage.
 - 2026-10-12: The impeccable `detect` command only understands web CSS and HTML. On Flutter code it returns a meaningless clean result; check Flutter by hand and on devices.

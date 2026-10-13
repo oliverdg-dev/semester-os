@@ -60,6 +60,21 @@ class AppPalette {
   /// Kept visibly apart from the accent and capacity colors (contrast test).
   final List<Color> subjects;
 
+  /// Names of the subject colors, in palette order. A swatch is never the only
+  /// identifier: the color picker reads the name aloud.
+  static const subjectNames = [
+    'Blue',
+    'Plum',
+    'Green',
+    'Rose',
+    'Orange',
+    'Olive',
+    'Ochre',
+    'Sky',
+    'Slate',
+    'Brown',
+  ];
+
   static const light = AppPalette(
     background: Color(0xFFF6F7F8),
     surface: Color(0xFFFFFFFF),

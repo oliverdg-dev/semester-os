@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,14 +24,23 @@ final testNow = DateTime(2026, 10, 12, 9);
 
 /// Pumps the real app with an in-memory database, a fixed clock and the
 /// production retry and error-logging configuration.
+///
+/// Pass [database] to use one the test prepared (for example seeded with
+/// `SeedSemester.load` inside `tester.runAsync`); otherwise an empty one is
+/// created. The database is closed when the app is disposed, before Riverpod
+/// cancels its Drift streams: Drift keeps a timer for a cancelled stream unless
+/// the database is already closing, and the test binding fails on pending
+/// timers.
 Future<ErrorLog> pumpApp(
   WidgetTester tester, {
   double width = 400,
   double height = 900,
+  AppDatabase? database,
 }) async {
   setWindowSize(tester, width, height);
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final log = ErrorLog();
-  final db = AppDatabase.memory();
+  final db = database ?? AppDatabase.memory();
   addTearDown(db.close);
   await tester.pumpWidget(
     ProviderScope(
@@ -39,9 +51,34 @@ Future<ErrorLog> pumpApp(
         appDatabaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(Clock.fixed(testNow)),
       ],
-      child: const SemesterOsApp(),
+      child: _CloseDatabaseOnDispose(db: db, child: const SemesterOsApp()),
     ),
   );
   await tester.pumpAndSettle();
   return log;
+}
+
+/// Starts closing [db] when the app below it is disposed. Children dispose
+/// before the ProviderScope above, so this runs before the providers cancel
+/// their Drift streams.
+class _CloseDatabaseOnDispose extends StatefulWidget {
+  const _CloseDatabaseOnDispose({required this.db, required this.child});
+
+  final AppDatabase db;
+  final Widget child;
+
+  @override
+  State<_CloseDatabaseOnDispose> createState() =>
+      _CloseDatabaseOnDisposeState();
+}
+
+class _CloseDatabaseOnDisposeState extends State<_CloseDatabaseOnDispose> {
+  @override
+  void dispose() {
+    unawaited(widget.db.close());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

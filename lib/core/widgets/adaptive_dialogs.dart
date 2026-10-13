@@ -1,0 +1,274 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+
+import '../../app/theme/app_theme.dart';
+import '../../app/theme/tokens.dart';
+
+/// Dialogs, sheets and pickers that follow the platform (BD6, DESIGN_SYSTEM
+/// §9, §13): iOS gets alerts and action sheets, Android Material dialogs and
+/// bottom sheets. Screens call these and never branch on the platform
+/// themselves.
+
+/// One row of [showActionList] or [showOptionPicker].
+class AdaptiveAction<T> {
+  const AdaptiveAction({
+    required this.label,
+    required this.value,
+    this.isDestructive = false,
+    this.isDefault = false,
+    this.isSelected = false,
+    this.icon,
+    this.iosIcon,
+  });
+
+  final String label;
+  final T value;
+  final bool isDestructive;
+
+  /// The suggested choice (bold on iOS).
+  final bool isDefault;
+
+  /// Marks the current value in a picker.
+  final bool isSelected;
+  final IconData? icon;
+  final IconData? iosIcon;
+}
+
+bool _cupertino(BuildContext context) =>
+    isCupertinoPlatform(Theme.of(context).platform);
+
+/// Cancel / confirm. Resolves true only when the student confirms.
+Future<bool> showConfirmDialog(
+  BuildContext context, {
+  required String title,
+  String? message,
+  required String confirmLabel,
+  bool destructive = true,
+  String cancelLabel = 'Cancel',
+}) async {
+  final result = _cupertino(context)
+      ? await showCupertinoDialog<bool>(
+          context: context,
+          builder: (context) => CupertinoAlertDialog(
+            title: Text(title),
+            content: message == null ? null : Text(message),
+            actions: [
+              CupertinoDialogAction(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(cancelLabel),
+              ),
+              CupertinoDialogAction(
+                isDestructiveAction: destructive,
+                isDefaultAction: !destructive,
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(confirmLabel),
+              ),
+            ],
+          ),
+        )
+      : await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: message == null ? null : Text(message),
+            scrollable: true,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(cancelLabel),
+              ),
+              TextButton(
+                style: destructive
+                    ? TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      )
+                    : null,
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(confirmLabel),
+              ),
+            ],
+          ),
+        );
+  return result ?? false;
+}
+
+/// A message with a single OK, for a refusal the student must read (for
+/// example "Finish or skip the current session first.").
+Future<void> showNoticeDialog(
+  BuildContext context, {
+  required String message,
+  String? title,
+  String okLabel = 'OK',
+}) async {
+  if (_cupertino(context)) {
+    await showCupertinoDialog<void>(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: title == null ? null : Text(title),
+        content: Text(message),
+        actions: [
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(okLabel),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: title == null ? null : Text(title),
+      content: Text(message),
+      scrollable: true,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(okLabel),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A list of actions: an action sheet on iOS, a bottom sheet on Android.
+/// Resolves to the chosen value, or null when dismissed.
+Future<T?> showActionList<T>(
+  BuildContext context, {
+  String? title,
+  String? message,
+  required List<AdaptiveAction<T>> actions,
+  String cancelLabel = 'Cancel',
+}) {
+  if (_cupertino(context)) {
+    return showCupertinoModalPopup<T>(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: title == null ? null : Text(title),
+        message: message == null ? null : Text(message),
+        actions: [
+          for (final a in actions)
+            CupertinoActionSheetAction(
+              isDestructiveAction: a.isDestructive,
+              isDefaultAction: a.isDefault,
+              onPressed: () => Navigator.of(context).pop(a.value),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(child: Text(a.label, textAlign: TextAlign.center)),
+                  if (a.isSelected) ...[
+                    const SizedBox(width: Space.sm),
+                    const Icon(CupertinoIcons.check_mark, size: 18),
+                  ],
+                ],
+              ),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(cancelLabel),
+        ),
+      ),
+    );
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    // Above the whole shell, so a snackbar still showing never covers it.
+    useRootNavigator: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (title != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.lg,
+                  0,
+                  Space.lg,
+                  Space.sm,
+                ),
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            if (message != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.lg,
+                  0,
+                  Space.lg,
+                  Space.sm,
+                ),
+                child: Text(message),
+              ),
+            for (final a in actions)
+              ListTile(
+                leading: a.icon == null
+                    ? null
+                    : Icon(
+                        a.icon,
+                        color: a.isDestructive
+                            ? Theme.of(context).colorScheme.error
+                            : null,
+                      ),
+                title: Text(
+                  a.label,
+                  style: a.isDestructive
+                      ? TextStyle(color: Theme.of(context).colorScheme.error)
+                      : null,
+                ),
+                trailing: a.isSelected ? const Icon(Icons.check) : null,
+                selected: a.isSelected,
+                onTap: () => Navigator.of(context).pop(a.value),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Picks one value from a short list (a task type): the same sheet as
+/// [showActionList], with the current value marked.
+Future<T?> showOptionPicker<T>(
+  BuildContext context, {
+  required String title,
+  required List<AdaptiveAction<T>> options,
+}) => showActionList<T>(context, title: title, actions: options);
+
+/// Text shown next to a destructive action in an inline row, in the danger
+/// color (DESIGN_SYSTEM §2: danger is for destructive confirmations).
+Color destructiveColor(BuildContext context) =>
+    Theme.of(context).colorScheme.error;
+
+/// A bar button that reads like the platform's: a text button in the iOS
+/// navigation bar or an Android app bar action. Used for "Save".
+class BarTextButton extends StatelessWidget {
+  const BarTextButton({super.key, required this.label, this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_cupertino(context)) {
+      return CupertinoButton(
+        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+        minimumSize: const Size(44, 44),
+        onPressed: onPressed,
+        child: Text(
+          label,
+          style: const TextStyle(fontFamily: kIosSystemFontFamily),
+        ),
+      );
+    }
+    return TextButton(onPressed: onPressed, child: Text(label));
+  }
+}

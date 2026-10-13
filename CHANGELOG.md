@@ -13,6 +13,8 @@
 - Type: tabular numeric, timer and date-line styles.
 - Safe database opening: integrity and version checks before open, a recovery screen (Restore, Start fresh that never deletes, Show details) on both platforms, and routing for corruption found while running.
 - Civil time for deadlines and study times, so a 23:59 deadline stays 23:59 after travelling across time zones.
+- Subjects and tasks: create, edit, complete, reopen and delete with Undo (10 s), soft delete everywhere, the subject delete choice, and a guard against deleting a task with a running session; platform-adaptive dialogs, pickers and forms.
+- Coded errors for invalid input and missing records; a deterministic sample semester for tests and the Developer menu.
 - Developer workflow: `/harness` (dev, independent QA, ops) and `LEARNING.md`.
 
 ### Phase 1: Foundation

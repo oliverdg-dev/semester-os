@@ -4,7 +4,8 @@ import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:semester_scheduler/semester_scheduler.dart';
+import 'package:semester_scheduler/semester_scheduler.dart'
+    show TaskPriority, TaskType;
 
 import '../domain/statuses.dart';
 import 'tables.dart';

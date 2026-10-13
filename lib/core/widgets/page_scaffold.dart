@@ -17,59 +17,93 @@ class PageScaffold extends StatelessWidget {
   const PageScaffold({
     super.key,
     required this.title,
-    required this.body,
+    required Widget this.body,
     this.dateLine,
     this.showSettings = true,
-  });
+    this.addAction,
+  }) : header = null,
+       itemCount = 0,
+       itemBuilder = null;
+
+  /// A page whose content is a long list: [header] first, then [itemCount]
+  /// items built lazily (RESPONSIVE_DESIGN §4), all inside the same bounded
+  /// column as [body] on the other constructor.
+  const PageScaffold.list({
+    super.key,
+    required this.title,
+    this.header,
+    required this.itemCount,
+    required IndexedWidgetBuilder this.itemBuilder,
+    this.dateLine,
+    this.showSettings = true,
+    this.addAction,
+  }) : body = null;
 
   final String title;
-  final Widget body;
+  final Widget? body;
+  final Widget? header;
+  final int itemCount;
+  final IndexedWidgetBuilder? itemBuilder;
 
   /// Optional line under the title, e.g. "Monday 12 October" on Today.
   final String? dateLine;
   final bool showSettings;
 
+  /// The page's "add" action (BD6): a "+" in the navigation bar on iOS, a FAB
+  /// on Android.
+  final PageAddAction? addAction;
+
   @override
   Widget build(BuildContext context) {
     final cupertino = isCupertinoPlatform(Theme.of(context).platform);
     final gutter = pageGutter(context);
+    final add = addAction;
+    // Room under the last row so the FAB never covers it.
+    final bottom = add != null && !cupertino ? Space.xxxl * 2 : Space.xxl;
     return Scaffold(
+      floatingActionButton: add == null || cupertino
+          ? null
+          : FloatingActionButton(
+              onPressed: add.onPressed,
+              tooltip: add.label,
+              child: const Icon(Icons.add),
+            ),
       body: CustomScrollView(
         slivers: [
           if (cupertino) _iosBar(context) else _materialBar(context, gutter),
           SliverSafeArea(
             top: false,
             sliver: SliverPadding(
-              padding: EdgeInsets.fromLTRB(gutter, 0, gutter, Space.xxl),
-              sliver: SliverToBoxAdapter(
-                child: Align(
-                  alignment: AlignmentDirectional.topStart,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: Space.maxContentWidth,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (dateLine != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: Space.lg),
-                            child: Text(
-                              dateLine!,
-                              style: context.appText.dateLine,
-                            ),
-                          ),
-                        body,
-                      ],
-                    ),
-                  ),
-                ),
+              padding: EdgeInsets.fromLTRB(gutter, 0, gutter, bottom),
+              sliver: SliverConstrainedCrossAxis(
+                maxExtent: Space.maxContentWidth,
+                sliver: SliverMainAxisGroup(slivers: _content(context)),
               ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  List<Widget> _content(BuildContext context) {
+    final top = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (dateLine != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.lg),
+            child: Text(dateLine!, style: context.appText.dateLine),
+          ),
+        ?body,
+        ?header,
+      ],
+    );
+    return [
+      SliverToBoxAdapter(child: top),
+      if (itemBuilder != null)
+        SliverList.builder(itemCount: itemCount, itemBuilder: itemBuilder!),
+    ];
   }
 
   Widget _iosBar(BuildContext context) {
@@ -79,8 +113,23 @@ class PageScaffold extends StatelessWidget {
     return CupertinoSliverNavigationBar(
       largeTitle: Text(title),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      trailing: showSettings
-          ? Semantics(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (addAction != null)
+            Semantics(
+              label: addAction!.label,
+              button: true,
+              excludeSemantics: true,
+              child: CupertinoButton(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(44, 44),
+                onPressed: addAction!.onPressed,
+                child: Icon(CupertinoIcons.add, color: scheme.primary),
+              ),
+            ),
+          if (showSettings)
+            Semantics(
               label: 'Settings',
               button: true,
               excludeSemantics: true,
@@ -91,8 +140,9 @@ class PageScaffold extends StatelessWidget {
                     context.pushNamed(Routes.settingsHere(context)),
                 child: Icon(CupertinoIcons.gear, color: scheme.primary),
               ),
-            )
-          : null,
+            ),
+        ],
+      ),
     );
   }
 
@@ -112,6 +162,15 @@ class PageScaffold extends StatelessWidget {
   );
 }
 
+/// The "add" action of a page (a new task, a new subject).
+class PageAddAction {
+  const PageAddAction({required this.label, required this.onPressed});
+
+  /// Accessible name and tooltip, e.g. "Add task".
+  final String label;
+  final VoidCallback onPressed;
+}
+
 /// Page gutter for the current window (RESPONSIVE_DESIGN §1). On iOS it
 /// matches the navigation bar's 16 pt inset at every size so content lines up
 /// with the large title.
@@ -125,10 +184,19 @@ double pageGutter(BuildContext context) =>
 /// navigation bar with a centered title and the back chevron; Android a
 /// Material top app bar. The body is responsible for its own scrolling.
 class DetailScaffold extends StatelessWidget {
-  const DetailScaffold({super.key, required this.title, required this.body});
+  const DetailScaffold({
+    super.key,
+    required this.title,
+    required this.body,
+    this.actions = const [],
+  });
 
   final String title;
   final Widget body;
+
+  /// Bar actions at the trailing edge (e.g. Save on a form): a trailing row in
+  /// the iOS navigation bar, app bar actions on Android.
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +205,9 @@ class DetailScaffold extends StatelessWidget {
       return Scaffold(
         appBar: CupertinoNavigationBar(
           middle: Text(title),
+          trailing: actions.isEmpty
+              ? null
+              : Row(mainAxisSize: MainAxisSize.min, children: actions),
           backgroundColor: theme.scaffoldBackgroundColor,
           border: Border(
             bottom: BorderSide(
@@ -149,7 +220,7 @@ class DetailScaffold extends StatelessWidget {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(title), actions: actions),
       body: body,
     );
   }

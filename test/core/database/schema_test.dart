@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/config/app_limits.dart';
 import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/domain/statuses.dart';
-import 'package:semester_scheduler/semester_scheduler.dart';
+import 'package:semester_scheduler/semester_scheduler.dart'
+    show TaskPriority, TaskType;
 
 /// Schema v1 (ARCHITECTURE §5): columns, singleton rows, DataVersion
 /// triggers, the one-live-session index and CHECK constraints.

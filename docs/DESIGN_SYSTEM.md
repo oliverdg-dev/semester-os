@@ -120,8 +120,9 @@ Android: Material Icons. iOS: Cupertino icons (`cupertino_icons`, the SF Symbols
 | SessionListTile | session in a list: time range, task, subject swatch, status label | semantics label includes all of it |
 | SessionBlock | session in the planner grid | pinned icon + label, never color only |
 | DeadlineItem | task, subject, "Due Fri, end of day", status | |
-| TaskListTile | title, subject, deadline, progress bar | |
-| SubjectRow | swatch, name, course code, counts, next deadline | |
+| TaskListTile | complete/reopen toggle, title, subject, deadline, "Completed" / "Overdue since" text, More actions | `lib/features/tasks/presentation/widgets/task_tile.dart`; progress bar arrives with sessions (Phase 4) |
+| SubjectRow | swatch, name, course code, open count, next deadline, More actions | `lib/features/subjects/presentation/widgets/subject_tile.dart` |
+| Adaptive dialogs, sheets, segmented control, form fields, pickers | confirm / notice dialogs, action sheet (iOS) or bottom sheet (Android, above the shell), single-choice picker, Tasks \| Subjects segment, labelled text field, picker field, date picker, Undo snackbar (10 s, not persistent) | `lib/core/widgets/adaptive_dialogs.dart`, `adaptive_segmented.dart`, `form_widgets.dart`, `adaptive_pickers.dart`, `undo_snackbar.dart`; destructive confirm buttons use the danger color |
 | WarningRow / WarningBadge | the warning taxonomy (§8) | one component everywhere |
 | AttentionBanner | single banner slot on Today/Plan | non-modal |
 | ProposalSummary | "24 sessions over 3 weeks · 2 tasks don't fit · 1 deadline at risk" | |
@@ -154,7 +155,7 @@ Info = neutral information; attention = something the student should look at; ca
 ## 9. Forms and buttons
 
 - Visible labels above fields (never placeholder-only). Errors appear under the field in capacity color with an icon, and entered data is kept.
-- Primary button: filled accent. Secondary: outlined. Destructive actions: text button in capacity color inside a confirmation.
+- Primary button: filled accent. Secondary: outlined. Destructive actions: text button in the danger color inside a confirmation (capacity is indigo and never used for destructive actions).
 - Touch targets ≥ 48 × 48 dp.
 - Pickers and controls follow the platform (BD6): iOS uses Cupertino date/time pickers, `CupertinoSegmentedControl`/sliding segmented control for task type and priority, switches and action sheets; Android uses Material 3 pickers, segmented buttons, switches and bottom sheets. Primary actions on iOS that live in a navigation bar (Add, Done) use the bar, not a FAB.
 
