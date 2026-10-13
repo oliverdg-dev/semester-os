@@ -34,7 +34,8 @@ Not built yet: subjects and tasks, quick add, the scheduler, the planner, study 
 ## Privacy and your data
 
 - Your data lives in a SQLite database on the device. There is **no cloud sync** in v1 and the app talks to no server.
-- A JSON backup you save and restore yourself arrives in Phase 7. Your phone's own OS backup (Google or iCloud, under your account) may also copy the database; SemesterOS itself sends nothing.
+- A JSON backup you save and restore yourself arrives in Phase 7.
+- **Your phone's own backup may copy the database.** Android Auto Backup and iCloud or device backups can copy the SemesterOS database to your own Google or iCloud account, or to a new phone you set up from it. The operating system does that, under your account and your phone's backup settings; SemesterOS itself sends nothing. Turn the phone's backup off in system settings if you do not want a copy. On Android the backup covers only the database files (not reminder caches) and is declared in `android/app/src/main/res/xml/`; on iOS the database sits in Application Support, which device backups include. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §12.
 
 ## Platforms and design
 

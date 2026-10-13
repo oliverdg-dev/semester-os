@@ -9,6 +9,9 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-10-12: iOS simulator builds need the iOS platform that matches Xcode (26.5 for Xcode 26.6). `tool/bootstrap.sh` reports it when missing.
 - 2026-10-12: The Pixel Fold emulator has two displays. `adb exec-out screencap` needs `-d <display id>` from `adb shell dumpsys SurfaceFlinger --display-id`.
 
+- 2026-10-13: `bmgr backupnow` answers "Backup is not allowed" for a force-stopped app; launch it first. With the local transport, `adb install` auto-restores backed-up files.
+- 2026-10-13: In the agent worktree, the shell guard refuses compound git, adb or inline-heredoc commands. Run plain single commands, or put multi-step logic in a script under the scratchpad.
+
 ## Database
 
 - 2026-10-12: Drift only records CHECK constraints in the schema snapshot when they are literal strings. `test/core/database/schema_test.dart` checks the literals against `AppLimits`; update both together.
