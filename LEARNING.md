@@ -22,6 +22,11 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-10-13: Drift runs no `onCreate` for a file already stamped with the current `user_version`. If an earlier build ever stamped the version without creating the tables (the Phase 1 build did), every query fails. When a schema version is "reserved" before its tables exist, treat a file with no user tables as fresh (`AppDatabase.beforeOpen`), and send a partly-built file to recovery instead of creating over it. Test with a raw-sqlite3 fixture of the old shape, not only `AppDatabase.memory()`.
 - 2026-10-13: A fixture that opens a `createHealthyDb` file (table `t` only) through Drift now needs `schemaTables: true`, or the partial-schema check sends it to recovery.
 
+- 2026-10-13: Prove "this ran on another isolate" with a probe, not timing. `test/support/isolate_probe_zone.dart` is a zone whose `offsetAt` answers UTC+8 on the isolate that built it and UTC+9 elsewhere; the planner builds the engine converter from `zone.offsetAt`, so the first proposed start (10:00Z vs 09:00Z) says where `plan()` ran. A synchronous runner fails that test; a timer-tick test cannot tell.
+- 2026-10-13: `dart format <dir>` also rewrites files other agents are editing in the same worktree. Format only your own paths (`dart format lib/features/planner ...`), never `lib` or `test` as a whole when another agent is working.
+- 2026-10-13: `container.read(streamProvider.future)` on a Drift-backed `StreamProvider` can hang in a plain `test`; `container.listen(..., fireImmediately: true)` plus `await pumpEventQueue()` works.
+- 2026-10-13: Simulate a failure inside a repository transaction by subclassing the repository and overriding the per-row insert (`StudySessionRepository.insertInTransaction`), or with a real foreign-key violation (a proposal for a task id that does not exist). Compare a dump of every table before and after, `data_version` included: equal dumps prove the rollback.
+
 ## UI and design
 
 - 2026-10-12: Platform is decided by `Theme.of(context).platform` (`isCupertinoPlatform`). Test UI with `TargetPlatformVariant.only(TargetPlatform.iOS)` and `.android`; the default test platform is Android.

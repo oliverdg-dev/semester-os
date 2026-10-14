@@ -13,9 +13,9 @@ Status: initial catalogue from Phase 0 (2026-10-12). Codes are added as features
 | SEM-DB-005 | recovery | "Couldn't finish. Your files are still on this phone." | moving the database files aside or copying the backup failed (permissions, disk full) | Retry; nothing was deleted, and moved files stay in the app folder |
 | SEM-DATA-001 | any save | "Some of what you entered isn't valid." | a repository refused a value: empty or too long text, a number out of range (forms show the same rules inline first) | Fix the marked fields; entered data is kept |
 | SEM-DATA-002 | edit, delete, undo | "That item no longer exists." | the subject or task was deleted while it was being edited | Go back to the list |
-| SEM-PLAN-001 | accept | "Your plan changed. Regenerate?" | inputs changed since the proposal (DataVersion) | Regenerate the proposal |
-| SEM-PLAN-002 | accept | "Your plan changed. Regenerate?" | time passed a proposed or existing session start | Regenerate the proposal |
-| SEM-PLAN-003 | generate | "Couldn't build a plan. Nothing was changed." | scheduler threw (bug) | Retry; report with diagnostics |
+| SEM-PLAN-001 | accept | "Your plan changed. Regenerate?" | `PlanChangedFailure`: a task, session, study time, busy time or scheduling setting changed since the proposal was generated (DataVersion differs); theme, notification and planning-default edits do not count | Regenerate the proposal |
+| SEM-PLAN-002 | accept | "Your plan changed. Regenerate?" | `PlanTimePassedFailure`: the clock passed the first proposed start by more than the 5-minute grace (`SchedulerConfig.startRoundingMinutes`), or the start of a planned session inside the horizon that the plan was built around | Regenerate the proposal |
+| SEM-PLAN-003 | generate | "Couldn't build a plan. Nothing was changed." | `PlanGenerationFailure`: building the scheduler input or running the engine threw (bug) | Retry; report with diagnostics |
 | SEM-SESSION-001 | start | "You're already studying {task}. Pause it or finish it first." | a live session exists | Pause and switch, or finish and switch |
 | SEM-SESSION-002 | delete task or subject | "Finish or skip the current session first." | the task (or, deleting a subject with its tasks, one of its tasks) has a live session | Finish or skip, then delete |
 | SEM-SESSION-003 | edit time | "That overlaps another session." | overlap with an existing session | Pick another time |

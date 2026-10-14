@@ -18,6 +18,10 @@ abstract final class AppLimits {
   static const int lastMinuteOfDay = 1439;
   static const int endOfDayMinute = lastMinuteOfDay;
 
+  /// Minutes in a civil day. A study or busy window may end at this value (the
+  /// next midnight), so `endMinute` is 1..1440.
+  static const int minutesPerDay = lastMinuteOfDay + 1;
+
   // Task values.
   static const int estimateMinMinutes = 1;
   static const int estimateMaxMinutes = 10000;

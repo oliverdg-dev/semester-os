@@ -107,3 +107,32 @@ final class TaskHasLiveSessionFailure extends Failure {
   @override
   String get userMessage => 'Finish or skip the current session first.';
 }
+
+/// Accept was refused because something the proposal was built from changed
+/// since it was generated (DataVersion differs). Nothing was written.
+final class PlanChangedFailure extends Failure {
+  const PlanChangedFailure();
+  @override
+  String get code => 'SEM-PLAN-001';
+  @override
+  String get userMessage => 'Your plan changed. Regenerate?';
+}
+
+/// Accept was refused because time passed the start of a proposed session or
+/// of a planned session the proposal would replace. Nothing was written.
+final class PlanTimePassedFailure extends Failure {
+  const PlanTimePassedFailure();
+  @override
+  String get code => 'SEM-PLAN-002';
+  @override
+  String get userMessage => 'Your plan changed. Regenerate?';
+}
+
+/// The scheduler (or building its input) threw: a bug, not a user mistake.
+final class PlanGenerationFailure extends Failure {
+  const PlanGenerationFailure();
+  @override
+  String get code => 'SEM-PLAN-003';
+  @override
+  String get userMessage => "Couldn't build a plan. Nothing was changed.";
+}

@@ -29,6 +29,9 @@ void main() {
     const InvalidInputFailure([FieldIssue('title', IssueKind.required)]),
     const NotFoundFailure(),
     const TaskHasLiveSessionFailure(),
+    const PlanChangedFailure(),
+    const PlanTimePassedFailure(),
+    const PlanGenerationFailure(),
   ];
 
   final source = File('lib/core/errors/failure.dart').readAsStringSync();
