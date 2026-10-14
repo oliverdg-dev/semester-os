@@ -4,6 +4,7 @@
 
 ### Phase 4: Dashboard, planner, sessions (in progress)
 - Plan generation off the UI thread, a diff against the current plan, and an all-or-nothing Accept that refuses stale proposals (data changed, or a session start already passed); study times and sessions data layer.
+- Study sessions logic: start, pause, resume, complete and skip with an exact elapsed model (restarts, clock changes, midnight), switching between sessions, a long-session check, pin and edit time, Study now, missed sessions, recalculation on resume or a time-zone change, and the "plan needs attention" triggers.
 
 ### Phase 3: Scheduling engine
 - Engine API (inputs, structured outputs, no ids, no user-facing text), time-zone-aware slot expansion with DST rules, effort to schedule, planning horizon and scoring with deterministic tie-breaks. Allocation (busy time, breaks, daily limit, splitting, exam revision window), pinned sessions with structured conflicts, whole-term capacity warnings and "Why here?" reasons; 200 tasks over 16 weeks plan in about 60 ms.

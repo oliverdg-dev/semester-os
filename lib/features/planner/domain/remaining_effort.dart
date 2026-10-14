@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 
 import '../../../core/domain/statuses.dart';
+import '../../sessions/domain/session_timing.dart';
 import '../../sessions/domain/study_session.dart';
+
+export '../../sessions/domain/session_timing.dart' show elapsedSeconds;
 
 /// Effort the student still owes a task (SCHEDULING_ALGORITHM §2):
 ///
@@ -13,8 +16,9 @@ import '../../sessions/domain/study_session.dart';
 /// record a value). Elapsed time is `accumulatedSeconds` plus the running
 /// segment up to [nowUtcMs] (never negative, so a clock moved back cannot add
 /// effort), rounded down to whole minutes so the plan never credits time that
-/// was not studied. Planned sessions subtract nothing here: the engine's
-/// effort-to-schedule step handles them.
+/// was not studied. Planned sessions subtract nothing here (the engine's
+/// effort-to-schedule step handles them), except the minutes already studied in
+/// a parked one.
 int remainingEffortMinutes({
   required int estimatedMinutes,
   required Iterable<StudySession> sessions,
@@ -28,18 +32,10 @@ int remainingEffortMinutes({
       case SessionStatus.active || SessionStatus.paused:
         done += elapsedSeconds(s, nowUtcMs) ~/ 60;
       case SessionStatus.planned:
-        break;
+        // A planned session subtracts nothing unless it was parked (studied
+        // in part, then switched away from): that time was really studied.
+        if (s.isParked) done += s.accumulatedSeconds ~/ 60;
     }
   }
   return math.max(0, estimatedMinutes - done);
-}
-
-/// Seconds studied in [session] at [nowUtcMs] (ARCHITECTURE §7): earlier
-/// segments plus the running one, never negative.
-int elapsedSeconds(StudySession session, int nowUtcMs) {
-  final segment = session.segmentStartedAt;
-  final running = segment == null
-      ? 0
-      : math.max(0, nowUtcMs - segment.millisecondsSinceEpoch) ~/ 1000;
-  return session.accumulatedSeconds + running;
 }

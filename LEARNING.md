@@ -27,6 +27,10 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-10-13: `container.read(streamProvider.future)` on a Drift-backed `StreamProvider` can hang in a plain `test`; `container.listen(..., fireImmediately: true)` plus `await pumpEventQueue()` works.
 - 2026-10-13: Simulate a failure inside a repository transaction by subclassing the repository and overriding the per-row insert (`StudySessionRepository.insertInTransaction`), or with a real foreign-key violation (a proposal for a task id that does not exist). Compare a dump of every table before and after, `data_version` included: equal dumps prove the rollback.
 
+- 2026-10-14: `one_live_session` counts paused sessions, so "pause and switch" must free the slot: the old session is parked (back to planned, pinned, keeping its studied time).
+- 2026-10-14: A repository method that validates synchronously must be `async`, or `throwsA` sees a sync throw instead of a Future error.
+- 2026-10-14: Drift on a real file (`AppDatabase.file`) answers from a background isolate; tests need a polling wait, not `pumpEventQueue`.
+
 ## UI and design
 
 - 2026-10-12: Platform is decided by `Theme.of(context).platform` (`isCupertinoPlatform`). Test UI with `TargetPlatformVariant.only(TargetPlatform.iOS)` and `.android`; the default test platform is Android.
@@ -49,3 +53,13 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-10-12: Another Claude session may be working in this repo. Check `git status` and file timestamps before editing shared docs, and coordinate through SendMessage.
 - 2026-10-12: The impeccable `detect` command only understands web CSS and HTML. On Flutter code it returns a meaningless clean result; check Flutter by hand and on devices.
 - 2026-10-13: graphify's Dart extractor records files, classes and inheritance, not calls or widget usage. Use it as a map (`graphify-out/graph.html`, `graphify explain`), not to trace call paths. Rebuild with `graphify update . --no-cluster && graphify cluster-only . --no-label` (no LLM).
+
+## Design gate (2026-10-14)
+
+- `CupertinoListSection.insetGrouped` forces a 20 pt bold header, a 17 pt footer and fixed 20 pt margins, and `CupertinoListTile` titles are `maxLines: 1`. Use `GroupedSection` / `GroupedRow` (`lib/core/widgets/grouped_list.dart`) for iOS grouped content.
+- The Material 3 text theme merged into `ThemeData` adds tracking (+0.5 body large, +0.4 body small, +0.1 label large) that `buildTheme` does not show: read styles from `Theme.of(context)` inside a widget to measure, and set `letterSpacing: 0` explicitly.
+- `meetsGuideline(iOSTapTargetGuideline / labeledTapTargetGuideline)` found real defects at once: the 36 pt sliding segmented control, 30 pt Cupertino text fields, Flutter's implied back button (unlabeled outer node), a checkbox whose label sat on a sibling node. A `Semantics(label)` parent does not merge into a text field's node unless `container: true`; `GestureDetector(excludeFromSemantics: true)` stops a row's tap handler adding an unlabeled node.
+- Test text in the test font is far wider than IBM Plex Sans: a "does it wrap" assertion needs `setUpAll(loadAppFonts)` (own file).
+- A task id of `new` collides with the `task/new` route; test fixtures must not use route words as ids.
+- `showCupertinoSheet` and `showModalBottomSheet` fix `enableDrag` when they open. To change it while the sheet is open, subclass the route (`CupertinoSheetRoute` / `ModalBottomSheetRoute`), override `enableDrag` and call `changedInternalState()` / `changedExternalState()` on change; the Cupertino sheet only drags if its transition rebuilds. Tests need one extra `pump()` after an edit before the drag state follows.
+- Another agent's files share `lib/`: `dart format lib` rewrites theirs too. Format only the folders you own.

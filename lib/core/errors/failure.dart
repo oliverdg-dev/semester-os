@@ -98,6 +98,22 @@ final class NotFoundFailure extends Failure {
   String get userMessage => 'That item no longer exists.';
 }
 
+/// Starting a session was refused because another session is active or paused
+/// (the `one_live_session` index allows one). The session service answers a
+/// start with a structured "switch needed" result first; this is what the
+/// repository throws when a start still gets through.
+final class LiveSessionExistsFailure extends Failure {
+  const LiveSessionExistsFailure({this.liveSessionId});
+
+  /// The session that is already live, when known.
+  final String? liveSessionId;
+  @override
+  String get code => 'SEM-SESSION-001';
+  @override
+  String get userMessage =>
+      "You're already studying another task. Pause it or finish it first.";
+}
+
 /// Deleting a task (or a subject together with its tasks) was refused because
 /// a task has a session in progress.
 final class TaskHasLiveSessionFailure extends Failure {
@@ -135,4 +151,37 @@ final class PlanGenerationFailure extends Failure {
   String get code => 'SEM-PLAN-003';
   @override
   String get userMessage => "Couldn't build a plan. Nothing was changed.";
+}
+
+/// Edit time was refused because the new time overlaps another session.
+final class SessionOverlapFailure extends Failure {
+  const SessionOverlapFailure({this.otherSessionId});
+
+  /// The first session it overlaps.
+  final String? otherSessionId;
+  @override
+  String get code => 'SEM-SESSION-003';
+  @override
+  String get userMessage => 'That overlaps another session.';
+}
+
+/// Edit time was refused because the new time is outside the study times or
+/// inside a busy time.
+final class SessionOutsideStudyTimesFailure extends Failure {
+  const SessionOutsideStudyTimesFailure();
+  @override
+  String get code => 'SEM-SESSION-004';
+  @override
+  String get userMessage => "That's outside your study times.";
+}
+
+/// A session was asked to do something its state does not allow (complete a
+/// finished session, resume a running one). Screens only offer legal actions,
+/// so this means a stale screen; it reloads.
+final class SessionTransitionFailure extends Failure {
+  const SessionTransitionFailure();
+  @override
+  String get code => 'SEM-SESSION-005';
+  @override
+  String get userMessage => "That session can't do that right now.";
 }

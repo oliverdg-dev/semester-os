@@ -45,4 +45,21 @@ abstract final class AppLimits {
 
   /// Weekly repeat creates at most this many independent tasks.
   static const int weeklyRepeatMax = 26;
+
+  // Sessions (ARCHITECTURE §7).
+
+  /// Most minutes a student can record on one session: a whole day. It keeps a
+  /// typo ("5000") from reaching the totals; the long-running guard asks first
+  /// long before this.
+  static const int actualMinutesMax = 1440;
+
+  /// The long-running guard (ARCHITECTURE §7): a session whose running segment
+  /// is longer than its planned minutes plus this many asks for the real
+  /// minutes before Complete records anything.
+  static const int longSessionGuardMinutes = 60;
+
+  /// "Study now" shortens a planned session it overlaps; a piece left shorter
+  /// than this is not worth keeping, so the planned session is superseded
+  /// (soft-deleted) instead.
+  static const int shortenedSessionMinMinutes = 5;
 }

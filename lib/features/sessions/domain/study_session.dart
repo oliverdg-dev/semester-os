@@ -3,9 +3,9 @@ import '../../../core/domain/validation.dart';
 
 /// A block of study time for a task (ARCHITECTURE §5, §7): planned by the
 /// scheduler, pinned or placed by the student, ad-hoc ("Study now"), or live.
-/// Instants are UTC. The session state machine (start, pause, complete, skip)
-/// comes with the session service; this entity only carries the stored
-/// columns.
+/// Instants are UTC. This entity only carries the stored columns; what a
+/// session may do next is `SessionStateMachine`, and how long it ran is
+/// `elapsedSeconds` (session_timing.dart).
 final class StudySession {
   const StudySession({
     required this.id,
@@ -54,6 +54,12 @@ final class StudySession {
   /// Active or paused: the session the `one_live_session` index guards.
   bool get isLive =>
       status == SessionStatus.active || status == SessionStatus.paused;
+
+  /// A planned session the student studied part of and switched away from
+  /// ("Pause and switch", ARCHITECTURE §7): back to planned with its first
+  /// `startedAt` and the studied `accumulatedSeconds` kept, so starting it
+  /// again continues. It is never shown as Missed.
+  bool get isParked => status == SessionStatus.planned && startedAt != null;
 }
 
 /// What a session row is created from. Used by the planner (accepted

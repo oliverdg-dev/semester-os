@@ -62,6 +62,44 @@ void main() {
     expect(_remaining(90, [_session(SessionStatus.planned)]), 90);
   });
 
+  test(
+    'a parked session (planned, studied in part) subtracts what was studied',
+    () {
+      // Switched away from after 25 min 50 s: back to planned with its seconds.
+      final parked = StudySession(
+        id: 's',
+        taskId: 't',
+        plannedStart: _t0,
+        plannedEnd: _t0.add(const Duration(hours: 1)),
+        status: SessionStatus.planned,
+        isPinned: true,
+        isAdHoc: false,
+        startedAt: _t0,
+        endedAt: null,
+        segmentStartedAt: null,
+        accumulatedSeconds: 25 * 60 + 50,
+        actualMinutes: null,
+        createdAt: _t0,
+        updatedAt: _t0,
+      );
+      expect(parked.isParked, isTrue);
+      expect(_remaining(90, [parked]), 90 - 25, reason: 'whole minutes only');
+      // Starting it again moves the same seconds to the active branch: no
+      // double count, no gap.
+      final resumed = _session(
+        SessionStatus.active,
+        accumulated: 25 * 60 + 50,
+        segment: _t0,
+      );
+      expect(_remaining(90, [resumed]), 90 - 25);
+    },
+  );
+
+  test('an unstarted planned session with accumulated 0 is not parked', () {
+    expect(_session(SessionStatus.planned).isParked, isFalse);
+    expect(_remaining(90, [_session(SessionStatus.planned)]), 90);
+  });
+
   test('an active session subtracts earlier segments plus the running one', () {
     final active = _session(
       SessionStatus.active,

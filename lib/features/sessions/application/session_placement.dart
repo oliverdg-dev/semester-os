@@ -1,0 +1,200 @@
+import 'dart:math' as math;
+
+import '../../../core/domain/statuses.dart';
+import '../../../core/time/civil_time.dart';
+import '../../../core/time/zone_converter.dart';
+import '../../availability/domain/availability.dart';
+import '../domain/study_session.dart';
+
+/// What is wrong, or worth a warning, about putting a session at a given time
+/// (UX_FLOWS §6 "Session detail", SEM-SESSION-003/004). Overlap and
+/// outside-study-times block; the daily limit only warns.
+final class PlacementCheck {
+  const PlacementCheck({
+    this.overlapping,
+    this.outsideStudyTimes = false,
+    this.insideBusyTime = false,
+    this.overDailyLimit = false,
+    this.worstDayMinutes = 0,
+  });
+
+  /// The first other session the time overlaps, or null.
+  final StudySession? overlapping;
+
+  /// Not wholly inside the enabled study times of the date(s) it touches.
+  final bool outsideStudyTimes;
+
+  /// Overlaps a one-off busy time.
+  final bool insideBusyTime;
+
+  /// The busiest touched day would pass the daily limit (a warning only).
+  final bool overDailyLimit;
+
+  /// Study minutes counted on the busiest touched day, the new time included.
+  final int worstDayMinutes;
+
+  /// Refused with SEM-SESSION-003.
+  bool get blockedByOverlap => overlapping != null;
+
+  /// Refused with SEM-SESSION-004 (outside study times or inside a busy time).
+  bool get blockedByStudyTimes => outsideStudyTimes || insideBusyTime;
+
+  bool get isBlocked => blockedByOverlap || blockedByStudyTimes;
+}
+
+/// Checks `[startUtcMs, endUtcMs)` for [session] against everything else.
+///
+/// - Overlap: every other session in [others] (the caller passes live rows
+///   only). A completed or skipped session blocks the time it really ran
+///   (`startedAt` to `endedAt`) when both are known, like the engine
+///   (SCHEDULING_ALGORITHM §4); every other one blocks its planned time.
+///   Touching is not overlapping.
+/// - Study times: wholly inside the union of the enabled windows of every
+///   civil date the session touches (windows that touch, such as one ending
+///   at midnight and one starting at midnight, count as one) and clear of
+///   every busy time. An ad-hoc ("Study now") session is exempt from the
+///   study-times rule only; busy times are never exempt from this check.
+/// - Daily limit: for each touched day, the minutes of completed (real time),
+///   running or paused, pinned and ad-hoc sessions plus the new time; more than
+///   [dailyLimitMinutes] warns. Unpinned planned sessions are left out: the next
+///   plan replaces them. Days are civil days of [zone], so a daylight-saving
+///   day counts its real length.
+PlacementCheck checkPlacement({
+  required StudySession session,
+  required int startUtcMs,
+  required int endUtcMs,
+  required Iterable<StudySession> others,
+  required List<StudyWindow> windows,
+  required List<BusyTime> busyTimes,
+  required int dailyLimitMinutes,
+  required ZoneConverter zone,
+}) {
+  final rest = [
+    for (final o in others)
+      if (o.id != session.id) o,
+  ];
+
+  StudySession? overlapping;
+  for (final o in rest) {
+    final (s, e) = _blockedInterval(o);
+    if (e > s && s < endUtcMs && e > startUtcMs) {
+      overlapping = o;
+      break;
+    }
+  }
+
+  final days = _daysTouched(startUtcMs, endUtcMs, zone);
+
+  var outside = false;
+  if (!session.isAdHoc) {
+    final covered = _mergedWindows(days, windows, zone);
+    outside = !covered.any((w) => w.$1 <= startUtcMs && w.$2 >= endUtcMs);
+  }
+
+  var inBusy = false;
+  for (final b in busyTimes) {
+    if (!days.contains(b.date)) continue;
+    final s = zone.toInstant(CivilDateTime(b.date, b.startMinute));
+    final e = _instantOfMinute(b.date, b.endMinute, zone);
+    if (s < endUtcMs && e > startUtcMs) inBusy = true;
+  }
+
+  var worst = 0;
+  for (final day in days) {
+    final dayStart = zone.toInstant(CivilDateTime(day, 0));
+    final dayEnd = zone.toInstant(CivilDateTime(day.addDays(1), 0));
+    var ms = _overlap(startUtcMs, endUtcMs, dayStart, dayEnd);
+    for (final o in rest) {
+      if (!_countsTowardLimit(o)) continue;
+      final (s, e) = _countedInterval(o);
+      ms += _overlap(s, e, dayStart, dayEnd);
+    }
+    worst = math.max(worst, ms ~/ Duration.millisecondsPerMinute);
+  }
+
+  return PlacementCheck(
+    overlapping: overlapping,
+    outsideStudyTimes: outside,
+    insideBusyTime: inBusy,
+    overDailyLimit: worst > dailyLimitMinutes,
+    worstDayMinutes: worst,
+  );
+}
+
+(int, int) _plannedInterval(StudySession s) => (
+  s.plannedStart.millisecondsSinceEpoch,
+  s.plannedEnd.millisecondsSinceEpoch,
+);
+
+(int, int) _realInterval(StudySession s) =>
+    (s.startedAt!.millisecondsSinceEpoch, s.endedAt!.millisecondsSinceEpoch);
+
+bool _finishedWithRealTimes(StudySession s) =>
+    (s.status == SessionStatus.completed ||
+        s.status == SessionStatus.skipped) &&
+    s.startedAt != null &&
+    s.endedAt != null;
+
+(int, int) _blockedInterval(StudySession s) =>
+    _finishedWithRealTimes(s) ? _realInterval(s) : _plannedInterval(s);
+
+bool _countsTowardLimit(StudySession s) => switch (s.status) {
+  SessionStatus.completed => true,
+  SessionStatus.active || SessionStatus.paused => true,
+  SessionStatus.planned => s.isPinned || s.isAdHoc,
+  SessionStatus.skipped => false,
+};
+
+(int, int) _countedInterval(StudySession s) =>
+    s.status == SessionStatus.completed && _finishedWithRealTimes(s)
+    ? _realInterval(s)
+    : _plannedInterval(s);
+
+int _overlap(int s1, int e1, int s2, int e2) =>
+    math.max(0, math.min(e1, e2) - math.max(s1, s2));
+
+/// Civil dates of [zone] the half-open interval touches.
+Set<CivilDate> _daysTouched(int startUtcMs, int endUtcMs, ZoneConverter zone) {
+  final first = zone.fromInstant(startUtcMs).date;
+  final last = zone.fromInstant(math.max(startUtcMs, endUtcMs - 1)).date;
+  final days = <CivilDate>{};
+  for (var d = first; !d.isAfter(last); d = d.addDays(1)) {
+    days.add(d);
+  }
+  return days;
+}
+
+/// A window or busy time may end at 1440 (the next midnight).
+int _instantOfMinute(CivilDate date, int minute, ZoneConverter zone) =>
+    minute >= 1440
+    ? zone.toInstant(CivilDateTime(date.addDays(1), 0))
+    : zone.toInstant(CivilDateTime(date, minute));
+
+/// The enabled windows of [days] as instants, with touching ones merged.
+List<(int, int)> _mergedWindows(
+  Set<CivilDate> days,
+  List<StudyWindow> windows,
+  ZoneConverter zone,
+) {
+  final spans = <(int, int)>[];
+  for (final day in days) {
+    for (final w in windows) {
+      if (!w.isEnabled || w.dayOfWeek != day.weekday) continue;
+      spans.add((
+        zone.toInstant(CivilDateTime(day, w.startMinute)),
+        _instantOfMinute(day, w.endMinute, zone),
+      ));
+    }
+  }
+  spans.sort((a, b) => a.$1.compareTo(b.$1));
+  final merged = <(int, int)>[];
+  for (final span in spans) {
+    if (merged.isNotEmpty && span.$1 <= merged.last.$2) {
+      final last = merged.removeLast();
+      merged.add((last.$1, math.max(last.$2, span.$2)));
+    } else {
+      merged.add(span);
+    }
+  }
+  return merged;
+}
