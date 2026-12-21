@@ -133,12 +133,12 @@ void main() {
       final task = await seedEssay(tester, h);
       await runningSession(tester, h, task);
       final spy = await _pump(tester, h, settle: false);
-      await tester.tap(find.text('Pause'));
-      await tester.tap(find.text('Pause'), warnIfMissed: false);
+      await tester.tap(blockText('Pause'));
+      await tester.tap(blockText('Pause'), warnIfMissed: false);
       await settleUi(tester);
       expect(spy.calls, ['pause']);
-      await tester.tap(find.text('Resume'));
-      await tester.tap(find.text('Resume'), warnIfMissed: false);
+      await tester.tap(blockText('Resume'));
+      await tester.tap(blockText('Resume'), warnIfMissed: false);
       await settleUi(tester);
       expect(spy.calls, ['pause', 'resume']);
     }, variant: bothPlatforms);
@@ -150,7 +150,7 @@ void main() {
       final task = await seedEssay(tester, h);
       await runningSession(tester, h, task);
       final spy = await _pump(tester, h, settle: false);
-      await tapAndSettle(tester, find.text('Complete'));
+      await tapAndSettle(tester, blockText('Complete'));
       await tester.tap(saveButton());
       await tester.tap(saveButton(), warnIfMissed: false);
       await settleUi(tester);
@@ -175,7 +175,7 @@ void main() {
         ),
       );
       final spy = await _pump(tester, h);
-      await tapAndSettle(tester, find.text('Skip'));
+      await tapAndSettle(tester, blockText('Skip'));
       await tester.tap(saveButton('Skip session'));
       await tester.tap(saveButton('Skip session'), warnIfMissed: false);
       await settleUi(tester);
@@ -191,7 +191,7 @@ void main() {
       final id = await runningSession(tester, h, task);
       final spy = await _pump(tester, h, settle: false);
       spy.failPause = true;
-      await tapAndSettle(tester, find.text('Pause'));
+      await tapAndSettle(tester, blockText('Pause'));
       expect(
         find.text("Couldn't save. Nothing was changed. (SEM-DB-003)"),
         findsOneWidget,
@@ -200,7 +200,7 @@ void main() {
       expect((await stored(tester, h, id)).status, SessionStatus.active);
       // The button works again once the cause is gone.
       spy.failPause = false;
-      await tapAndSettle(tester, find.text('Pause'));
+      await tapAndSettle(tester, blockText('Pause'));
       expect((await stored(tester, h, id)).status, SessionStatus.paused);
     }, variant: bothPlatforms);
   });
@@ -251,7 +251,7 @@ void main() {
       );
       final spy = await _pump(tester, h);
       spy.failResume = true;
-      await tapAndSettle(tester, find.text('Resume'));
+      await tapAndSettle(tester, blockText('Resume'));
       expect(find.text(message), findsOneWidget);
       expect((await stored(tester, h, s.id)).status, SessionStatus.paused);
       expect(find.text('Paused: Essay'), findsOneWidget);
@@ -264,7 +264,7 @@ void main() {
       final id = await runningSession(tester, h, task);
       final spy = await _pump(tester, h, settle: false);
       spy.failComplete = true;
-      await tapAndSettle(tester, find.text('Complete'));
+      await tapAndSettle(tester, blockText('Complete'));
       await typeMinutes(tester, '37');
       await tapAndSettle(tester, saveButton());
       expect(find.text(message), findsOneWidget);
@@ -295,7 +295,7 @@ void main() {
       );
       final spy = await _pump(tester, h);
       spy.failSkip = true;
-      await tapAndSettle(tester, find.text('Skip'));
+      await tapAndSettle(tester, blockText('Skip'));
       await typeMinutes(tester, '12');
       await tapAndSettle(tester, saveButton('Skip session'));
       expect(find.text(message), findsOneWidget);
@@ -317,7 +317,7 @@ void main() {
       expect(find.text('Studying Essay'), findsOneWidget);
       expect(find.text('10:00 of 1 h · Biology'), findsOneWidget);
       expect(find.text('Add your first deadline'), findsNothing);
-      await tapAndSettle(tester, find.text('Complete'));
+      await tapAndSettle(tester, blockText('Complete'));
       expect(fieldText(tester), '10');
       await tapAndSettle(tester, saveButton());
       expect((await stored(tester, h, id)).status, SessionStatus.completed);
@@ -345,7 +345,7 @@ void main() {
       await settleUi(tester);
       expect(find.text('Studying Essay'), findsOneWidget);
 
-      await tapAndSettle(tester, find.text('Complete'));
+      await tapAndSettle(tester, blockText('Complete'));
       await tapAndSettle(tester, saveButton());
       expect((await stored(tester, h, id)).status, SessionStatus.completed);
       await seed(tester, () => h.tasks.delete(task));
@@ -386,7 +386,7 @@ void main() {
         ('Skip', 'Skip this session?'),
       ]) {
         final before = find.text(long).evaluate().length;
-        final target = find.widgetWithText(TextButton, button);
+        final target = blockWidget(TextButton, button);
         await tester.ensureVisible(target);
         await settleUi(tester);
         await tapAndSettle(tester, target);
@@ -418,7 +418,7 @@ void main() {
       expect(live.startedAt, h.now);
       expect(find.text('Your plan needs attention'), findsNothing);
       // Finish it with 25 minutes: studied, but "of 0" is never shown.
-      await tapAndSettle(tester, find.text('Complete'));
+      await tapAndSettle(tester, blockText('Complete'));
       await typeMinutes(tester, '25');
       await tapAndSettle(tester, saveButton());
       expect(find.text('25 m studied today'), findsWidgets);

@@ -63,6 +63,7 @@ class TodayNextAction extends ConsumerWidget {
     VoidCallback? run(VoidCallback f) => busy ? null : f;
     NextActionButton button(String label, VoidCallback f) =>
         NextActionButton(label, run(f));
+    void openTimer() => context.pushNamed<void>(Routes.timerHere(context));
     void plan() =>
         startPlanning(GoRouter.of(context), ProviderScope.containerOf(context));
 
@@ -76,6 +77,7 @@ class TodayNextAction extends ConsumerWidget {
         primary: button(SessionCopy.pause, () => actions.pause(session.id)),
         secondary: [
           button(SessionCopy.complete, () => actions.complete(session)),
+          button(SessionCopy.openTimer, openTimer),
         ],
       ),
       PausedNext(:final session) => NextActionBlock(
@@ -89,6 +91,7 @@ class TodayNextAction extends ConsumerWidget {
         secondary: [
           button(SessionCopy.complete, () => actions.complete(session)),
           button(SessionCopy.skip, () => actions.skip(session)),
+          button(SessionCopy.openTimer, openTimer),
         ],
       ),
       UpcomingNext(:final session) => NextActionBlock(
@@ -100,8 +103,13 @@ class TodayNextAction extends ConsumerWidget {
             ?_subject(session),
           ].join(' · '),
         ),
-        // "Details" needs session detail, a later batch: no dead end.
         primary: button(SessionCopy.startNow, () => actions.start(session.id)),
+        secondary: [
+          button(
+            SessionCopy.details,
+            () => Routes.openSession(context, session.id),
+          ),
+        ],
       ),
       WelcomeBackNext(:final task) => NextActionBlock(
         headline: TodayCopy.welcomeBackHeadline,

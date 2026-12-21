@@ -122,18 +122,6 @@
 
 ## Today
 
-### Session detail screen and the "Details" button
-
-**What:** A session detail screen (time, task, status, edit time, pin, skip) and the "Details" secondary button under "Next: {task}" on Today (UX_FLOWS section 3).
-
-**Why:** UX_FLOWS requires the button; Today leaves it out because nothing can open yet, so no control is a dead end.
-
-**Context:** Left out of the Today batch (2026-10). The Plan tab's session rows and the mini session bar also link to it.
-
-**Effort:** M (human) / S (CC)
-**Priority:** P1
-**Depends on:** Session service edit/pin operations (shipped); a detail route
-
 ### Notices page
 
 **What:** The Notices destination in the Today header (UX_FLOWS section 1): the list of banners that lost to a higher-priority one, and "All clear" when empty.
@@ -165,3 +153,10 @@
 - Tasks tab on Android: the page FAB moves up while a snackbar shows.
 - With the keyboard open and a snackbar showing, forms reserve about 60 px more than needed.
 - Not yet checked: reduced motion with the reflow, error announcements on the shared fields.
+
+## Follow-ups from the session batch (2026-12-22)
+
+- Design gate: on Today the mini bar repeats Resume and Complete right below the same buttons, and its stacked layout is tall on phones. Hide it on Today or make it one row.
+- Design gate: the timer and "so far" show `0:11` for 11 minutes, which reads as seconds on a timer. Use an unambiguous form.
+- Proposal review reads the clock with `ref.read` in `build`, so the Remove gate does not update as time passes.
+- Not checked on a device: rail and drawer safe areas, drawer open/close at expanded width.

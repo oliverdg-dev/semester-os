@@ -63,7 +63,7 @@ void main() {
     }, variant: bothPlatforms);
 
     testWidgets('next session later today: Next, time, length, subject, Start '
-        'now, and no Details button', (tester) async {
+        'now, and Details beside it', (tester) async {
       final h = todayHarness();
       final task = await seedEssay(tester, h);
       await seed(tester, () => h.addSession(task, '2026-10-13', 18, 0));
@@ -71,7 +71,7 @@ void main() {
       expect(find.text('Next: Essay'), findsOneWidget);
       expect(find.text('18:00 · 1 h · Biology'), findsOneWidget);
       expectOnePrimary(tester, 'Start now');
-      expect(find.text('Details'), findsNothing);
+      expect(blockWidget(TextButton, 'Details'), findsOneWidget);
       expect(find.text('No sessions planned yet'), findsNothing);
     }, variant: bothPlatforms);
 
@@ -96,8 +96,8 @@ void main() {
       expect(find.text('Studying Essay'), findsOneWidget);
       expect(find.text('5:00 of 1 h · Biology'), findsOneWidget);
       expectOnePrimary(tester, 'Pause');
-      expect(find.widgetWithText(TextButton, 'Complete'), findsOneWidget);
-      expect(find.text('Skip'), findsNothing);
+      expect(blockWidget(TextButton, 'Complete'), findsOneWidget);
+      expect(blockText('Skip'), findsNothing);
     }, variant: bothPlatforms);
 
     testWidgets('session paused: Paused, elapsed so far, Resume primary, '
@@ -120,8 +120,8 @@ void main() {
       expect(find.text('Paused: Essay'), findsOneWidget);
       expect(find.text('12:34 so far · Biology'), findsOneWidget);
       expectOnePrimary(tester, 'Resume');
-      expect(find.widgetWithText(TextButton, 'Complete'), findsOneWidget);
-      expect(find.widgetWithText(TextButton, 'Skip'), findsOneWidget);
+      expect(blockWidget(TextButton, 'Complete'), findsOneWidget);
+      expect(blockWidget(TextButton, 'Skip'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('one session slipped by and nothing upcoming: Re-plan', (

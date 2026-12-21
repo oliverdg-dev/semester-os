@@ -132,7 +132,7 @@ void main() {
       tester,
     ) async {
       await _running(tester, minutesAgo: 119);
-      await tapAndSettle(tester, find.text('Complete'));
+      await tapAndSettle(tester, blockText('Complete'));
       expect(find.text('How long did you study?'), findsWidgets);
       expect(fieldText(tester), '119');
       expect(find.text('Still studying Essay?'), findsNothing);
@@ -143,7 +143,7 @@ void main() {
       await _running(tester, minutesAgo: 121);
       await settleUi(tester);
       await tapAndSettle(tester, find.text('Keep studying'));
-      await tapAndSettle(tester, find.text('Complete'));
+      await tapAndSettle(tester, blockText('Complete'));
       expect(find.text('Still studying Essay?'), findsOneWidget);
       expect(fieldText(tester), '60');
       expect(find.text('How long did you study?'), findsNothing);

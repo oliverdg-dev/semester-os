@@ -72,3 +72,5 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-22: A widget test that opens `AppDatabase.file` inside the fake-async zone hangs (Drift isolate ports never deliver). Build it in `tester.runAsync`, then poll with real short delays plus pumps, and pump before `db.close()`.
 - 2026-12-22: A rule changed in one place ("parked counts as missed" on Today only) made screens contradict each other. Keep one definition per concept in the domain layer and make every screen use it.
 - 2026-12-22: A widget test alone does not prove a logic change: revert the logic and check that a domain or service test fails.
+- 2026-12-22: A second ScaffoldMessenger inside the shell split snackbars: contexts above it (router builder, quick add) went to the root Scaffold with no bottom bar and no reflow. Keep one messenger and one shell Scaffold per layout, and test snackbars raised from the shell context, not only from pages.
+- 2026-12-22: A widget test that fails while a periodic clock or stream is live can hang on DB close. Register a teardown that unmounts the app (`pumpWidget(SizedBox())`) before the DB teardown; teardowns run last-in first.

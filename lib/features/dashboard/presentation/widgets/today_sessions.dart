@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../app/router.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
 import '../../../../core/domain/statuses.dart';
@@ -39,7 +40,7 @@ abstract final class TodaySectionsCopy {
 
 /// Today's sessions in time order (DESIGN_SYSTEM §7 SessionListTile): time
 /// range, task, subject and a status word with its icon, never colour alone.
-/// Read-only: session detail is a later batch, so a row opens nothing.
+/// A row opens the session's detail.
 class TodaySessions extends StatelessWidget {
   const TodaySessions({
     super.key,
@@ -135,56 +136,63 @@ class _SessionTile extends StatelessWidget {
     final spoken =
         '${_clock(session.plannedStart)} to ${_clock(session.plannedEnd)}, '
         '$title${subject == null ? '' : ', ${subject!.name}'}, $status';
+    void open() => Routes.openSession(context, session.id);
     return Semantics(
+      button: true,
       label: spoken,
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: Space.md,
-              runSpacing: Space.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(range, style: context.appText.numeric),
+      onTap: open,
+      child: InkWell(
+        onTap: open,
+        borderRadius: const BorderRadius.all(Radii.block),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: Space.md,
+                runSpacing: Space.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(range, style: context.appText.numeric),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(_icon(ios, status), size: 16, color: muted),
+                      const SizedBox(width: Space.xs),
+                      Flexible(
+                        child: Text(
+                          status,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: muted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.xs),
+              Text(title, style: theme.textTheme.bodyLarge),
+              if (subject != null) ...[
+                const SizedBox(height: Space.xs),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(_icon(ios, status), size: 16, color: muted),
+                    SubjectSwatch(colorIndex: subject!.colorIndex),
                     const SizedBox(width: Space.xs),
                     Flexible(
                       child: Text(
-                        status,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: muted,
-                        ),
+                        subject!.name,
+                        style: theme.textTheme.bodySmall,
                       ),
                     ),
                   ],
                 ),
               ],
-            ),
-            const SizedBox(height: Space.xs),
-            Text(title, style: theme.textTheme.bodyLarge),
-            if (subject != null) ...[
-              const SizedBox(height: Space.xs),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SubjectSwatch(colorIndex: subject!.colorIndex),
-                  const SizedBox(width: Space.xs),
-                  Flexible(
-                    child: Text(
-                      subject!.name,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                ],
-              ),
             ],
-          ],
+          ),
         ),
       ),
     );

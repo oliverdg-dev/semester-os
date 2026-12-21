@@ -330,7 +330,7 @@ void main() {
       final task = await seedEssay(tester, h);
       await runningSession(tester, h, task, minutesAgo: 25, minutes: 60);
       await pumpToday(tester, h, width: 400, height: 700);
-      await tapAndSettle(tester, find.text('Complete'));
+      await tapAndSettle(tester, blockText('Complete'));
       await typeMinutes(tester, '42');
       final field = find.byType(EditableText).first;
       tester.widget<EditableText>(field).focusNode.requestFocus();

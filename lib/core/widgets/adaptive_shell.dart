@@ -83,7 +83,8 @@ class AdaptiveShell extends StatelessWidget {
   /// on the current page. The rail and the drawer always carry theirs.
   final bool showCompactQuickAdd;
 
-  /// Mini session bar slot (Phase 4); hidden when null.
+  /// Mini session bar slot: above the bottom navigation, or at the bottom of
+  /// the content area beside the rail or drawer; hidden when null.
   final Widget? sessionBar;
 
   @override
@@ -195,27 +196,26 @@ class AdaptiveShell extends StatelessWidget {
   static const double _drawerMaxWidth = 360;
 
   /// The navigation surface runs edge to edge, under the status bar and the
-  /// gesture bar; only its content is inset.
-  Widget _withSideNavigation(BuildContext context, Widget navigation) =>
-      Scaffold(
-        body: Row(
-          children: [
-            ColoredBox(
-              color: Theme.of(context).colorScheme.surface,
-              child: SafeArea(right: false, child: navigation),
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(
-              child: Column(
-                children: [
-                  Expanded(child: SnackBarReflow(child: child)),
-                  ?sessionBar,
-                ],
-              ),
-            ),
-          ],
+  /// gesture bar; only its content is inset. The content area is the one
+  /// Scaffold of the shell (the rail is outside it), so the app's single
+  /// messenger shows every snackbar there, above the mini session bar and
+  /// with the page reflowed, whichever context raised it.
+  Widget _withSideNavigation(BuildContext context, Widget navigation) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Material(
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(right: false, child: navigation),
+      ),
+      const VerticalDivider(width: 1),
+      Expanded(
+        child: Scaffold(
+          body: SnackBarReflow(child: child),
+          bottomNavigationBar: sessionBar,
         ),
-      );
+      ),
+    ],
+  );
 }
 
 /// iOS: the system tab bar (49 pt, tint-only selection, hairline top border,

@@ -17,7 +17,10 @@ import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../sessions/application/session_providers.dart';
+import '../../sessions/domain/session_allows.dart';
 import '../../sessions/domain/study_session.dart';
+import '../../sessions/presentation/session_actions.dart';
+import '../../sessions/presentation/session_copy.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../settings/domain/planning_defaults.dart';
 import '../../tasks/application/task_providers.dart';
@@ -47,7 +50,7 @@ class ProposalReviewBody extends ConsumerStatefulWidget {
 }
 
 class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
-  /// Sessions whose Unpin is running.
+  /// Sessions whose Unpin or Remove is running.
   final _unpinning = <String>{};
 
   Future<void> _accept() async {
@@ -73,6 +76,22 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
       if (mounted) reportFailure(context, ref, error, stack);
     } finally {
       if (mounted) setState(() => _unpinning.remove(sessionId));
+    }
+  }
+
+  /// Removes a conflicting session after asking, then builds the proposal
+  /// again (as after Unpin): the plan changed under it.
+  Future<void> _remove(StudySession session, String title, String when) async {
+    setState(() => _unpinning.add(session.id));
+    try {
+      final removed = await SessionActions(
+        context,
+        ref,
+        (_) => title,
+      ).remove(session, when: when);
+      if (removed) await ref.read(proposalReviewProvider.notifier).generate();
+    } finally {
+      if (mounted) setState(() => _unpinning.remove(session.id));
     }
   }
 
@@ -164,7 +183,10 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
                     if (view.canAccept)
                       FilledButton(
                         onPressed:
-                            committing || generating || review.refusal != null
+                            committing ||
+                                generating ||
+                                _unpinning.isNotEmpty ||
+                                review.refusal != null
                             ? null
                             : _accept,
                         child: Text(PlanCopy.accept),
@@ -289,10 +311,30 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
       title: item?.task.title ?? PlanCopy.unknownTask,
       label: PlanCopy.conflictLabel(warning),
       detail: session == null ? null : _sessionWhen(session, zone),
-      // "Remove session" arrives with session detail.
       actionLabel: warning is sched.PinnedConflict ? PlanCopy.unpin : null,
       onAction: warning is sched.PinnedConflict && !_unpinning.contains(key)
           ? () => _unpin(key)
+          : null,
+      // A pinned session in conflict, or a session of a finished task, can be
+      // removed (UX_FLOWS §6, DESIGN_SYSTEM §8).
+      removeAction:
+          session != null &&
+              SessionAllows.of(
+                session,
+                ref.read(clockProvider).now().millisecondsSinceEpoch,
+              ).remove &&
+              (warning is sched.PinnedConflict ||
+                  warning is sched.TaskAlreadyComplete)
+          ? (
+              label: SessionCopy.removeSession,
+              onTap: _unpinning.contains(key)
+                  ? null
+                  : () => _remove(
+                      session,
+                      item?.task.title ?? PlanCopy.unknownTask,
+                      _sessionWhen(session, zone),
+                    ),
+            )
           : null,
     );
   }
@@ -523,6 +565,7 @@ class _WarningRow extends StatelessWidget {
     this.detail,
     this.actionLabel,
     this.onAction,
+    this.removeAction,
   });
 
   final IconData icon;
@@ -532,6 +575,9 @@ class _WarningRow extends StatelessWidget {
   final String? detail;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// "Remove session" beside [actionLabel] on a conflict row.
+  final ({String label, VoidCallback? onTap})? removeAction;
 
   @override
   Widget build(BuildContext context) {
@@ -562,12 +608,22 @@ class _WarningRow extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                if (actionLabel != null)
+                if (actionLabel != null || removeAction != null)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: TextButton(
-                      onPressed: onAction,
-                      child: Text(actionLabel!),
+                    child: Wrap(
+                      children: [
+                        if (actionLabel != null)
+                          TextButton(
+                            onPressed: onAction,
+                            child: Text(actionLabel!),
+                          ),
+                        if (removeAction != null)
+                          TextButton(
+                            onPressed: removeAction!.onTap,
+                            child: Text(removeAction!.label),
+                          ),
+                      ],
                     ),
                   ),
               ],

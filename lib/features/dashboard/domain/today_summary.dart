@@ -172,6 +172,9 @@ int nextWakeUtcMs(
   final missed = nextMissedAtUtcMs(sessions, nowUtcMs);
   // A session is missed strictly after its end, so wake one millisecond later.
   if (missed != null) consider(missed + 1);
+  // A parked session reads as paused from just after its end.
+  final parked = nextParkedPastEndUtcMs(sessions, nowUtcMs);
+  if (parked != null) consider(parked);
   for (final s in sessions) {
     final segment = s.segmentStartedAt;
     if (s.status != SessionStatus.active || segment == null) continue;

@@ -41,6 +41,10 @@ enum AttentionKind {
 
   /// "Study now" shortened or superseded a planned session.
   studyNow,
+
+  /// A planned session was removed (session detail, or a conflict in the
+  /// review): the plan no longer covers that time.
+  sessionRemoved,
 }
 
 /// One raised reason. [subjectId] is the task or session it is about; two

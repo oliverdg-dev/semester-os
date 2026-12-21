@@ -46,7 +46,7 @@ void main() {
     await runningSession(tester, h, task, minutesAgo: 25);
     await pumpToday(tester, h);
     final handle = tester.ensureSemantics();
-    await tapAndSettle(tester, find.text('Complete'));
+    await tapAndSettle(tester, blockText('Complete'));
     expectOneNodePerField(tester);
     final node = _textFieldNodes(tester).single;
     expect(node.label, 'Minutes studied, minutes');

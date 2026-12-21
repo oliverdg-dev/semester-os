@@ -8,6 +8,10 @@ import '../features/dashboard/presentation/today_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
 import '../features/planner/presentation/plan_screen.dart';
 import '../features/planner/presentation/proposal_review_screen.dart';
+import '../features/sessions/presentation/mini_session_bar.dart';
+import '../features/sessions/presentation/session_detail_screen.dart';
+import '../features/sessions/presentation/session_edit_time_screen.dart';
+import '../features/sessions/presentation/session_timer_screen.dart';
 import '../features/settings/presentation/planning_defaults_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/subjects/presentation/subject_form_screen.dart';
@@ -41,6 +45,17 @@ abstract final class Routes {
   /// to where the student came from.
   static String studyTimes(String branch) => '$branch.studyTimes';
 
+  /// The session timer and a session's detail (and its Edit time form), pushed
+  /// inside the current tab like Settings, so the navigation stays visible and
+  /// Back returns to where the student was. The mini session bar is hidden on
+  /// the timer ([isTimerPath]).
+  static String timer(String branch) => '$branch.timer';
+  static String sessionDetail(String branch) => '$branch.session';
+  static String sessionEdit(String branch) => '$branch.session.edit';
+
+  /// Whether [path] is a timer page: the mini session bar would only repeat it.
+  static bool isTimerPath(String path) => path.endsWith('/timer');
+
   /// The proposal review, pushed inside the Plan tab on compact and medium
   /// windows (expanded windows show it as a side panel instead).
   static const planReview = 'plan.review';
@@ -66,6 +81,20 @@ abstract final class Routes {
   /// Study times route of the tab that [context] belongs to.
   static String studyTimesHere(BuildContext context) =>
       studyTimes(branches[StatefulNavigationShell.of(context).currentIndex]);
+
+  /// Timer route of the tab that [context] belongs to.
+  static String timerHere(BuildContext context) =>
+      timer(branches[StatefulNavigationShell.of(context).currentIndex]);
+
+  /// Session detail route of the tab that [context] belongs to.
+  static String sessionDetailHere(BuildContext context) =>
+      sessionDetail(branches[StatefulNavigationShell.of(context).currentIndex]);
+
+  /// Opens the detail of session [id] inside the current tab.
+  static Future<void> openSession(BuildContext context, String id) =>
+      GoRouter.of(
+        context,
+      ).pushNamed<void>(sessionDetailHere(context), pathParameters: {'id': id});
 
   /// About route of the tab that [context] belongs to.
   static String aboutHere(BuildContext context) =>
@@ -127,6 +156,27 @@ GoRoute _branchRoute(
       pageBuilder: (_, state) => _page(state, const StudyTimesScreen()),
     ),
     GoRoute(
+      path: 'timer',
+      name: Routes.timer(name),
+      pageBuilder: (_, state) => _page(state, const SessionTimerScreen()),
+    ),
+    GoRoute(
+      path: 'session/:id',
+      name: Routes.sessionDetail(name),
+      pageBuilder: (_, state) =>
+          _page(state, SessionDetailScreen(id: state.pathParameters['id']!)),
+      routes: [
+        GoRoute(
+          path: 'edit',
+          name: Routes.sessionEdit(name),
+          pageBuilder: (_, state) => _page(
+            state,
+            SessionEditTimeScreen(id: state.pathParameters['id']!),
+          ),
+        ),
+      ],
+    ),
+    GoRoute(
       path: 'settings',
       name: Routes.settings(name),
       pageBuilder: (_, state) => _page(state, const SettingsScreen()),
@@ -173,6 +223,16 @@ GoRouter buildRouter({UndoRegistry? undo}) {
           // Tasks has its own add action (which is quick add too), and a
           // pushed page (Settings, a form) is not a place to start a new task.
           showCompactQuickAdd: Routes.quickAddRoots.contains(state.uri.path),
+          // On every tab and pushed page while a session is in progress; the
+          // timer itself needs no second copy of it. It opens the timer in the
+          // tab that is showing.
+          sessionBar: Routes.isTimerPath(state.uri.path)
+              ? null
+              : MiniSessionBar(
+                  onOpen: () => GoRouter.of(context).pushNamed<void>(
+                    Routes.timer(Routes.branches[navigationShell.currentIndex]),
+                  ),
+                ),
           child: navigationShell,
         ),
         branches: [

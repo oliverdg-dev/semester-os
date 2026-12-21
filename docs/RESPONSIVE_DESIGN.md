@@ -27,9 +27,10 @@ Content max width is 720 for reading columns; extra space goes to secondary pane
 | Insights | stacked charts | 2-column grid | 2- or 3-column grid |
 | Study times | pushed page inside the current tab (Settings, Plan, review): one column up to 720, start-aligned pills that wrap, the forms scroll | same | same |
 | Settings | page pushed inside the current tab (navigation stays visible) | same | same (master-detail later if Settings grows) |
-| Session timer | full screen | full screen | centered panel, max width 560 |
+| Session timer | full screen, content start-aligned | full screen, panel centred, max 560 | centered panel, max width 560 (`Space.timerMaxWidth`) |
+| Session detail, Edit time | pushed page inside the current tab, one column | same | same, content capped on the page width |
 
-The mini session bar sits above the NavigationBar (Android compact) or tab bar (iOS), and at the bottom of the content area on Android medium/expanded.
+The mini session bar sits above the NavigationBar (Android compact) or tab bar (iOS), and at the bottom of the content area beside the rail or drawer on Android medium/expanded (the content area is the shell's one Scaffold, beside the rail; the app has a single messenger, so a snackbar from any context rests above the bar and the page ends above it). Under 600 dp wide, or above 1.2x text size, its Pause/Resume and Complete buttons sit under the task so a long title never truncates; the whole bar is capped at 35% of the window height (the text scrolls inside), which keeps a 852x393 landscape phone usable at 2.0x. Tested at 360, 700, 1024 and 852x393 with 1.0 and 2.0 text scale.
 
 ## 3. Master-detail rules (expanded)
 

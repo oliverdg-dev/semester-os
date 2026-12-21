@@ -123,3 +123,54 @@ int? nextMissedAtUtcMs(Iterable<StudySession> sessions, int nowUtcMs) {
   }
   return next;
 }
+
+/// The session the student is working on: the running one, else the paused
+/// one, else a parked session whose end has passed (shown as paused, never as
+/// missed). One definition for Today's next-action block and the mini session
+/// bar. A parked session counts only for a task in [openTaskIds] (a finished
+/// task's leftovers lead nothing); null means every task counts.
+StudySession? workingSession(
+  Iterable<StudySession> sessions,
+  int nowUtcMs, {
+  Set<String>? openTaskIds,
+}) {
+  final all = sessions.toList();
+  for (final status in [SessionStatus.active, SessionStatus.paused]) {
+    for (final s in all) {
+      if (s.status == status) return s;
+    }
+  }
+  for (final s in all) {
+    if ((openTaskIds?.contains(s.taskId) ?? true) &&
+        isParkedPastEnd(s, nowUtcMs)) {
+      return s;
+    }
+  }
+  return null;
+}
+
+/// The first instant after a parked session's planned end (the moment it
+/// starts reading as paused), later than [nowUtcMs], or null when none will.
+int? nextParkedPastEndUtcMs(Iterable<StudySession> sessions, int nowUtcMs) {
+  int? next;
+  for (final s in sessions) {
+    if (!s.isParked) continue;
+    final at = s.plannedEnd.millisecondsSinceEpoch + 1;
+    if (at <= nowUtcMs) continue;
+    if (next == null || at < next) next = at;
+  }
+  return next;
+}
+
+/// True once the studied time has reached the planned duration (the timer then
+/// says so; it keeps counting).
+bool plannedTimeReached(StudySession session, int nowUtcMs) =>
+    elapsedSeconds(session, nowUtcMs) >=
+    session.plannedMinutes * _secondsPerMinute;
+
+/// Seconds studied beyond the planned duration, never negative.
+int secondsOverPlanned(StudySession session, int nowUtcMs) => math.max(
+  0,
+  elapsedSeconds(session, nowUtcMs) -
+      session.plannedMinutes * _secondsPerMinute,
+);

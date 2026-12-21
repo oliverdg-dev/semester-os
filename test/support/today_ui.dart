@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/app.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
+import 'package:semester_os/features/dashboard/presentation/widgets/next_action_block.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/sessions/domain/study_session.dart';
 import 'package:semester_os/features/subjects/domain/subject.dart';
@@ -65,19 +66,25 @@ Future<void> pumpToday(
   ZoneConverter? zone,
   Clock? clock,
   List<Override> overrides = const [],
-}) => pumpApp(
-  tester,
-  width: width,
-  height: height,
-  database: h.db,
-  clock: clock ?? h.clock,
-  overrides: [
-    zoneConverterProvider.overrideWithValue(zone ?? h.zone),
-    schedulerRunnerProvider.overrideWithValue(inlineRunner),
-    ...overrides,
-  ],
-  settle: settle,
-);
+}) async {
+  await pumpApp(
+    tester,
+    width: width,
+    height: height,
+    database: h.db,
+    clock: clock ?? h.clock,
+    overrides: [
+      zoneConverterProvider.overrideWithValue(zone ?? h.zone),
+      schedulerRunnerProvider.overrideWithValue(inlineRunner),
+      ...overrides,
+    ],
+    settle: settle,
+  );
+  // Unmount before the database closes (teardowns run last-in first): a failing
+  // assertion with a query still in flight would otherwise wait on the closing
+  // database for ever instead of reporting at once.
+  addTearDown(() => tester.pumpWidget(const SizedBox()));
+}
 
 /// Moves the harness clock by [by] and lets Today catch up with one timer
 /// firing, as a real clock would.
@@ -168,3 +175,17 @@ Future<String> runningSession(
   );
   return session.id;
 }
+
+/// A button label inside Today's next-action block. The mini session bar
+/// carries Pause, Resume and Complete too while a session is in progress, so a
+/// bare `find.text` would find both.
+Finder blockText(String label) => find.descendant(
+  of: find.byType(NextActionBlock),
+  matching: find.text(label),
+);
+
+/// A button of [type] with [label] inside the next-action block.
+Finder blockWidget(Type type, String label) => find.descendant(
+  of: find.byType(NextActionBlock),
+  matching: find.widgetWithText(type, label),
+);

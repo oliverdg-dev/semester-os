@@ -166,6 +166,9 @@ abstract final class Space {
   /// stop at 640 dp on wide windows).
   static const double sheetMaxWidth = 640;
 
+  /// Maximum width of the session timer's centered panel (RESPONSIVE_DESIGN §2).
+  static const double timerMaxWidth = 560;
+
   /// Minimum height of an iOS list row and of every iOS tap target (HIG 44 pt).
   static const double iosMinTarget = 44;
 }

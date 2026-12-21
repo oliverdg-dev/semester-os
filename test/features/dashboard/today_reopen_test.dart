@@ -76,10 +76,10 @@ void main() {
     await pumpToday(tester, h);
     await until(tester, find.text('Start now'));
     await tester.tap(find.text('Start now'));
-    await until(tester, find.text('Pause'));
+    await until(tester, blockText('Pause'));
     h.advance(const Duration(minutes: 4));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Pause'));
+    await tester.tap(blockText('Pause'));
     await until(tester, find.text('Paused: Essay'));
     expect(find.text('4:00 so far · Biology'), findsOneWidget);
     await kill(tester, h);

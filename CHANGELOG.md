@@ -8,6 +8,7 @@
 - Plan review: generate a plan, see what fits and what does not, "Why here?" for each session, then accept or reject (full screen on phones, side panel on tablets); upcoming sessions on the Plan tab; one "Your plan needs attention" banner; "Schedule it now?" after adding a task.
 - Study times: weekly times per day, copy to weekdays, one-off busy times, delete with Undo; reachable from Settings, an empty Plan tab and the plan review.
 - Today: the next thing to do in every situation (next session, studying, paused, slipped, welcome back, done, no study times, no tasks), with Start, Pause, Resume, Complete, Skip and Study now; today's sessions and progress; overdue advice only when work is unplanned; snackbars no longer cover buttons at the bottom.
+- Sessions: a Study timer screen, a session bar on every tab while you study, and session details where you can pin, move, skip or remove a planned session. "Remove session" in the plan review.
 
 ### Phase 3: Scheduling engine
 - Engine API (inputs, structured outputs, no ids, no user-facing text), time-zone-aware slot expansion with DST rules, effort to schedule, planning horizon and scoring with deterministic tie-breaks. Allocation (busy time, breaks, daily limit, splitting, exam revision window), pinned sessions with structured conflicts, whole-term capacity warnings and "Why here?" reasons; 200 tasks over 16 weeks plan in about 60 ms.

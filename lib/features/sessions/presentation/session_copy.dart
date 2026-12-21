@@ -46,4 +46,62 @@ abstract final class SessionCopy {
   /// Under a minutes field when the value is outside [lo]..[hi].
   static String minutesRange(int lo) =>
       'Enter minutes from $lo to ${AppLimits.actualMinutesMax}.';
+
+  // Timer (UX_FLOWS §7).
+  static const timerTitle = 'Study timer';
+  static const openTimer = 'Open timer';
+  static const studying = 'Studying';
+  static const paused = 'Paused';
+  static const plannedTimeReached = 'Planned time reached';
+  static const noSessionHeadline = 'No session is running';
+  static const noSessionMessage = 'Start one from Today or the Plan.';
+
+  /// "50 m planned", under the running clock.
+  static String plannedLine(String planned) => '$planned planned';
+
+  /// "12 m over", once the planned time is reached.
+  static String overLine(String over) => '$over over';
+
+  /// Spoken: "12 minutes of 50 minutes planned" (whole minutes).
+  static String spokenProgress(String done, String planned) =>
+      '$done of $planned planned';
+
+  // Mini session bar.
+  static const miniBarOpen = 'Open the study timer';
+
+  // Session detail (UX_FLOWS §6).
+  static const detailTitle = 'Session';
+  static const task = 'Task';
+  static const subject = 'Subject';
+  static const when = 'When';
+  static const length = 'Length';
+  static const status = 'Status';
+  static const studied = 'Studied';
+  static const pinnedRow = 'Pinned';
+  static const yes = 'Yes';
+  static const no = 'No';
+  static const pin = 'Pin';
+  static const unpin = 'Unpin';
+  static const editTime = 'Edit time';
+  static const removeSession = 'Remove session';
+  static const details = 'Details';
+  static const gone = 'That session no longer exists.';
+  static const goneHint = 'It was removed or its task was deleted.';
+
+  static const removeTitle = 'Remove this session?';
+  static String removeMessage(String task, String when) =>
+      '$task, $when. Update your plan afterwards to find a new time.';
+
+  // Edit time.
+  static const editTimeTitle = 'Edit time';
+  static const date = 'Date';
+  static const starts = 'Starts';
+  static const ends = 'Ends';
+  static const endsNextDay = 'Ends the next day when it is before the start.';
+  static const endAfterStart = 'The end must be after the start.';
+  static const timeSaved = 'Time saved.';
+  static const overLimit = 'This goes past your daily limit';
+  static const editTimeFooter =
+      'Moving a session pins it, so a new plan keeps it where you put it.';
+  static String endNextDay(String time) => '$time, next day';
 }

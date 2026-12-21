@@ -366,7 +366,9 @@ void main() {
         (h, task) async => runningSession(tester, h, task),
       );
       await goToTab(tester, 'Plan');
-      expect(await run(const Duration(seconds: 30)), lessThan(8));
+      // The mini session bar is visible on every tab and keeps its time (one
+      // read a second); Today, hidden, would add as many again.
+      expect(await run(const Duration(seconds: 30)), inInclusiveRange(25, 40));
       await goToTab(tester, 'Today');
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('5:30 of 1 h · Biology'), findsOneWidget, reason: '$h');

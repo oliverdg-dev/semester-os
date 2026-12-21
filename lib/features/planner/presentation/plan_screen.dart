@@ -313,44 +313,52 @@ class _AgendaRow extends StatelessWidget {
       ?item?.subject?.name,
       if (session.isPinned) PlanCopy.pinned.toLowerCase(),
     ].join(', ');
+    void open() => Routes.openSession(context, session.id);
     return Semantics(
       container: true,
+      button: true,
       label: label,
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              item?.task.title ?? PlanCopy.unknownTask,
-              style: theme.textTheme.bodyLarge,
-            ),
-            Text(
-              detail,
-              style: context.appText.numericSmall.copyWith(color: muted),
-            ),
-            if (session.isPinned)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isCupertinoPlatform(theme.platform)
-                        ? CupertinoIcons.pin
-                        : Icons.push_pin,
-                    size: 16,
-                    color: muted,
-                  ),
-                  const SizedBox(width: Space.xs),
-                  Flexible(
-                    child: Text(
-                      PlanCopy.pinned,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                    ),
-                  ),
-                ],
+      onTap: open,
+      child: InkWell(
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item?.task.title ?? PlanCopy.unknownTask,
+                style: theme.textTheme.bodyLarge,
               ),
-          ],
+              Text(
+                detail,
+                style: context.appText.numericSmall.copyWith(color: muted),
+              ),
+              if (session.isPinned)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isCupertinoPlatform(theme.platform)
+                          ? CupertinoIcons.pin
+                          : Icons.push_pin,
+                      size: 16,
+                      color: muted,
+                    ),
+                    const SizedBox(width: Space.xs),
+                    Flexible(
+                      child: Text(
+                        PlanCopy.pinned,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );

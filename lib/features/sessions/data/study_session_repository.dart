@@ -295,6 +295,20 @@ class StudySessionRepository {
     });
   }
 
+  /// Removes a planned session that was never started (soft delete). A started,
+  /// parked, live or finished session keeps its studied time: refused with
+  /// [SessionTransitionFailure] (SEM-SESSION-005). A missing one is
+  /// [NotFoundFailure], so a second tap on the same Remove changes nothing.
+  Future<StudySession> remove(String id) => runWrite(_db, () async {
+    final row = await _requireLiveRow(id);
+    final session = sessionFromRow(row);
+    if (session.status != SessionStatus.planned || session.isParked) {
+      throw const SessionTransitionFailure();
+    }
+    await softDeleteInTransaction([id], nowMs(_clock));
+    return session;
+  });
+
   /// "Study now": a running ad-hoc, pinned session for [taskId] over
   /// `[start, end)` that began at [start]. Planned sessions it overlaps are
   /// shortened, split or superseded ([planOverlapActions]) in the same

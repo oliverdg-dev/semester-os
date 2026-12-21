@@ -216,6 +216,15 @@ class SessionService {
     return _sessions.setPinned(sessionId, pinned);
   }
 
+  /// Removes a planned session that was never started and raises "Your plan
+  /// needs attention" (the plan lost a session; nothing else moves until
+  /// Accept). Any other session is refused (SEM-SESSION-005).
+  Future<StudySession> remove(String sessionId) async {
+    final removed = await _sessions.remove(sessionId);
+    _attention.raise(AttentionKind.sessionRemoved, removed.id);
+    return removed;
+  }
+
   /// What moving [sessionId] to `[start, end)` would hit, for inline errors
   /// and the over-limit warning while the student picks a time. Reads only.
   Future<PlacementCheck> checkEditTime(

@@ -574,6 +574,25 @@ void main() {
       expect(wake, s.plannedEnd.millisecondsSinceEpoch + 1);
     });
 
+    test('one millisecond after a parked session passes its planned end', () {
+      // Started, then moved on with its time kept: planned, started, pinned.
+      final s = _session(
+        'p',
+        fromNow: -10,
+        minutes: 40,
+        startedAt: _t0.subtract(const Duration(minutes: 10)),
+        accumulated: 600,
+      );
+      expect(s.isParked, isTrue);
+      final wake = nextWakeUtcMs([s], nowUtcMs: _now, zone: _zone);
+      expect(wake, s.plannedEnd.millisecondsSinceEpoch + 1);
+      expect(
+        nextWakeUtcMs([s], nowUtcMs: wake, zone: _zone),
+        greaterThan(wake),
+        reason: 'past its end it is not asked about again',
+      );
+    });
+
     test('when a running session crosses the long-running guard', () {
       final s = _session(
         'r',

@@ -137,19 +137,14 @@ NextAction chooseNextAction({
   required ZoneConverter zone,
 }) {
   final all = sessions.toList();
-  for (final s in all) {
-    if (s.status == SessionStatus.active) return ActiveNext(s);
-  }
   final open = {for (final t in openTasks) t.id};
-  for (final s in all) {
-    if (s.status == SessionStatus.paused) return PausedNext(s);
-  }
   // A parked session past its end waits to be resumed, finished or skipped:
   // it is a paused session in all but its stored status (never "missed").
-  for (final s in all) {
-    if (open.contains(s.taskId) && isParkedPastEnd(s, nowUtcMs)) {
-      return PausedNext(s);
-    }
+  final working = workingSession(all, nowUtcMs, openTaskIds: open);
+  if (working != null) {
+    return working.status == SessionStatus.active
+        ? ActiveNext(working)
+        : PausedNext(working);
   }
   if (openTasks.isEmpty) return const NoTasksNext();
 

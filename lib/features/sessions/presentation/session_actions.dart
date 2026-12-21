@@ -136,6 +136,33 @@ class SessionActions {
     );
   });
 
+  /// Pins or unpins a planned session (UX_FLOWS §6).
+  Future<void> togglePin(StudySession session) =>
+      _exclusive(() => _service.setPinned(session.id, !session.isPinned));
+
+  /// Removes a planned session after asking, naming it by [when] ("Tue 13 Oct,
+  /// 16:00 to 17:00"). True only when it was removed (not on Cancel, a failure
+  /// or while another action runs), so a caller that rebuilds something can
+  /// tell.
+  Future<bool> remove(StudySession session, {required String when}) async {
+    var removed = false;
+    await _exclusive(() async {
+      final ok = await showConfirmDialog(
+        context,
+        title: SessionCopy.removeTitle,
+        message: SessionCopy.removeMessage(
+          titles(session.taskId) ?? 'A deleted task',
+          when,
+        ),
+        confirmLabel: SessionCopy.removeSession,
+      );
+      if (!ok || !context.mounted) return;
+      await _service.remove(session.id);
+      removed = true;
+    });
+    return removed;
+  }
+
   int _elapsed(StudySession session) => elapsedSeconds(
     session,
     ref.read(clockProvider).now().toUtc().millisecondsSinceEpoch,
