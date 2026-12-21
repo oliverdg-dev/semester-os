@@ -348,6 +348,12 @@ void main() {
     });
 
     group('study times and busy times', () {
+      // They matter to a plan that exists: a session still ahead.
+      setUp(() async {
+        await h.addSession(task.id, '2026-10-15', 11, 0);
+        await settle();
+      });
+
       test(
         'adding, editing and removing a study time raise availabilityChanged',
         () async {

@@ -36,6 +36,17 @@ final class StudyWindow {
   int get lengthMinutes => endMinute - startMinute;
 }
 
+/// Whether two days hold the same study times (start, end and on/off), in any
+/// order.
+bool sameDayTimes(Iterable<StudyWindow> a, Iterable<StudyWindow> b) {
+  String key(StudyWindow w) => '${w.startMinute}-${w.endMinute}-${w.isEnabled}';
+  final left = a.map(key).toList()..sort();
+  final right = b.map(key).toList()..sort();
+  return left.length == right.length &&
+      [for (var i = 0; i < left.length; i++) left[i] == right[i]]
+          .every((x) => x);
+}
+
 /// What the student enters for a study window.
 final class StudyWindowInput {
   const StudyWindowInput({
@@ -54,15 +65,50 @@ final class StudyWindowInput {
   final int endMinute;
   final bool isEnabled;
 
-  List<FieldIssue> validate() => [
-    if (dayOfWeek < DateTime.monday || dayOfWeek > DateTime.sunday)
-      const FieldIssue(
-        dayOfWeekField,
-        IssueKind.outOfRange,
-        limit: DateTime.sunday,
-      ),
-    ..._minuteIssues(startMinute, endMinute),
-  ];
+  List<FieldIssue> validate() {
+    final minutes = _minuteIssues(startMinute, endMinute);
+    return [
+      if (dayOfWeek < DateTime.monday || dayOfWeek > DateTime.sunday)
+        const FieldIssue(
+          dayOfWeekField,
+          IssueKind.outOfRange,
+          limit: DateTime.sunday,
+        ),
+      ...minutes,
+      if (minutes.isEmpty &&
+          endMinute - startMinute < AppLimits.studyWindowMinMinutes)
+        const FieldIssue(
+          endMinuteField,
+          IssueKind.tooShort,
+          limit: AppLimits.studyWindowMinMinutes,
+        ),
+    ];
+  }
+
+  /// What the other windows of the day refuse: a full day, or an overlap.
+  /// Touching ranges (18:00-19:00 then 19:00-20:00) do not overlap. [others]
+  /// may hold every live window; [exceptId] is the window being edited.
+  List<FieldIssue> conflictsWith(
+    Iterable<StudyWindow> others, {
+    String? exceptId,
+  }) {
+    final day = [
+      for (final w in others)
+        if (w.dayOfWeek == dayOfWeek && w.id != exceptId) w,
+    ];
+    return [
+      if (day.length >= AppLimits.studyWindowsPerDayMax)
+        const FieldIssue(
+          dayOfWeekField,
+          IssueKind.tooMany,
+          limit: AppLimits.studyWindowsPerDayMax,
+        ),
+      if (day.any(
+        (w) => startMinute < w.endMinute && w.startMinute < endMinute,
+      ))
+        const FieldIssue(endMinuteField, IssueKind.overlaps),
+    ];
+  }
 }
 
 /// A one-off busy time on a date that removes study time ("dentist 14:00-15:30").

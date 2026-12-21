@@ -29,6 +29,12 @@ final studyWindowsProvider = StreamProvider<List<StudyWindow>>(
   retry: databaseReadRetry,
 );
 
+/// The one-off busy times, kept up to date (the study-times editor lists them).
+final busyTimesProvider = StreamProvider<List<BusyTime>>(
+  (ref) => ref.watch(availabilityRepositoryProvider).watchBusyTimes(),
+  retry: databaseReadRetry,
+);
+
 final studySessionRepositoryProvider = Provider<StudySessionRepository>(
   (ref) => StudySessionRepository(
     ref.watch(appDatabaseProvider),

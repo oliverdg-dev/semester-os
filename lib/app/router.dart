@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/domain/undo_token.dart';
 import '../core/widgets/adaptive_shell.dart';
+import '../features/availability/presentation/study_times_screen.dart';
 import '../features/dashboard/presentation/today_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
 import '../features/planner/presentation/plan_screen.dart';
@@ -35,6 +36,11 @@ abstract final class Routes {
   static String about(String branch) => '$branch.settings.about';
   static String planningDefaults(String branch) => '$branch.settings.planning';
 
+  /// Study times: reached from Settings, from the Plan tab's empty state and
+  /// from the proposal review, always inside the current tab so Back returns
+  /// to where the student came from.
+  static String studyTimes(String branch) => '$branch.studyTimes';
+
   /// The proposal review, pushed inside the Plan tab on compact and medium
   /// windows (expanded windows show it as a side panel instead).
   static const planReview = 'plan.review';
@@ -56,6 +62,10 @@ abstract final class Routes {
   static String planningDefaultsHere(BuildContext context) => planningDefaults(
     branches[StatefulNavigationShell.of(context).currentIndex],
   );
+
+  /// Study times route of the tab that [context] belongs to.
+  static String studyTimesHere(BuildContext context) =>
+      studyTimes(branches[StatefulNavigationShell.of(context).currentIndex]);
 
   /// About route of the tab that [context] belongs to.
   static String aboutHere(BuildContext context) =>
@@ -111,6 +121,11 @@ GoRoute _branchRoute(
   builder: (_, _) => screen,
   routes: [
     ...extra,
+    GoRoute(
+      path: 'study-times',
+      name: Routes.studyTimes(name),
+      pageBuilder: (_, state) => _page(state, const StudyTimesScreen()),
+    ),
     GoRoute(
       path: 'settings',
       name: Routes.settings(name),

@@ -29,3 +29,13 @@ String formatMinutes(int minutes) {
   if (m == 0) return '$h h';
   return '$h h $m m';
 }
+
+/// "18:00" for a minute of the day; 1440 (the end of a window that runs to
+/// midnight) reads "24:00". The app shows 24-hour times everywhere.
+String formatMinuteOfDay(int minute) =>
+    '${(minute ~/ 60).toString().padLeft(2, '0')}:'
+    '${(minute % 60).toString().padLeft(2, '0')}';
+
+/// "18:00–21:00" (an en dash).
+String formatMinuteRange(int start, int end) =>
+    '${formatMinuteOfDay(start)}–${formatMinuteOfDay(end)}';

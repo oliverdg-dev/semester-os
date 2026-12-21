@@ -21,6 +21,17 @@ final civilDatePickerProvider = Provider<CivilDatePicker>(
   (ref) => pickCivilDate,
 );
 
+/// Opens a time-of-day picker ([pickMinuteOfDay]); a test scripts it the same
+/// way as the date picker.
+typedef MinutePicker = Future<int?> Function(
+  BuildContext context, {
+  required int initial,
+});
+
+final civilTimePickerProvider = Provider<MinutePicker>(
+  (ref) => pickMinuteOfDay,
+);
+
 /// Picks a calendar date with the platform's picker (BD6): a Cupertino wheel in
 /// a bottom popup with Cancel / Done on iOS, the Material 3 date picker dialog
 /// on Android. Resolves to null when cancelled.

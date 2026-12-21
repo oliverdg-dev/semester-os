@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/error_log.dart';
 import '../../../core/errors/failure.dart';
+import '../../../core/time/civil_time.dart';
 import '../domain/proposal.dart';
 import 'plan_providers.dart';
 
@@ -41,6 +42,12 @@ class ProposalReviewController extends Notifier<ProposalReviewState> {
   /// state): the Plan screen asks it before pushing the route again, and the
   /// route clears it when it goes, however it went.
   bool routeOpen = false;
+
+  /// Week groups the student opened (true) or closed (false) by hand, by the
+  /// first day of the week; a group not listed follows its default. Kept here,
+  /// not in the screen, so the choice survives a resize between the route and
+  /// the side panel. A new proposal, or leaving the review, clears it.
+  final weekToggles = <CivilDate, bool>{};
 
   /// Bumped when the review is left, so a generation that was running then
   /// does not bring it back.
@@ -85,6 +92,7 @@ class ProposalReviewController extends Notifier<ProposalReviewState> {
 
   /// Opens the review of [proposal] (a fresh one clears every earlier notice).
   void present(Proposal proposal, {required bool firstPlan}) {
+    weekToggles.clear();
     state = ProposalReviewState(proposal: proposal, firstPlan: firstPlan);
   }
 
@@ -92,6 +100,7 @@ class ProposalReviewController extends Notifier<ProposalReviewState> {
   void dismiss() {
     if (state.hasProposal || state.generationFailure != null) {
       _epoch++;
+      weekToggles.clear();
       state = const ProposalReviewState();
     }
   }
@@ -107,7 +116,10 @@ class ProposalReviewController extends Notifier<ProposalReviewState> {
     try {
       final outcome = await ref.read(planServiceProvider).accept(proposal);
       if (outcome is! AcceptCommitted) return false;
-      if (ref.mounted) state = const ProposalReviewState();
+      if (ref.mounted) {
+        weekToggles.clear();
+        state = const ProposalReviewState();
+      }
       return true;
     } on PlanChangedFailure catch (failure) {
       _refuse(failure);

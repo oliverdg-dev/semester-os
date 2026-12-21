@@ -136,11 +136,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         },
       );
     } else if (!hasPlan && noStudyTimes) {
-      // The study-times editor arrives with its own batch; until then the
-      // empty state names what is missing and has no button that cannot work.
-      state = const EmptyState(
+      state = EmptyState(
         headline: PlanCopy.noStudyTimesHeadline,
         message: PlanCopy.noStudyTimesMessage,
+        actionLabel: PlanCopy.setStudyTimes,
+        onAction: () => context.pushNamed(Routes.studyTimesHere(context)),
       );
     } else {
       state = Column(
@@ -271,6 +271,7 @@ class _AgendaDayView extends StatelessWidget {
           padding: const EdgeInsets.only(top: Space.lg, bottom: Space.xs),
           child: Semantics(
             header: true,
+            container: true,
             child: Text(_heading, style: theme.textTheme.titleSmall),
           ),
         ),
@@ -304,40 +305,53 @@ class _AgendaRow extends StatelessWidget {
       '${PlanCopy.range(start, end)} · ${formatMinutes(session.plannedMinutes)}',
       ?item?.subject?.name,
     ].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            item?.task.title ?? PlanCopy.unknownTask,
-            style: theme.textTheme.bodyLarge,
-          ),
-          Text(
-            detail,
-            style: context.appText.numericSmall.copyWith(color: muted),
-          ),
-          if (session.isPinned)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  isCupertinoPlatform(theme.platform)
-                      ? CupertinoIcons.pin
-                      : Icons.push_pin,
-                  size: 16,
-                  color: muted,
-                ),
-                const SizedBox(width: Space.xs),
-                Flexible(
-                  child: Text(
-                    PlanCopy.pinned,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                  ),
-                ),
-              ],
+    // One node per session, read as the title, then date and time.
+    final label = [
+      item?.task.title ?? PlanCopy.unknownTask,
+      formatCivilDate(start.date),
+      '${PlanCopy.clock(start.minuteOfDay)} to ${PlanCopy.clock(end.minuteOfDay)}',
+      ?item?.subject?.name,
+      if (session.isPinned) PlanCopy.pinned.toLowerCase(),
+    ].join(', ');
+    return Semantics(
+      container: true,
+      label: label,
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              item?.task.title ?? PlanCopy.unknownTask,
+              style: theme.textTheme.bodyLarge,
             ),
-        ],
+            Text(
+              detail,
+              style: context.appText.numericSmall.copyWith(color: muted),
+            ),
+            if (session.isPinned)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isCupertinoPlatform(theme.platform)
+                        ? CupertinoIcons.pin
+                        : Icons.push_pin,
+                    size: 16,
+                    color: muted,
+                  ),
+                  const SizedBox(width: Space.xs),
+                  Flexible(
+                    child: Text(
+                      PlanCopy.pinned,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }

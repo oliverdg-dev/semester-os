@@ -15,6 +15,8 @@ abstract final class PlanCopy {
       'Add a deadline and your study times, then generate a plan.';
   static const noStudyTimesHeadline = 'When can you study?';
   static const noStudyTimesMessage = 'Your plan needs at least one study time.';
+  static const setStudyTimes = 'Set study times';
+  static const addStudyTime = 'Add study time';
   static const upcomingHeader = 'Upcoming sessions';
 
   static const attentionTitle = 'Your plan needs attention';

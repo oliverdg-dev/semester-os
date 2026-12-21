@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/time/clock_provider.dart';
 import '../../../core/time/recompute_service.dart';
+import '../../../core/time/zone_converter.dart';
 import '../../availability/domain/availability.dart';
 import '../../sessions/domain/session_timing.dart';
 import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/task.dart';
 import '../domain/plan_attention.dart';
+import '../domain/upcoming_agenda.dart';
 import 'plan_providers.dart';
 
 /// Where the missed-session trigger starts counting (the instant after which a
@@ -24,7 +26,8 @@ final attentionBaselineProvider = Provider<DateTime?>((ref) => null);
 /// - tasks: created, deleted, completed, deadline moved, or edited in a field
 ///   the scheduler reads, found by comparing every emission of the task list
 ///   with the previous one ([taskChanges]); the first emission is the baseline;
-/// - study times and busy times: any difference in what the planner reads;
+/// - study times and busy times: any difference in what the planner reads,
+///   once a plan exists (sessions still ahead);
 /// - sessions: skipped, a significant effort difference and "Study now" over a
 ///   planned session come from `SessionService` through [raise];
 /// - missed: a planned session whose end passed since the last evaluation
@@ -129,7 +132,7 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     final before = _windows;
     _windows = now;
     if (before != null && !_equal(before, now)) {
-      raise(AttentionKind.availabilityChanged);
+      unawaited(_raiseIfPlan(AttentionKind.availabilityChanged));
     }
   }
 
@@ -138,8 +141,22 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     final before = _busy;
     _busy = now;
     if (before != null && !_equal(before, now)) {
-      raise(AttentionKind.busyTimeChanged);
+      unawaited(_raiseIfPlan(AttentionKind.busyTimeChanged));
     }
+  }
+
+  /// Study times and busy times only matter to a plan that exists (sessions
+  /// still ahead, as the Plan screen lists them): with none, there is nothing
+  /// to bring up to date and the first plan will use them.
+  Future<void> _raiseIfPlan(AttentionKind kind) async {
+    final sessions = await ref.read(studySessionRepositoryProvider).listAll();
+    if (!ref.mounted) return;
+    final ahead = upcomingAgenda(
+      sessions,
+      nowUtcMs: ref.read(clockProvider).now().millisecondsSinceEpoch,
+      zone: ref.read(zoneConverterProvider),
+    );
+    if (ahead.isNotEmpty) raise(kind);
   }
 
   bool _equal(Set<String> a, Set<String> b) =>

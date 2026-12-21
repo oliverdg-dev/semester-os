@@ -9,9 +9,10 @@ import '../../../app/router.dart';
 import '../../../core/errors/error_log.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/settings_list.dart';
+import '../../availability/presentation/study_times_copy.dart';
 import 'planning_defaults_screen.dart';
 
-/// Settings. Planning defaults and About & diagnostics so far; study times,
+/// Settings. Planning defaults, Study times and About & diagnostics so far;
 /// theme, reminders and backup arrive with their phases.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -31,6 +32,13 @@ class SettingsScreen extends StatelessWidget {
                 iosIcon: CupertinoIcons.slider_horizontal_3,
                 onTap: () =>
                     context.pushNamed(Routes.planningDefaultsHere(context)),
+              ),
+              SettingsTile(
+                title: StudyTimesCopy.title,
+                subtitle: StudyTimesCopy.settingsSubtitle,
+                icon: Icons.schedule,
+                iosIcon: CupertinoIcons.clock,
+                onTap: () => context.pushNamed(Routes.studyTimesHere(context)),
               ),
               SettingsTile(
                 title: 'About & diagnostics',

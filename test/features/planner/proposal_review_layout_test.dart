@@ -136,6 +136,14 @@ void main() {
           );
           await openRich(tester);
           await expandAll(tester);
+          // Back to the top: the "Add study time" buttons of the warning rows
+          // sit there, and a control cut by the viewport edge is not a tap
+          // target the guideline can measure.
+          await tester.drag(
+            find.byType(SingleChildScrollView).last,
+            const Offset(0, 3000),
+          );
+          await tester.pumpAndSettle();
           final handle = tester.ensureSemantics();
           await expectLater(
             tester,

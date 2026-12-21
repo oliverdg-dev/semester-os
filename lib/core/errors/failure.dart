@@ -78,14 +78,18 @@ final class DatabaseRecoveryFailure extends Failure {
 /// range). Forms validate first and show these inline; this is the last line
 /// of defence, so nothing invalid reaches SQLite.
 final class InvalidInputFailure extends Failure {
-  const InvalidInputFailure(this.issues);
+  const InvalidInputFailure(this.issues, {this.message});
 
   /// Every refused field, so a form can mark all of them at once.
   final List<FieldIssue> issues;
+
+  /// Words for a refusal that has no form to mark (an Undo), instead of the
+  /// general sentence.
+  final String? message;
   @override
   String get code => 'SEM-DATA-001';
   @override
-  String get userMessage => "Some of what you entered isn't valid.";
+  String get userMessage => message ?? "Some of what you entered isn't valid.";
 }
 
 /// The subject, task or other row being edited or deleted no longer exists

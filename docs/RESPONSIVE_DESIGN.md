@@ -25,6 +25,7 @@ Content max width is 720 for reading columns; extra space goes to secondary pane
 | Proposal review | full-screen route | full-screen route | side panel beside the Plan page (the page 5 : panel 6 by `flex`, with a divider); until the 7-day grid ships the page is the agenda list |
 | Tasks / Subjects | list → detail route | list → detail route | master-detail (list 360 px + detail) |
 | Insights | stacked charts | 2-column grid | 2- or 3-column grid |
+| Study times | pushed page inside the current tab (Settings, Plan, review): one column up to 720, start-aligned pills that wrap, the forms scroll | same | same |
 | Settings | page pushed inside the current tab (navigation stays visible) | same | same (master-detail later if Settings grows) |
 | Session timer | full screen | full screen | centered panel, max width 560 |
 

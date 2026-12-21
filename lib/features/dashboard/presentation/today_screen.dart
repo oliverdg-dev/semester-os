@@ -166,15 +166,18 @@ class _NextDeadlines extends StatelessWidget {
         ),
         const SizedBox(height: Space.xs),
         for (final item in items) ...[
-          InkWell(
-            onTap: () => context.pushNamed(
-              Routes.todayTaskEdit,
-              pathParameters: {'id': item.task.id},
-            ),
-            borderRadius: const BorderRadius.all(Radii.block),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.md),
-              child: TaskSummary(item: item, today: today),
+          Semantics(
+            button: true,
+            child: InkWell(
+              onTap: () => context.pushNamed(
+                Routes.todayTaskEdit,
+                pathParameters: {'id': item.task.id},
+              ),
+              borderRadius: const BorderRadius.all(Radii.block),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.md),
+                child: TaskSummary(item: item, today: today),
+              ),
             ),
           ),
           const Divider(),

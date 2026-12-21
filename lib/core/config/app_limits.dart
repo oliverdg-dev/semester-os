@@ -22,6 +22,11 @@ abstract final class AppLimits {
   /// next midnight), so `endMinute` is 1..1440.
   static const int minutesPerDay = lastMinuteOfDay + 1;
 
+  // Study times (UX_FLOWS §5). A window shorter than the shortest session is
+  // useless to the planner; six per day is more than a student can use.
+  static const int studyWindowMinMinutes = 15;
+  static const int studyWindowsPerDayMax = 6;
+
   // Task values.
   static const int estimateMinMinutes = 1;
   static const int estimateMaxMinutes = 10000;

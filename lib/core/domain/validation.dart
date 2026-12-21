@@ -3,7 +3,21 @@
 library;
 
 /// Why a value was refused.
-enum IssueKind { required, tooLong, outOfRange, invalid }
+enum IssueKind {
+  required,
+  tooLong,
+  outOfRange,
+  invalid,
+
+  /// A range shorter than its minimum ([FieldIssue.limit] minutes).
+  tooShort,
+
+  /// A range that overlaps another one of the same day.
+  overlaps,
+
+  /// A day already holds [FieldIssue.limit] ranges.
+  tooMany,
+}
 
 /// One refused field. [field] is a stable name the form maps to its input;
 /// [limit] is the bound that was crossed, when there is one.

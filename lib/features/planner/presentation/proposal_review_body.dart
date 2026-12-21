@@ -1,8 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:semester_scheduler/semester_scheduler.dart' as sched;
 
+import '../../../app/router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/time/civil_format.dart';
@@ -22,6 +24,7 @@ import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/task.dart';
 import '../application/plan_providers.dart';
 import '../application/proposal_review.dart';
+import '../domain/plan_attention.dart';
 import '../domain/proposal_view.dart';
 import 'plan_copy.dart';
 
@@ -44,9 +47,6 @@ class ProposalReviewBody extends ConsumerStatefulWidget {
 }
 
 class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
-  /// Week groups the student opened (by the first day of the week).
-  final _open = <CivilDate>{};
-
   /// Sessions whose Unpin is running.
   final _unpinning = <String>{};
 
@@ -74,6 +74,22 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
     } finally {
       if (mounted) setState(() => _unpinning.remove(sessionId));
     }
+  }
+
+  /// Opens the study-times editor on top of the review. Back returns here;
+  /// when study times or busy times changed meanwhile the proposal no longer
+  /// matches them, so it is built again (as after Unpin).
+  Future<void> _addStudyTime() async {
+    Set<String> read() => {
+      ...windowFingerprint(ref.read(studyWindowsProvider).value ?? const []),
+      ...busyFingerprint(ref.read(busyTimesProvider).value ?? const []),
+    };
+    final before = read();
+    await context.pushNamed<void>(Routes.studyTimesHere(context));
+    if (!mounted) return;
+    final after = read();
+    if (before.length == after.length && before.containsAll(after)) return;
+    await ref.read(proposalReviewProvider.notifier).generate();
   }
 
   @override
@@ -109,6 +125,8 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
       sessions: sessions,
       today: today,
       weekStartDay: weekStartDay,
+      singleWeek: view.weeks.length == 1,
+      firstPlan: review.firstPlan,
     );
 
     return SingleChildScrollView(
@@ -199,6 +217,8 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
                   item,
                   deadline: c.tasks[item.taskKey]?.task.deadline.date,
                 ),
+                actionLabel: PlanCopy.addStudyTime,
+                onAction: _addStudyTime,
               ),
             for (final w in view.capacityWarnings)
               _WarningRow(
@@ -210,6 +230,10 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
                 detail: w is sched.OverloadedDay
                     ? formatCivilDate(PlanCopy.civil(w.date))
                     : null,
+                actionLabel: w is sched.TermOverload
+                    ? PlanCopy.addStudyTime
+                    : null,
+                onAction: w is sched.TermOverload ? _addStudyTime : null,
               ),
           ],
         ),
@@ -265,8 +289,7 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
       title: item?.task.title ?? PlanCopy.unknownTask,
       label: PlanCopy.conflictLabel(warning),
       detail: session == null ? null : _sessionWhen(session, zone),
-      // Unpin is the one action that works today (session detail and the
-      // study-times editor arrive in later batches).
+      // "Remove session" arrives with session detail.
       actionLabel: warning is sched.PinnedConflict ? PlanCopy.unpin : null,
       onAction: warning is sched.PinnedConflict && !_unpinning.contains(key)
           ? () => _unpin(key)
@@ -291,10 +314,12 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
   }
 
   Widget _weekGroup(ReviewWeek week, _Ctx c) {
-    final open = _open.contains(week.start);
+    // A single week starts open, so a plan is never accepted unseen; several
+    // start collapsed. The student's own choice wins (see [weekToggles]).
+    final toggles = ref.read(proposalReviewProvider.notifier).weekToggles;
+    final open = toggles[week.start] ?? c.singleWeek;
     final header = PlanCopy.weekHeader(week, c.today, c.weekStartDay);
-    void toggle() =>
-        setState(() => open ? _open.remove(week.start) : _open.add(week.start));
+    void toggle() => setState(() => toggles[week.start] = !open);
     return _RowGroup(
       children: [
         Semantics(
@@ -331,6 +356,7 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
               key: ValueKey('${item.kind.name}-${item.taskId}-${item.start}'),
               item: item,
               task: c.tasks[item.taskId],
+              firstPlan: c.firstPlan,
             ),
       ],
     );
@@ -344,12 +370,16 @@ class _Ctx {
     required this.sessions,
     required this.today,
     required this.weekStartDay,
+    required this.singleWeek,
+    required this.firstPlan,
   });
 
   final Map<String, TaskListItem> tasks;
   final Map<String, StudySession> sessions;
   final CivilDate today;
   final int weekStartDay;
+  final bool singleWeek;
+  final bool firstPlan;
 }
 
 /// A free-standing block on the page gutter with the gap above it.
@@ -553,10 +583,18 @@ class _WarningRow extends StatelessWidget {
 /// task, when, and a "Why here?" button that reveals the engine's first two
 /// reasons.
 class _SessionRow extends StatefulWidget {
-  const _SessionRow({super.key, required this.item, required this.task});
+  const _SessionRow({
+    super.key,
+    required this.item,
+    required this.task,
+    required this.firstPlan,
+  });
 
   final ReviewItem item;
   final TaskListItem? task;
+
+  /// On a first plan every session is new: "Added" on each row is noise.
+  final bool firstPlan;
 
   @override
   State<_SessionRow> createState() => _SessionRowState();
@@ -573,7 +611,9 @@ class _SessionRowState extends State<_SessionRow> {
     final item = widget.item;
     final title = widget.task?.task.title ?? PlanCopy.unknownTask;
     final subject = widget.task?.subject?.name;
-    final change = PlanCopy.changeLabel(item.kind);
+    final change = widget.firstPlan && item.kind == ChangeKind.added
+        ? null
+        : PlanCopy.changeLabel(item.kind);
     final muted = theme.colorScheme.onSurfaceVariant;
     final (changeIcon, changeColor) = switch (item.kind) {
       ChangeKind.added => (
@@ -643,6 +683,12 @@ class _SessionRowState extends State<_SessionRow> {
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
+                  // No side padding, so the text lines up with the title;
+                  // the minimum size keeps the 48 dp / 44 pt target.
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(48, 48),
+                  ),
                   onPressed: () => setState(() => _why = !_why),
                   child: const Text(PlanCopy.whyHere),
                 ),

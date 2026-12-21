@@ -99,14 +99,20 @@ void main() {
       expect(find.text(PlanCopy.noStudyTimesHeadline), findsNothing);
     }, variant: bothPlatforms);
 
-    testWidgets('open tasks but no study times: says so, with no button '
-        'that cannot work', (tester) async {
+    testWidgets('open tasks but no study times: says so and offers '
+        '"Set study times"', (tester) async {
       final h = monday();
       await tester.runAsync(() => h.addTask('Essay', estimate: 90));
       await pumpPlan(tester, h);
       expect(find.text(PlanCopy.noStudyTimesHeadline), findsOneWidget);
       expect(find.text(PlanCopy.noStudyTimesMessage), findsOneWidget);
-      expect(find.byType(FilledButton), findsNothing);
+      expect(find.byType(FilledButton), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, PlanCopy.setStudyTimes),
+        findsOneWidget,
+        reason: 'the only button, and it opens the editor',
+      );
+      expect(find.text(PlanCopy.generatePlan), findsNothing);
     }, variant: bothPlatforms);
   });
 
@@ -119,6 +125,10 @@ void main() {
       await pumpPlan(tester, h);
       await tapPlanAction(tester, PlanCopy.generatePlan);
       await tester.ensureVisible(find.widgetWithText(FilledButton, 'Accept'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, PlanCopy.accept),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, PlanCopy.accept));
       await tester.pumpAndSettle();

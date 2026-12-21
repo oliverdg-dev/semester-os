@@ -82,8 +82,8 @@ Future<void> openWeek(WidgetTester tester, String header) async {
 
 void main() {
   group('the review of a first plan', () {
-    testWidgets('generating opens a full-screen review: summary, a collapsed '
-        'week group, Accept and "Not now"', (tester) async {
+    testWidgets('generating opens a full-screen review: summary, an expanded '
+        'single week, Accept and "Not now"', (tester) async {
       final h = mondayMorning();
       await seedStudent(tester, h);
       await openFirstPlan(tester, h);
@@ -96,8 +96,8 @@ void main() {
       expect(find.text('This week · $n sessions'), findsOneWidget);
       expect(
         find.text('Essay'),
-        findsNothing,
-        reason: 'groups start collapsed',
+        findsWidgets,
+        reason: 'one week: its sessions are shown without a tap',
       );
       expect(acceptButton(), findsOneWidget);
       expect(acceptEnabled(tester), isTrue);
@@ -123,10 +123,14 @@ void main() {
       await openFirstPlan(tester, h);
       final n = reviewState(tester).proposal!.sessions.length;
 
+      // The only week starts open; close it, then open it again.
+      expect(find.text('Essay'), findsWidgets);
+      await openWeek(tester, 'This week · $n sessions');
+      expect(find.text('Essay'), findsNothing);
       await openWeek(tester, 'This week · $n sessions');
       expect(find.text('Essay'), findsWidgets);
       expect(find.text(PlanCopy.whyHere), findsNWidgets(n));
-      expect(find.text('Added'), findsNWidgets(n));
+      expect(find.text('Added'), findsNothing, reason: 'a first plan');
 
       // "Why here?" reveals the engine's first two reasons.
       final first = reviewState(tester).proposal!.sessions.first;
@@ -149,6 +153,10 @@ void main() {
       await seedStudent(tester, h);
       final before = await dump(tester, h.db);
       await openFirstPlan(tester, h);
+
+      await tester.ensureVisible(find.text(PlanCopy.notNow));
+
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text(PlanCopy.notNow));
       await tester.pumpAndSettle();
@@ -209,6 +217,10 @@ void main() {
       await openFirstPlan(tester, h);
       final n = reviewState(tester).proposal!.sessions.length;
 
+      await tester.ensureVisible(acceptButton());
+
+      await tester.pumpAndSettle();
+
       await tester.tap(acceptButton());
       await tester.tap(acceptButton(), warnIfMissed: false);
       await tester.pumpAndSettle();
@@ -239,6 +251,10 @@ void main() {
       );
       await tapPlanAction(tester, PlanCopy.generatePlan);
       expect(acceptEnabled(tester), isTrue);
+
+      await tester.ensureVisible(acceptButton());
+
+      await tester.pumpAndSettle();
 
       await tester.tap(acceptButton());
       await tester.pump();
@@ -279,6 +295,10 @@ void main() {
       expect(find.text('Review plan'), findsOneWidget);
       final before = await dump(tester, h.db);
 
+      await tester.ensureVisible(acceptButton());
+
+      await tester.pumpAndSettle();
+
       await tester.tap(acceptButton());
       await tester.pumpAndSettle();
 
@@ -304,6 +324,10 @@ void main() {
       await tester.pumpAndSettle();
       final before = await dump(tester, h.db);
 
+      await tester.ensureVisible(acceptButton());
+
+      await tester.pumpAndSettle();
+
       await tester.tap(acceptButton());
       await tester.pumpAndSettle();
 
@@ -321,6 +345,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Your plan changed. Regenerate?'), findsNothing);
       expect(acceptEnabled(tester), isTrue);
+      await tester.ensureVisible(acceptButton());
+      await tester.pumpAndSettle();
       await tester.tap(acceptButton());
       await tester.pumpAndSettle();
       expect(find.text(PlanCopy.planUpdated), findsOneWidget);
@@ -348,6 +374,8 @@ void main() {
         final before = await dump(tester, h.db);
 
         h.setLocalNow('2026-10-13', 15, 12);
+        await tester.ensureVisible(acceptButton());
+        await tester.pumpAndSettle();
         await tester.tap(acceptButton());
         await tester.pumpAndSettle();
 
@@ -369,6 +397,8 @@ void main() {
       await tapPlanAction(tester, PlanCopy.updatePlan);
 
       h.setLocalNow('2026-10-13', 15, 1);
+      await tester.ensureVisible(acceptButton());
+      await tester.pumpAndSettle();
       await tester.tap(acceptButton());
       await tester.pumpAndSettle();
 
@@ -384,6 +414,8 @@ void main() {
         await tapPlanAction(tester, PlanCopy.updatePlan);
         h.setLocalNow('2026-10-13', 15, 10);
         h.advance(Duration(milliseconds: extra));
+        await tester.ensureVisible(acceptButton());
+        await tester.pumpAndSettle();
         await tester.tap(acceptButton());
         await tester.pumpAndSettle();
         expect(
@@ -475,7 +507,8 @@ void main() {
       );
       expect(find.text("Doesn't fit"), findsOneWidget);
       expect(find.text("Doesn't fit before its deadline"), findsOneWidget);
-      expect(find.text('Thesis chapter'), findsOneWidget);
+      // The warning row, and its sessions (the single week starts open).
+      expect(find.text('Thesis chapter'), findsWidgets);
       expect(find.textContaining('short before Wed 14 Oct'), findsOneWidget);
       expect(find.textContaining('1 deadline at risk'), findsOneWidget);
 
@@ -568,13 +601,19 @@ void main() {
     }, variant: bothPlatforms);
 
     testWidgets('no study times: the Plan tab asks "When can you study?" and '
-        'offers no button that cannot work', (tester) async {
+        'offers "Set study times"', (tester) async {
       final h = mondayMorning();
       await tester.runAsync(() => h.addTask('Essay'));
       await pumpPlan(tester, h);
       expect(find.text(PlanCopy.noStudyTimesHeadline), findsOneWidget);
       expect(find.text(PlanCopy.noStudyTimesMessage), findsOneWidget);
-      expect(find.byType(FilledButton), findsNothing);
+      expect(find.byType(FilledButton), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, PlanCopy.setStudyTimes),
+        findsOneWidget,
+        reason: 'the only button, and it opens the editor',
+      );
+      expect(find.text(PlanCopy.generatePlan), findsNothing);
     }, variant: bothPlatforms);
 
     testWidgets('a proposal built with no study times says which work has no '
@@ -604,6 +643,8 @@ void main() {
       await seedStudent(tester, h);
       await openFirstPlan(tester, h);
       final n = reviewState(tester).proposal!.sessions.length;
+      await tester.ensureVisible(acceptButton());
+      await tester.pumpAndSettle();
       await tester.tap(acceptButton());
       await tester.pumpAndSettle();
 
@@ -614,6 +655,8 @@ void main() {
       expect(reviewState(tester).firstPlan, isFalse);
       // Rejecting an update writes nothing, either.
       final before = await dump(tester, h.db);
+      await tester.ensureVisible(find.text(PlanCopy.reject));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(PlanCopy.reject));
       await tester.pumpAndSettle();
       expect(await dump(tester, h.db), before);
@@ -624,6 +667,8 @@ void main() {
       final h = mondayMorning();
       final ids = await seedStudent(tester, h);
       await openFirstPlan(tester, h);
+      await tester.ensureVisible(acceptButton());
+      await tester.pumpAndSettle();
       await tester.tap(acceptButton());
       await tester.pumpAndSettle();
       await letSnackBarExpire(tester); // "Plan updated" would cover Accept
@@ -635,7 +680,7 @@ void main() {
       await tapPlanAction(tester, PlanCopy.updatePlan);
       expect(find.text(PlanCopy.nothingToSchedule), findsOneWidget);
       expect(find.text('$planned removed'), findsWidgets);
-      await openWeek(tester, 'This week · $planned removed');
+      // The single week is open already.
       expect(find.text('Removed'), findsNWidgets(planned));
       expect(acceptButton(), findsOneWidget);
 
@@ -736,7 +781,7 @@ void main() {
       );
       await presentProposal(tester, proposal);
       expect(find.text('1 added · 1 moved · 1 removed'), findsOneWidget);
-      await openWeek(tester, 'This week · 2 sessions');
+      // One week, so it is open already.
       expect(find.text('Added'), findsOneWidget);
       expect(find.text('Moved'), findsOneWidget);
       expect(find.text('Removed'), findsOneWidget);

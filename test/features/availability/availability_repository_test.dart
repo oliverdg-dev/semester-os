@@ -117,11 +117,11 @@ void main() {
       final last = await h.availability.addWindow(
         const StudyWindowInput(
           dayOfWeek: 1,
-          startMinute: 1439,
+          startMinute: 1425,
           endMinute: 1440,
         ),
       );
-      expect(last.lengthMinutes, 1);
+      expect(last.lengthMinutes, 15);
     });
 
     test('delete hides the window, Undo brings back only it', () async {

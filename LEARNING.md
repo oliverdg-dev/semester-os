@@ -67,3 +67,5 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-21: `goNamed` to a branch root removes a pushed route, and `PopScope.onPopInvokedWithResult` fires for that removal as if the user went Back. Do not clear state there unless the route is meant to go; navigate to the open route's own name instead.
 - 2026-12-21: An async result can arrive after the user left. Give each run an epoch and drop results from an older one.
 - 2026-12-21: Tests that seed the database hide dead ends: the plan flow passed every test while a real install had no way to add study times. For each new flow, walk it from an empty install.
+- 2026-12-22: A bare `Center` inside a `Wrap` fills the line; use `widthFactor: 1`. Measure the `Text`, not a semantics wrapper, when a test checks alignment.
+- 2026-12-22: If a test has to wait for a snackbar before it can tap, the app has the same problem: the root `ScaffoldMessenger` keeps a snackbar across routes and it covers controls at the bottom edge. Fix the screen, not the test.

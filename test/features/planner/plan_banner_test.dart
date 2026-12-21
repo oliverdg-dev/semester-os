@@ -86,7 +86,10 @@ void main() {
 
       await tester.tap(updatePlanButton());
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, PlanCopy.accept));
+      final accept = find.widgetWithText(FilledButton, PlanCopy.accept);
+      await tester.ensureVisible(accept);
+      await tester.pumpAndSettle();
+      await tester.tap(accept);
       await tester.pumpAndSettle();
 
       expect(find.text(PlanCopy.planUpdated), findsOneWidget);
@@ -112,6 +115,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(updatePlanButton());
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(PlanCopy.reject));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(PlanCopy.reject));
       await tester.pumpAndSettle();
       expect(banner(), findsOneWidget);
@@ -121,9 +126,12 @@ void main() {
         'on Plan', (tester) async {
       final h = mondayMorning();
       final ids = await seedStudent(tester, h);
-      final session = (await tester.runAsync(
-        () => h.addSession(ids.essay, '2026-10-13', 18, 0),
-      ))!;
+      final session = (await tester.runAsync(() async {
+        // A second session stays ahead: a study-time change only matters to a
+        // plan that exists.
+        await h.addSession(ids.essay, '2026-10-14', 18, 0);
+        return h.addSession(ids.essay, '2026-10-13', 18, 0);
+      }))!;
       await pumpPlan(tester, h, openPlanTab: false);
 
       // One write at a time: the app's streams refresh in between.
@@ -200,7 +208,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Review plan'), findsOneWidget);
-      expect(find.text('Lab report'), findsNothing, reason: 'groups collapsed');
+      expect(
+        find.text('Lab report'),
+        findsWidgets,
+        reason: 'its sessions show: a single week starts open',
+      );
     }, variant: bothPlatforms);
 
     testWidgets('a theme or planning-default change raises nothing', (
