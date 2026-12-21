@@ -97,8 +97,10 @@ void main() {
     }, variant: bothPlatforms);
 
     testWidgets('open tasks: "No sessions planned yet" names the next deadline '
-        'on two lines, with no button that cannot work yet', (tester) async {
+        'on two lines, with Study now and Open Plan', (tester) async {
       final db = await testDatabase(tester, seed: true);
+      await addStudyTimes(tester, db);
+      await clearSessions(tester, db);
       await pumpApp(tester, height: _tall, database: db);
       expect(find.text('No sessions planned yet'), findsOneWidget);
       expect(find.text('Nothing planned today'), findsNothing);
@@ -108,15 +110,16 @@ void main() {
       expect(find.text('Next deadline: Renew library card'), findsOneWidget);
       expect(find.text('Tue 13 Oct · tomorrow'), findsOneWidget);
       expect(find.text('Add your first deadline'), findsNothing);
-      for (final cannotWorkYet in ['Study now', 'Open Plan', 'Start now']) {
-        expect(find.text(cannotWorkYet), findsNothing);
-      }
+      expect(find.widgetWithText(FilledButton, 'Study now'), findsOneWidget);
+      expect(find.text('Open Plan'), findsOneWidget);
+      expect(find.text('Start now'), findsNothing, reason: 'no session yet');
     }, variant: bothPlatforms);
 
     testWidgets('it reacts live: a task added, completed and deleted', (
       tester,
     ) async {
       final db = await testDatabase(tester);
+      await addStudyTimes(tester, db);
       await pumpApp(tester, database: db);
       expect(find.text('Add your first deadline'), findsOneWidget);
 
@@ -252,6 +255,7 @@ void main() {
       tester,
     ) async {
       final db = await testDatabase(tester);
+      await addStudyTimes(tester, db);
       await tester.runAsync(
         () => db.customStatement(
           'INSERT INTO tasks (id, title, type, deadline_date, deadline_minute, '

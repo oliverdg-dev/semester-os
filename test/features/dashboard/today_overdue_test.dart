@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/features/tasks/presentation/widgets/task_tile.dart';
 
 import '../../support/pump_app.dart';
 import '../../support/ui_helpers.dart';
@@ -17,6 +18,7 @@ Future<void> _open(
   DateTime? now,
 }) async {
   final db = await testDatabase(tester);
+  await addStudyTimes(tester, db);
   await tester.runAsync(() async {
     for (var i = 0; i < tasks.length; i++) {
       final (title, date, minute) = tasks[i];
@@ -41,8 +43,11 @@ void main() {
       // The row keeps its own marker with the icon, never colour alone.
       expect(find.text('Overdue since Sun 9 Aug'), findsOneWidget);
       expect(
-        find.byIcon(
-          isIos ? CupertinoIcons.exclamationmark_circle : Icons.error_outline,
+        find.descendant(
+          of: find.byType(TaskSummary),
+          matching: find.byIcon(
+            isIos ? CupertinoIcons.exclamationmark_circle : Icons.error_outline,
+          ),
         ),
         findsOneWidget,
       );

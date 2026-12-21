@@ -41,6 +41,7 @@ class _SemesterOsAppState extends ConsumerState<SemesterOsApp> {
       darkTheme: buildTheme(Brightness.dark),
       themeMode: ThemeMode.system,
       routerConfig: _router,
+      builder: (context, child) => AppScaffoldMessenger(child: child!),
     );
   }
 }

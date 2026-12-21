@@ -20,7 +20,7 @@ Content max width is 720 for reading columns; extra space goes to secondary pane
 
 | Screen | Compact | Medium | Expanded |
 |---|---|---|---|
-| Today | single column in the order of UX_FLOWS §3 | two columns: next action + sessions / progress + deadlines | three regions: next action + sessions / deadlines / weekly load + secondary card |
+| Today | single column in the order of UX_FLOWS §3 | two columns: next action + banner + sessions / progress + deadlines | built as two columns (content capped at 720 dp); the third region (weekly load + secondary card) arrives with the weekly review |
 | Plan | 7-day chip strip with load bars above a day agenda | 3-day view | 7-day time grid + unscheduled tray on the right |
 | Proposal review | full-screen route | full-screen route | side panel beside the Plan page (the page 5 : panel 6 by `flex`, with a divider); until the 7-day grid ships the page is the agenda list |
 | Tasks / Subjects | list → detail route | list → detail route | master-detail (list 360 px + detail) |

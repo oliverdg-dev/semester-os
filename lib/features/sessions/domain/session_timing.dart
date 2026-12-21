@@ -88,6 +88,12 @@ bool isMissed(StudySession session, int nowUtcMs) =>
     !session.isParked &&
     session.plannedEnd.millisecondsSinceEpoch < nowUtcMs;
 
+/// A parked session (studied in part, then switched away from) whose planned
+/// end has passed. It is not missed: Today shows it as a paused session, with
+/// Resume, Complete and Skip, because the studied time is still owed an answer.
+bool isParkedPastEnd(StudySession session, int nowUtcMs) =>
+    session.isParked && session.plannedEnd.millisecondsSinceEpoch < nowUtcMs;
+
 /// The missed sessions among [sessions] at [nowUtcMs], by planned start, then
 /// planned end, then id.
 List<StudySession> missedSessions(

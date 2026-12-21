@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import 'undo_snackbar.dart';
 
 /// One top-level destination (docs/UX_FLOWS.md §1) with Material and iOS
 /// icons (BD6).
@@ -87,12 +88,15 @@ class AdaptiveShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The page area moves out of the way of a showing snackbar (every layout
+    // wraps `child` in [SnackBarReflow]).
+    final page = SnackBarReflow(child: child);
     if (isCupertinoPlatform(Theme.of(context).platform)) {
       return _CupertinoShell(
         selectedIndex: selectedIndex,
         onDestinationSelected: onDestinationSelected,
         sessionBar: sessionBar,
-        child: child,
+        child: page,
       );
     }
     final layout = WidthClass.ofSize(MediaQuery.sizeOf(context));
@@ -104,7 +108,7 @@ class AdaptiveShell extends StatelessWidget {
   }
 
   Widget _compact() => Scaffold(
-    body: child,
+    body: SnackBarReflow(child: child),
     floatingActionButton: onQuickAdd == null || !showCompactQuickAdd
         ? null
         : FloatingActionButton(
@@ -204,7 +208,7 @@ class AdaptiveShell extends StatelessWidget {
             Expanded(
               child: Column(
                 children: [
-                  Expanded(child: child),
+                  Expanded(child: SnackBarReflow(child: child)),
                   ?sessionBar,
                 ],
               ),

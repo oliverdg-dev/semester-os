@@ -23,7 +23,6 @@ void main() {
     await tester.tap(find.text('Tomorrow').last);
     await tester.pumpAndSettle();
     await tapSave(tester);
-    await letSnackBarExpire(tester);
 
     // Plan: the dead end is gone.
     await goToTab(tester, 'Plan');
@@ -50,7 +49,6 @@ void main() {
     expect(find.text(PlanCopy.noPlanHeadline), findsOneWidget);
     await tapPlanAction(tester, PlanCopy.generatePlan);
     expect(find.text(PlanCopy.reviewTitle), findsOneWidget);
-    await letSnackBarExpire(tester); // "Study time added" would cover Accept
     await tester.ensureVisible(
       find.widgetWithText(FilledButton, PlanCopy.accept),
     );

@@ -32,6 +32,7 @@ class PlanHarness {
     ZoneConverter? zone,
     SchedulerRunner? runner,
     SchedulerConfig config = const SchedulerConfig(),
+    AppDatabase? database,
     StudySessionRepository Function(
       AppDatabase db,
       Clock clock,
@@ -40,7 +41,7 @@ class PlanHarness {
     sessionRepository,
   }) : zone = zone ?? manila() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    db = AppDatabase.memory();
+    db = database ?? AppDatabase.memory();
     addTearDown(db.close);
     _now = DateTime.parse('${now.replaceFirst(' ', 'T')}:00Z');
     clock = Clock(() => _now);

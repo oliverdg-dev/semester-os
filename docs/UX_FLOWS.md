@@ -38,7 +38,7 @@ Order (compact):
 2. At most one attention banner. Priority: plan needs attention > term overload > overdue > backup reminder. Others go to Notices.
 3. Today's sessions (list)
 4. Progress: "1 h 40 m of 3 h studied today" with a bar
-5. Deadlines, next 7 days
+5. Deadlines: the next five open tasks ("Next deadlines"). The owner decided to keep the shipped "next five" instead of "next 7 days".
 6. At most one secondary card: weekly review (on weekStartDay) first
 
 ### Next-action states
@@ -46,23 +46,44 @@ Order (compact):
 | Situation | Headline | Supporting line | Primary | Secondary |
 |---|---|---|---|---|
 | Session active | "Studying {task}" | "{elapsed} of {planned} · {subject}" | Pause | Complete |
-| Session paused | "Paused: {task}" | "{elapsed} so far" | Resume | Complete · Skip |
-| Next session later today | "Next: {task}" | "{start time} · {duration} · {subject}" | Start now | Details |
+| Session paused | "Paused: {task}" | "{elapsed} so far · {subject}" | Resume | Complete · Skip |
+| Next session (today or later) | "Next: {task}" | "{start time} · {duration} · {subject}" | Start now | Details (not shipped yet, see TODOS.md) |
 | Missed today, nothing upcoming | "A session slipped by" | "Let's find a new time." | Re-plan | — |
 | No sessions planned, tasks open | "No sessions planned yet" | "Next deadline: {task}" ("Overdue: {task}" when late) and, on its own line, "{day} · {distance}" ("Sun 18 Oct · in 5 days") | Study now | Open Plan |
 | No tasks | "Add your first deadline" | "SemesterOS plans the rest." | Quick add | — |
 | No study times | "When can you study?" | "Set your study times to get a plan." | Set study times | — |
-| All done today | "Today's plan is done" | "{h m} studied today" | Plan tomorrow | — |
+| All done today | "Today's plan is done" | "{h m} studied today" and, when something is planned on a later day, "Next: {task}, {when}" | Plan tomorrow (Open Plan when a later session exists) | — |
 
-Phase 2 status: until sessions and plans exist (Phase 4) Today shows two states. "No tasks" (no open task; completed tasks do not count) has a working "Quick add" button. "No sessions planned yet" (at least one open task; the headline says what is true, not "Nothing planned today", which read like a verdict on the day) names the earliest open deadline, an overdue one included, on two lines: "Next deadline: Problem set 5" and "Wed 14 Oct · in 2 days" (the date has its own line so the month never wraps alone; the time follows the date when the deadline has one, "Wed 21 Oct, 09:00 · in 9 days"). The distance reads "today", "tomorrow", "in 5 days" or "overdue by 2 days". When that earliest task is already late the label is "Overdue: Problem set 5" (a late task is not a "next" deadline) and the second line keeps the distance ("Sun 18 Oct · overdue by 64 days"); the row below carries the attention-coloured "Overdue since Sun 18 Oct" marker with its icon, so lateness is never colour alone. A task is overdue once its deadline date has passed; one due today is not. The list heading reads "Next deadlines" when at least one listed task is not overdue and "Deadlines" when all are. It has no buttons: "Study now" and "Open Plan" need planning and arrive with it, so no visible control is a dead end. Below it, "Next deadlines" lists the five earliest open tasks (fewer when fewer are open; completed ones never) as read-only rows with the title, subject, deadline and status of a Tasks row but no toggle and no menu; a tap opens the task to edit inside the Today tab. Today reacts as tasks are added, completed, deleted or restored.
+Which state shows (first match wins; one pure function, `chooseNextAction` in `lib/features/dashboard/domain/next_action.dart`):
 
-Status of the "No study times" row: Today does not show it yet (it comes with the Today item); the Plan tab and Settings reach the study-times editor today (§5, §13).
+1. A session is active.
+2. A session is paused, or parked past its end: a planned, pinned session with studied time kept ("Pause and switch") whose planned end has passed. It reads as a paused session, "Paused: {task}" with "{elapsed} so far", Resume (starts it again, with the switch prompt if another runs), Complete and Skip, and the row label "Paused". It is never "missed" and never counts toward Welcome back. Before its end it is an ordinary upcoming session (rule 4 to 8).
+3. No open task (completed ones do not count): "Add your first deadline".
+4. A planned session of an open task whose time includes this instant: "Next: ..." with Start now. It leads even over a welcome back.
+5. Two or more unresolved missed sessions and study times exist: "Welcome back" (below).
+6. A planned session later today ("Next: ...").
+7. Today's plan is done (a non-ad-hoc session was completed or skipped today) and a session is planned on a later day: "Today's plan is done", "{h m} studied today", one line "Next: {task}, Tomorrow 18:00", primary "Open Plan".
+8. A planned session on a later day, nothing done today: "Next: ..." with "Tomorrow 18:00" or "Wed 14 Oct 18:00". A session that ends exactly now still leads; a minute later it is missed.
+9. No study times: "When can you study?". It loses to 1 to 8, so a plan that exists is never hidden by it.
+10. Exactly one unresolved missed session: "A session slipped by".
+11. Today's plan is done, nothing planned later: "Today's plan is done" with Plan tomorrow.
+12. Otherwise "No sessions planned yet" (open tasks, nothing planned), naming the earliest open deadline on two lines: "Next deadline: Problem set 5" and "Wed 14 Oct · in 2 days" (an overdue one reads "Overdue: ..."), with Study now and Open Plan. It is never shown while a session of an open task is still ahead.
 
-"Study now" starts an ad-hoc pinned session for the most urgent task immediately (preferred session length). If it overlaps a planned session, that session is shortened or superseded and "Your plan needs attention" appears.
+Welcome back keeps Re-plan as the primary button and adds "Study now" as a text button, so a re-plan that can place nothing never leaves the student without a next step. A parked session (studied in part, then switched away from) is never missed: past its end it shows as paused (precedence 2) and keeps its studied time.
+
+A missed session is unresolved until a plan is accepted after it (a non-ad-hoc session created after it): Accept clears the slip without a stored "last opened" time (tracking the real last open needs a schema change; see TODOS.md "Track when the app was last opened"). Exactly one filled button leads every state; the rest are text buttons.
+
+What is built: all eight states with working buttons (Start now, Pause, Resume, Complete, Skip, Study now, Re-plan, Plan tomorrow, Open Plan, Set study times, Quick add). The "Details" button is required and not shipped yet (it needs the session detail screen, TODOS.md "Session detail screen and Details button"); until then it is left out so no visible control is a dead end. A running session ticks once a second (tabular numerals); a paused one does not tick, and neither does Today while hidden behind another tab or while the app is in the background. The spoken label of the elapsed line changes by whole minutes only. Today also wakes by itself at local midnight, when a planned session becomes missed and when a running one crosses the long-running line, so the date, the lists and the dialog follow the clock without a tap.
+
+Banner: at most one, by the priority above. Built: "Your plan needs attention" and "{n} tasks are overdue" ("Plan it now"). The overdue banner shows only when an overdue task still has effort nobody planned (remaining effort above what its sessions still cover: an upcoming planned session covers its length; a session being studied, running or paused, covers its planned minutes minus the whole minutes already studied, never below 0; a parked one covers what is left of it, even past its end; a missed, completed or skipped one covers nothing); when every overdue task is fully planned there is no banner and the Deadlines rows still carry "Overdue since". The Notices destination in the header is required and not shipped yet (TODOS.md "Notices page"), as are term overload and the backup reminder, so a banner that loses to another is simply not shown for now. The weekly review card and the expanded layout's third region are left as empty slots until Phase 5.
+
+Today's sessions list every session whose day is today (a session that began before midnight and ran past it belongs to the day it started; an unstarted one to its planned start day), each with its time range, a status word and icon, title and subject. Progress counts the minutes of finished (completed or skipped) sessions dated today against the planned minutes of today's sessions that are neither ad-hoc, skipped nor missed: "1 h 40 m of 3 h studied today" with a bar (full at most). With nothing planned it reads "25 m studied today" and shows no bar, never "0 of 0". A session still running counts once finished.
+
+"Study now" starts an ad-hoc pinned session for the most urgent task immediately. Most urgent means the open task with the earliest deadline (date, then time of day); ties go to the title in alphabetical order, then the task id. This is the order of the task list, and Today uses the first open task of it for "Next deadline" and "Study now". The task is chosen from that order, never from the plan (preferred session length). If it overlaps a planned session, that session is shortened or superseded and "Your plan needs attention" appears.
 
 ### Welcome back
 
-When 2 or more sessions were missed since the last app open, Today shows one summary instead of individual alarms: "A few sessions slipped by. Let's re-plan from today." Action: "Re-plan". The planner collapses missed sessions into a "Missed" history group.
+When 2 or more sessions slipped by and no plan has been accepted since ("since the last app open" is approximated this way until the last open is tracked, TODOS.md), Today shows one summary instead of individual alarms: "A few sessions slipped by. Let's re-plan from today." Action: "Re-plan". The planner collapses missed sessions into a "Missed" history group.
 
 ## 4. Tasks and subjects
 
@@ -127,7 +148,8 @@ Seven day rows, each with time-range chips ("18:00–21:00") and "+ Add"; "Copy 
 - Start: from Today, Plan or session detail. A second start while one is live: "You're already studying {task}. Pause it or finish it first." Buttons "Pause and switch" / "Finish and switch" / "Cancel".
 - Mini session bar above the navigation on every screen while a session is active or paused: task, elapsed (tabular), Pause/Resume, Complete. Tap → Session timer.
 - Complete sheet: "How long did you study?" minutes field prefilled with elapsed. "Save".
-- Skip sheet: "Skip this session?" options "Didn't start" / "Studied some: __ min". Copy stays neutral; no guilt.
+- Skip sheet: "Skip this session?" options "Didn't start" / "Studied some: __ min". Copy stays neutral; no guilt. "Studied some" takes 1 to 1440 minutes, prefilled with what ran; Complete takes 0 to 1440 (0 means "I didn't really study"); a number outside the range shows "Enter minutes from {lo} to 1440." under the field and writes nothing. Skipping raises "Your plan needs attention" and changes no other session until Accept. Errors show inside the sheet with their code.
+- Built (Today): the sheets above, the switch prompt (an action sheet on iOS, a list sheet with a Cancel row on Android) and the long-session dialog, which also offers "Keep studying" (leaves the session running; asked again on the next Complete or the next time Today opens). Today asks when it opens, after a restart and the moment the line is crossed while it is open. Every action is single-flight: a second tap while one runs does nothing.
 - Long-session dialog (elapsed over planned + 60 min, including after restart): "Still studying {task}? You've had it open for {h m}. How long did you actually study?" minutes prefilled with the planned duration. "Save".
 
 ## 8. Weekly review

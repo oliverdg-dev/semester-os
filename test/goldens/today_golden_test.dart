@@ -4,9 +4,11 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/app.dart';
+import 'package:semester_os/core/domain/statuses.dart';
 
 import '../support/load_fonts.dart';
 import '../support/pump_app.dart';
+import '../support/today_ui.dart';
 import '../support/ui_helpers.dart';
 
 /// Light and dark goldens of the Today empty state with the bundled font.
@@ -47,6 +49,60 @@ void main() {
         matchesGoldenFile('today_tasks_compact_$name.png'),
       );
     });
+  }
+
+  // The next-action states with a plan: Studying, Next and the done state,
+  // compact and expanded, light and dark. Now is Tue 13 Oct 2026, 15:00.
+  for (final state in ['active', 'next', 'done']) {
+    for (final (name, brightness, width, height) in [
+      ('compact_light', Brightness.light, 360.0, 800.0),
+      ('compact_dark', Brightness.dark, 360.0, 800.0),
+      ('expanded_light', Brightness.light, 1024.0, 768.0),
+      ('expanded_dark', Brightness.dark, 1024.0, 768.0),
+    ]) {
+      testWidgets('Today $state, $name', (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final h = todayHarness();
+        final task = await seedEssay(tester, h);
+        await seed(tester, () async {
+          switch (state) {
+            case 'active':
+              final started = h.now.subtract(const Duration(minutes: 25));
+              await h.addSession(
+                task,
+                '2026-10-13',
+                14,
+                35,
+                status: SessionStatus.active,
+                startedAt: started,
+                segmentStartedAt: started,
+              );
+              await h.addSession(task, '2026-10-13', 18, 0);
+            case 'next':
+              await h.addSession(task, '2026-10-13', 18, 0);
+              await h.addSession(task, '2026-10-13', 19, 0);
+            case 'done':
+              final at = h.instant('2026-10-13', 9);
+              await h.addSession(
+                task,
+                '2026-10-13',
+                9,
+                0,
+                status: SessionStatus.completed,
+                startedAt: at,
+                endedAt: at.add(const Duration(minutes: 50)),
+                actualMinutes: 50,
+              );
+          }
+        });
+        await pumpToday(tester, h, width: width, height: height);
+        await expectLater(
+          find.byType(SemesterOsApp),
+          matchesGoldenFile('today_${state}_$name.png'),
+        );
+      });
+    }
   }
 
   // The Android planning defaults: labels with units after the value, headers

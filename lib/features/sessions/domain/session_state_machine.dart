@@ -84,6 +84,7 @@ final class SessionPatch {
 /// planned --start--> active --pause--> paused --resume--> active
 /// active|paused --complete--> completed
 /// planned|active|paused --skip--> skipped
+/// (a parked session, planned with studied time, can also be completed)
 /// active|paused --park--> planned (pinned, studied time kept)
 /// ```
 abstract final class SessionStateMachine {
@@ -119,7 +120,11 @@ abstract final class SessionStateMachine {
     required DateTime now,
     int? actualMinutes,
   }) {
-    if (!canApply(session.status, command)) {
+    // A parked session is a paused one for the student: it can be completed.
+    final from = command == SessionCommand.complete && session.isParked
+        ? SessionStatus.paused
+        : session.status;
+    if (!canApply(from, command)) {
       throw InvalidSessionTransition(session.status, command);
     }
     final nowMs = now.millisecondsSinceEpoch;

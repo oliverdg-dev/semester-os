@@ -39,6 +39,23 @@ Future<T> asyncDb<T>(WidgetTester tester, Future<T> Function() body) async {
   return result as T;
 }
 
+/// One study time every day, 18:00 to 21:00, so Today has something to plan
+/// with (without study times it says "When can you study?").
+Future<void> addStudyTimes(WidgetTester tester, AppDatabase db) =>
+    tester.runAsync(() async {
+      for (var day = 1; day <= 7; day++) {
+        await db.customStatement(
+          'INSERT INTO availability (id, day_of_week, start_minute, '
+          "end_minute, created_at, updated_at) VALUES ('w$day', $day, 1080, "
+          '1260, 1, 1)',
+        );
+      }
+    });
+
+/// Removes the seed semester's sessions, leaving tasks with nothing planned.
+Future<void> clearSessions(WidgetTester tester, AppDatabase db) =>
+    tester.runAsync(() => db.customStatement('DELETE FROM study_sessions'));
+
 /// Opens a top-level destination from the navigation bar or tab bar.
 Future<void> goToTab(WidgetTester tester, String label) async {
   // Wider Android windows swap the bar for a rail or drawer (RESPONSIVE_DESIGN §3).

@@ -69,3 +69,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-21: Tests that seed the database hide dead ends: the plan flow passed every test while a real install had no way to add study times. For each new flow, walk it from an empty install.
 - 2026-12-22: A bare `Center` inside a `Wrap` fills the line; use `widthFactor: 1`. Measure the `Text`, not a semantics wrapper, when a test checks alignment.
 - 2026-12-22: If a test has to wait for a snackbar before it can tap, the app has the same problem: the root `ScaffoldMessenger` keeps a snackbar across routes and it covers controls at the bottom edge. Fix the screen, not the test.
+- 2026-12-22: A widget test that opens `AppDatabase.file` inside the fake-async zone hangs (Drift isolate ports never deliver). Build it in `tester.runAsync`, then poll with real short delays plus pumps, and pump before `db.close()`.
+- 2026-12-22: A rule changed in one place ("parked counts as missed" on Today only) made screens contradict each other. Keep one definition per concept in the domain layer and make every screen use it.
+- 2026-12-22: A widget test alone does not prove a logic change: revert the logic and check that a domain or service test fails.

@@ -11,27 +11,28 @@ class NextActionBlock extends StatelessWidget {
   const NextActionBlock({
     super.key,
     required this.headline,
-    required this.supporting,
+    this.supporting,
+    this.supportingWidget,
     this.detail,
-    this.primaryLabel,
-    this.onPrimary,
-    this.secondaryLabel,
-    this.onSecondary,
-  }) : assert((primaryLabel == null) == (onPrimary == null)),
-       assert((secondaryLabel == null) == (onSecondary == null));
+    this.primary,
+    this.secondary = const [],
+  }) : assert((supporting == null) != (supportingWidget == null));
 
   final String headline;
-  final String supporting;
+
+  /// The supporting line as text, or [supportingWidget] when it ticks.
+  final String? supporting;
+  final Widget? supportingWidget;
 
   /// A second line under [supporting] (a date with its distance), on its own
   /// line so a date never wraps mid-way.
   final String? detail;
 
-  /// The only filled button on Today. Omitted until its feature exists.
-  final String? primaryLabel;
-  final VoidCallback? onPrimary;
-  final String? secondaryLabel;
-  final VoidCallback? onSecondary;
+  /// The only filled button on Today.
+  final NextActionButton? primary;
+
+  /// Text buttons beside it ("Complete", "Skip", "Open Plan").
+  final List<NextActionButton> secondary;
 
   @override
   Widget build(BuildContext context) {
@@ -44,12 +45,13 @@ class NextActionBlock extends StatelessWidget {
           child: Text(headline, style: theme.textTheme.headlineSmall),
         ),
         const SizedBox(height: Space.xs),
-        Text(
-          supporting,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        supportingWidget ??
+            Text(
+              supporting!,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
         if (detail != null)
           Text(
             detail!,
@@ -57,23 +59,32 @@ class NextActionBlock extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-        if (onPrimary != null || onSecondary != null) ...[
+        if (primary != null || secondary.isNotEmpty) ...[
           const SizedBox(height: Space.lg),
           Wrap(
             spacing: Space.sm,
             runSpacing: Space.sm,
             children: [
-              if (onPrimary != null)
-                FilledButton(onPressed: onPrimary, child: Text(primaryLabel!)),
-              if (onSecondary != null)
-                TextButton(
-                  onPressed: onSecondary,
-                  child: Text(secondaryLabel!),
+              if (primary != null)
+                FilledButton(
+                  onPressed: primary!.onPressed,
+                  child: Text(primary!.label),
                 ),
+              for (final b in secondary)
+                TextButton(onPressed: b.onPressed, child: Text(b.label)),
             ],
           ),
         ],
       ],
     );
   }
+}
+
+/// A button of the block. A null [onPressed] shows it disabled (an action is
+/// running).
+class NextActionButton {
+  const NextActionButton(this.label, this.onPressed);
+
+  final String label;
+  final VoidCallback? onPressed;
 }

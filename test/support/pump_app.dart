@@ -31,6 +31,9 @@ final testNow = DateTime(2026, 10, 12, 9);
 ///
 /// Pass [clock] for a clock the test moves (otherwise [now] is fixed).
 ///
+/// Pass `settle: false` when a session is running at the start: its elapsed
+/// time ticks each second, so `pumpAndSettle` would never finish.
+///
 /// Pass [database] to use one the test prepared (for example seeded with
 /// `SeedSemester.load` inside `tester.runAsync`); otherwise an empty one is
 /// created. The database is closed when the app is disposed, before Riverpod
@@ -46,6 +49,7 @@ Future<ErrorLog> pumpApp(
   DateTime? now,
   Clock? clock,
   GoRouter? router,
+  bool settle = true,
 }) async {
   setWindowSize(tester, width, height);
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -68,7 +72,14 @@ Future<ErrorLog> pumpApp(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // A running session ticks every second, so the frame loop never settles.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
   return log;
 }
 

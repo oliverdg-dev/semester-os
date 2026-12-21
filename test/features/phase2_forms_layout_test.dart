@@ -25,6 +25,7 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = 2.0;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         final db = await testDatabase(tester, seed: seed);
+        await addStudyTimes(tester, db);
         await pumpApp(
           tester,
           width: w,

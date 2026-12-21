@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_theme.dart';
@@ -16,6 +19,187 @@ const undoSnackBarDuration = Duration(seconds: 10);
 
 /// FAB (56) plus its margins, kept clear of the snackbar on Android.
 const double _fabClearance = 56 + Space.lg * 2;
+
+/// The app's [ScaffoldMessenger]: the stock one, plus whether a snackbar is
+/// showing, so layouts can move out of its way ([SnackBarPresence]). Raw
+/// `showSnackBar` calls count as well as the helpers below.
+class AppScaffoldMessenger extends ScaffoldMessenger {
+  const AppScaffoldMessenger({super.key, required super.child});
+
+  @override
+  ScaffoldMessengerState createState() => _AppMessengerState();
+}
+
+class _AppMessengerState extends ScaffoldMessengerState {
+  final _showing = ValueNotifier<bool>(false);
+
+  /// Snackbars shown and not yet closed, oldest first (the first is on screen).
+  final _live = <Object>[];
+
+  @override
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnackBar(
+    SnackBar snackBar, {
+    AnimationStyle? snackBarAnimationStyle,
+  }) {
+    final controller = super.showSnackBar(
+      snackBar,
+      snackBarAnimationStyle: snackBarAnimationStyle,
+    );
+    _live.add(controller);
+    _showing.value = true;
+    controller.closed.then((_) {
+      _live.remove(controller);
+      if (mounted) _showing.value = _live.isNotEmpty;
+    });
+    return controller;
+  }
+
+  @override
+  void clearSnackBars() {
+    // The queued snackbars are dropped without ever closing: forget them here,
+    // or the page would stay out of the way of a bar that never comes.
+    if (_live.length > 1) _live.removeRange(1, _live.length);
+    super.clearSnackBars();
+  }
+
+  @override
+  void dispose() {
+    _showing.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      SnackBarPresence(notifier: _showing, child: super.build(context));
+}
+
+/// Whether a snackbar is showing under the app's [AppScaffoldMessenger].
+class SnackBarPresence extends InheritedNotifier<ValueNotifier<bool>> {
+  const SnackBarPresence({
+    super.key,
+    required ValueNotifier<bool> notifier,
+    required super.child,
+  }) : super(notifier: notifier);
+
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<SnackBarPresence>()
+          ?.notifier
+          ?.value ??
+      false;
+}
+
+/// Lays [child] (the page area of the shell) out above a showing snackbar by
+/// the snackbar's own measured height, so the page ends where the bar begins:
+/// nothing at the bottom of a page (Accept, a form's last button) sits under
+/// it, and what does not fit scrolls. Without a snackbar it adds nothing. The
+/// floating bar sits at the bottom of the page area, so its height is the
+/// overlap, whatever the text size, the width, the keyboard or the action.
+class SnackBarReflow extends StatefulWidget {
+  const SnackBarReflow({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<SnackBarReflow> createState() => _SnackBarReflowState();
+}
+
+class _SnackBarReflowState extends State<SnackBarReflow> {
+  double _inset = 0;
+  var _tries = 0;
+  var _showing = false;
+
+  /// The snackbar now in the shell's Scaffold, or null before it is built.
+  /// This widget's own subtree is skipped: a snackbar is a sibling of the
+  /// page, never inside it.
+  Element? _bar() {
+    final scaffold = context.findAncestorStateOfType<ScaffoldState>();
+    final own = context as Element;
+    Element? found;
+    void visit(Element element) {
+      if (found != null || identical(element, own)) return;
+      if (element.widget is SnackBar) {
+        found = element;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    (scaffold?.context as Element?)?.visitChildren(visit);
+    return found;
+  }
+
+  /// The bar's full height. It grows into place inside an `Align` with a
+  /// height factor; that Align's child already has the final size, so the page
+  /// need not wait for the animation to end.
+  double? _fullHeight(Element bar) {
+    double? full;
+    void visit(Element element) {
+      if (full != null) return;
+      final widget = element.widget;
+      if (widget is Align && widget.heightFactor != null) {
+        final box = element.renderObject;
+        final child = box is RenderShiftedBox ? box.child : null;
+        if (child != null && child.hasSize) full = child.size.height;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    bar.visitChildren(visit);
+    if (full != null) return full;
+    final box = bar.renderObject;
+    return box is RenderBox && box.hasSize ? box.size.height : null;
+  }
+
+  /// How far the bar, when fully grown, reaches up into this widget: the bar
+  /// rests on the bottom of the Scaffold's body area (its bottom margin and
+  /// any bottom bar included), so its top edge is that bottom minus its height.
+  double? _overlap(Element bar) {
+    final height = _fullHeight(bar);
+    final box = bar.renderObject;
+    final own = context.findRenderObject();
+    if (height == null || box is! RenderBox || own is! RenderBox) return null;
+    if (!box.hasSize || !own.hasSize) return null;
+    final barBottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+    final ownBottom = own.localToGlobal(Offset(0, own.size.height)).dy;
+    // The padding this widget adds does not move its own bottom edge.
+    return math.max(0.0, height - (barBottom - ownBottom));
+  }
+
+  void _measure() {
+    if (!mounted || !_showing) return;
+    final bar = _bar();
+    if (bar == null) {
+      // The bar is built a frame after it is shown.
+      if (_tries++ < 5) {
+        WidgetsBinding.instance
+          ..addPostFrameCallback((_) => _measure())
+          ..scheduleFrame();
+      }
+      return;
+    }
+    final overlap = _overlap(bar);
+    if (overlap != null && (overlap - _inset).abs() > 0.5) {
+      setState(() => _inset = overlap);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showing = _showing = SnackBarPresence.of(context);
+    if (showing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    } else {
+      _inset = 0;
+      _tries = 0;
+    }
+    return Padding(
+      padding: EdgeInsets.only(bottom: showing ? _inset : 0),
+      child: widget.child,
+    );
+  }
+}
 
 /// Margin that leaves the FAB's corner free of a snackbar (Android; iOS has no
 /// FAB, so null). The root Scaffold shows snackbars, so a page's own FAB would

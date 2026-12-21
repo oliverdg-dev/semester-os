@@ -16,6 +16,8 @@ class AttentionBanner extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.busy = false,
+    this.icon = Icons.update,
+    this.iosIcon = CupertinoIcons.arrow_2_circlepath,
   }) : assert((actionLabel == null) == (onAction == null));
 
   final String title;
@@ -27,6 +29,10 @@ class AttentionBanner extends StatelessWidget {
 
   /// The action is running (inline progress, button disabled).
   final bool busy;
+
+  /// The level's icon (DESIGN_SYSTEM §8); "plan needs attention" by default.
+  final IconData icon;
+  final IconData iosIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -48,10 +54,7 @@ class AttentionBanner extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    ios ? CupertinoIcons.arrow_2_circlepath : Icons.update,
-                    color: semantic.attention,
-                  ),
+                  Icon(ios ? iosIcon : icon, color: semantic.attention),
                   const SizedBox(width: Space.md),
                   Expanded(
                     child: Column(

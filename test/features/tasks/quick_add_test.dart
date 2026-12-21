@@ -331,6 +331,7 @@ void main() {
     testWidgets('Today with no tasks has a working Quick add button; after the '
         'save Today names the next deadline', (tester) async {
       final db = await testDatabase(tester);
+      await addStudyTimes(tester, db);
       await pumpApp(tester, height: _tall, database: db);
       expect(find.text('Add your first deadline'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Quick add'));
@@ -346,13 +347,9 @@ void main() {
       expect(find.text('No sessions planned yet'), findsOneWidget);
       expect(find.text('Next deadline: Statistics homework'), findsOneWidget);
       expect(find.text('Mon 12 Oct · today'), findsOneWidget);
-      expect(
-        find.widgetWithText(FilledButton, 'Quick add'),
-        findsNothing,
-        reason: 'no button that cannot work yet, and no dead Study now',
-      );
-      expect(find.text('Study now'), findsNothing);
-      expect(find.text('Open Plan'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Quick add'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Study now'), findsOneWidget);
+      expect(find.text('Open Plan'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('the snackbar says "Task added." and asks "Schedule it now?" '

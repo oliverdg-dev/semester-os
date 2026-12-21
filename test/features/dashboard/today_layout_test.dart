@@ -12,6 +12,8 @@ void main() {
   testWidgets('the supporting text is two lines: the task, then the date with '
       'its distance on one line (no orphaned "Oct")', (tester) async {
     final db = await testDatabase(tester, seed: true);
+    await addStudyTimes(tester, db);
+    await clearSessions(tester, db);
     await pumpApp(tester, width: 360, height: 1600, database: db);
     final task = find.text('Next deadline: Renew library card');
     final when = find.text('Tue 13 Oct · tomorrow');
@@ -30,6 +32,7 @@ void main() {
   testWidgets('a long task name wraps in the first line and leaves the date '
       'line alone', (tester) async {
     final db = await testDatabase(tester);
+    await addStudyTimes(tester, db);
     await tester.runAsync(
       () => db.customStatement(
         'INSERT INTO tasks (id, title, type, deadline_date, deadline_minute, '

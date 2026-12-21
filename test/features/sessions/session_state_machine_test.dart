@@ -17,13 +17,14 @@ StudySession _session({
   int accumulated = 0,
   DateTime? endedAt,
   int? actual,
+  bool pinned = false,
 }) => StudySession(
   id: 's1',
   taskId: 't1',
   plannedStart: _t0,
   plannedEnd: _t0.add(const Duration(hours: 1)),
   status: status,
-  isPinned: false,
+  isPinned: pinned,
   isAdHoc: false,
   startedAt: startedAt,
   endedAt: endedAt,
@@ -207,6 +208,58 @@ void main() {
       expect(p.startedAt, _t0);
       expect(p.accumulatedSeconds, 900);
       expect(p.segmentStartedAt, _at(90));
+    });
+  });
+
+  group('a parked session (planned, pinned, studied time kept)', () {
+    StudySession parked() =>
+        _session(startedAt: _t0, accumulated: 900, pinned: true);
+
+    test('complete is allowed and keeps startedAt and the studied seconds', () {
+      expect(parked().isParked, isTrue);
+      final p = SessionStateMachine.apply(
+        parked(),
+        SessionCommand.complete,
+        now: _at(200),
+      );
+      expect(p.status, SessionStatus.completed);
+      expect(p.startedAt, _t0);
+      expect(p.accumulatedSeconds, 900);
+      expect(p.segmentStartedAt, isNull);
+      expect(p.endedAt, _at(200), reason: 'now, even long past the end');
+      expect(p.actualMinutes, 15, reason: 'from the stored seconds');
+    });
+
+    test('an explicit minutes value wins over the stored seconds', () {
+      final p = SessionStateMachine.apply(
+        parked(),
+        SessionCommand.complete,
+        now: _at(30),
+        actualMinutes: 40,
+      );
+      expect(p.actualMinutes, 40);
+    });
+
+    test('a clock moved before startedAt clamps endedAt to startedAt', () {
+      final p = SessionStateMachine.apply(
+        parked(),
+        SessionCommand.complete,
+        now: _at(-5),
+      );
+      expect(p.endedAt, _t0);
+    });
+
+    test('a planned session that was never started is still refused', () {
+      final fresh = _session();
+      expect(fresh.isParked, isFalse);
+      expect(
+        () => SessionStateMachine.apply(
+          fresh,
+          SessionCommand.complete,
+          now: _at(5),
+        ),
+        throwsA(isA<InvalidSessionTransition>()),
+      );
     });
   });
 

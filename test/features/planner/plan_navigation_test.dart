@@ -209,7 +209,6 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(reviewState(tester).hasProposal, isTrue);
       expect(find.text(PlanCopy.reviewTitle), findsNothing, reason: 'Today');
-      expect(find.text('Study now'), findsNothing);
       expect(reviews(), lessThanOrEqualTo(1));
 
       held.hold = false;

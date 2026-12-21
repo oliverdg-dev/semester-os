@@ -229,11 +229,15 @@ class _AdaptiveTextFieldState extends State<AdaptiveTextField> {
       childAnnouncesLabel: true,
       errorText: widget.errorText,
       helperText: widget.helperText,
-      child: _withLeading(
-        Semantics(label: _semanticLabel, textField: true, child: field),
-      ),
+      child: _withLeading(_merged(field)),
     );
   }
+
+  /// One node for a screen reader: the label (and unit) joined to the field's
+  /// own value and text-field role, not a labelled shell around a label-less
+  /// field.
+  Widget _merged(Widget field) =>
+      Semantics(label: _semanticLabel, child: field);
 
   Widget _withLeading(Widget field) => widget.leading == null
       ? field
@@ -272,11 +276,7 @@ class _AdaptiveTextFieldState extends State<AdaptiveTextField> {
 
   /// Label above the value, as a stacked row (titles, descriptions).
   Widget _iosStacked(BuildContext context, ColorScheme scheme) {
-    final field = Semantics(
-      label: _semanticLabel,
-      textField: true,
-      child: _cupertinoField(context, scheme),
-    );
+    final field = _merged(_cupertinoField(context, scheme));
     return LabeledField(
       label: widget.label,
       childAnnouncesLabel: true,
@@ -304,11 +304,8 @@ class _AdaptiveTextFieldState extends State<AdaptiveTextField> {
         // Inside the row padding. When the label would be squeezed (large
         // text on a narrow window) it moves above the value.
         final stacked = constraints.maxWidth < scaler.scale(280);
-        final field = Semantics(
-          container: true,
-          label: _semanticLabel,
-          textField: true,
-          child: _cupertinoField(
+        final field = _merged(
+          _cupertinoField(
             context,
             scheme,
             textAlign: stacked ? TextAlign.start : TextAlign.end,

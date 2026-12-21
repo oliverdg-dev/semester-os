@@ -119,3 +119,49 @@
 **Depends on:** Syllabus parser
 
 ## Completed
+
+## Today
+
+### Session detail screen and the "Details" button
+
+**What:** A session detail screen (time, task, status, edit time, pin, skip) and the "Details" secondary button under "Next: {task}" on Today (UX_FLOWS section 3).
+
+**Why:** UX_FLOWS requires the button; Today leaves it out because nothing can open yet, so no control is a dead end.
+
+**Context:** Left out of the Today batch (2026-10). The Plan tab's session rows and the mini session bar also link to it.
+
+**Effort:** M (human) / S (CC)
+**Priority:** P1
+**Depends on:** Session service edit/pin operations (shipped); a detail route
+
+### Notices page
+
+**What:** The Notices destination in the Today header (UX_FLOWS section 1): the list of banners that lost to a higher-priority one, and "All clear" when empty.
+
+**Why:** Today shows at most one banner; the others must stay reachable. Term overload and the backup reminder also need it.
+
+**Context:** `chooseBanner` already returns the notices that lost; nothing shows them yet.
+
+**Effort:** M (human) / S (CC)
+**Priority:** P1
+**Depends on:** Term overload and backup reminder triggers (Phase 5 and 7)
+
+### Track when the app was last opened
+
+**What:** Store the time of the last app open (and the last Today view) so "welcome back" can mean "since the last open" exactly.
+
+**Why:** Today approximates it as "no plan accepted since the session was missed".
+
+**Context:** Needs a schema change (a settings row or a column), so it waits for a schema version bump.
+
+**Effort:** S (human) / S (CC)
+**Priority:** P2
+**Depends on:** Schema migration
+
+## Follow-ups from the Today batch (2026-12-22, independent QA)
+
+- Android landscape 667x375 at text scale 2.0: with the bottom bar and the FAB lift the page area is about 84 px, so a snackbar can cover the last row. State the limit in DESIGN_SYSTEM or drop the FAB lift in landscape.
+- `SnackBarReflow` reads the SnackBar's `Align.heightFactor`, a Flutter internal. It fails safe (no reflow), but add a test that fails loudly if a Flutter upgrade changes it.
+- Tasks tab on Android: the page FAB moves up while a snackbar shows.
+- With the keyboard open and a snackbar showing, forms reserve about 60 px more than needed.
+- Not yet checked: reduced motion with the reflow, error announcements on the shared fields.

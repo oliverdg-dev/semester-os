@@ -39,3 +39,13 @@ String formatMinuteOfDay(int minute) =>
 /// "18:00–21:00" (an en dash).
 String formatMinuteRange(int start, int end) =>
     '${formatMinuteOfDay(start)}–${formatMinuteOfDay(end)}';
+
+/// A running time as a clock: "4:07", "12:34", "1:02:03" (seconds, never
+/// negative). Shown with tabular figures.
+String formatClock(int seconds) {
+  final s = seconds < 0 ? 0 : seconds;
+  final h = s ~/ 3600;
+  final m = (s % 3600) ~/ 60;
+  final ss = (s % 60).toString().padLeft(2, '0');
+  return h == 0 ? '$m:$ss' : '$h:${m.toString().padLeft(2, '0')}:$ss';
+}

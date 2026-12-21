@@ -178,6 +178,94 @@ void main() {
     });
   });
 
+  group('complete on a parked session', () {
+    // A runs 15 minutes, then B starts with "Pause and switch" and is stopped
+    // again so the one live session is free.
+    Future<StudySession> parkA() async {
+      final a = await planned(taskA, hour: 10, minutes: 60);
+      final b = await planned(taskB, hour: 11);
+      await start(a.id);
+      h.advance(const Duration(minutes: 15));
+      await service.start(b.id, switchMode: SwitchMode.park);
+      return reload(a.id);
+    }
+
+    test(
+      'completes it: seconds and startedAt kept, minutes from the seconds',
+      () async {
+        final parked = await parkA();
+        expect(parked.isParked, isTrue);
+        h.advance(const Duration(minutes: 5));
+        final out = await service.complete(parked.id) as SessionFinished;
+        final done = await reload(parked.id);
+        expect(out.session.id, parked.id);
+        expect(done.status, SessionStatus.completed);
+        expect(done.accumulatedSeconds, 15 * 60);
+        expect(done.startedAt, parked.startedAt);
+        expect(done.actualMinutes, 15);
+        expect(done.endedAt, h.now);
+        expect(done.segmentStartedAt, isNull);
+      },
+    );
+
+    test('past its planned end it completes the same way', () async {
+      final parked = await parkA();
+      h.advance(const Duration(days: 2));
+      final out = await service.complete(
+        parked.id,
+        actualMinutes: 20,
+      ) as SessionFinished;
+      expect(out.session.status, SessionStatus.completed);
+      expect(out.session.actualMinutes, 20, reason: 'an explicit value wins');
+      expect(out.session.accumulatedSeconds, 15 * 60);
+      expect(out.session.endedAt, h.now);
+      expect(out.session.startedAt, parked.startedAt);
+    });
+
+    test('the long-running guard does not ask for a parked session', () async {
+      final parked = await parkA();
+      h.advance(const Duration(days: 2));
+      expect(await service.complete(parked.id), isA<SessionFinished>());
+    });
+
+    test(
+      'the significant-difference check works as for a paused one',
+      () async {
+        // 15 of 60 planned minutes: far off, so the banner is raised.
+        final parked = await parkA();
+        final out = await service.complete(parked.id) as SessionFinished;
+        expect(out.significantDifference, isTrue);
+        expect(attention.kinds, [AttentionKind.effortDifference]);
+      },
+    );
+
+    test('a parked session close to its plan raises nothing', () async {
+      final a = await planned(taskA, hour: 10, minutes: 20);
+      final b = await planned(taskB, hour: 11);
+      await start(a.id);
+      h.advance(const Duration(minutes: 20));
+      await service.start(b.id, switchMode: SwitchMode.park);
+      final out = await service.complete(a.id) as SessionFinished;
+      expect(out.significantDifference, isFalse);
+      expect(attention.reasons, isEmpty);
+    });
+
+    test(
+      'another session can start afterwards (the live slot is free)',
+      () async {
+        final parked = await parkA();
+        // B is the live one; finish it, complete A, then start a third.
+        final live = (await h.sessions.live())!;
+        await service.complete(live.id, actualMinutes: 5);
+        await service.complete(parked.id);
+        expect(await h.sessions.live(), isNull);
+        final c = await planned(taskA, hour: 14);
+        expect(await service.start(c.id), isA<SessionStarted>());
+        expect((await h.sessions.live())!.id, c.id);
+      },
+    );
+  });
+
   group('skip', () {
     test(
       "\"Didn't start\" records 0 minutes and raises the banner once",
