@@ -41,7 +41,15 @@ Future<T> asyncDb<T>(WidgetTester tester, Future<T> Function() body) async {
 
 /// Opens a top-level destination from the navigation bar or tab bar.
 Future<void> goToTab(WidgetTester tester, String label) async {
-  final bar = isIos ? find.byType(CupertinoTabBar) : find.byType(NavigationBar);
+  // Wider Android windows swap the bar for a rail or drawer (RESPONSIVE_DESIGN §3).
+  final side = find.byType(NavigationRail).evaluate().isNotEmpty
+      ? find.byType(NavigationRail)
+      : find.byType(NavigationDrawer);
+  final bar = side.evaluate().isNotEmpty
+      ? side
+      : isIos
+      ? find.byType(CupertinoTabBar)
+      : find.byType(NavigationBar);
   await tester.tap(find.descendant(of: bar, matching: find.text(label)));
   await tester.pumpAndSettle();
 }

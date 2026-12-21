@@ -7,6 +7,7 @@ import '../../../core/errors/retry_policy.dart';
 import '../../../core/time/clock_provider.dart';
 import '../../../core/time/zone_converter.dart';
 import '../../availability/data/availability_repository.dart';
+import '../../availability/domain/availability.dart';
 import '../../sessions/data/study_session_repository.dart';
 import '../data/plan_repository.dart';
 import '../data/scheduling_settings_repository.dart';
@@ -19,6 +20,13 @@ final availabilityRepositoryProvider = Provider<AvailabilityRepository>(
     ref.watch(appDatabaseProvider),
     clock: ref.watch(clockProvider),
   ),
+);
+
+/// The weekly study times, kept up to date (the Plan screen asks whether any
+/// is on before offering to generate a plan).
+final studyWindowsProvider = StreamProvider<List<StudyWindow>>(
+  (ref) => ref.watch(availabilityRepositoryProvider).watchWindows(),
+  retry: databaseReadRetry,
 );
 
 final studySessionRepositoryProvider = Provider<StudySessionRepository>(

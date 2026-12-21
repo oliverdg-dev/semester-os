@@ -6,6 +6,7 @@ import '../core/widgets/adaptive_shell.dart';
 import '../features/dashboard/presentation/today_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
 import '../features/planner/presentation/plan_screen.dart';
+import '../features/planner/presentation/proposal_review_screen.dart';
 import '../features/settings/presentation/planning_defaults_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/subjects/presentation/subject_form_screen.dart';
@@ -33,6 +34,10 @@ abstract final class Routes {
   static String settings(String branch) => '$branch.settings';
   static String about(String branch) => '$branch.settings.about';
   static String planningDefaults(String branch) => '$branch.settings.planning';
+
+  /// The proposal review, pushed inside the Plan tab on compact and medium
+  /// windows (expanded windows show it as a side panel instead).
+  static const planReview = 'plan.review';
 
   /// Editing a task from Today's "Next deadlines" stays inside the Today tab.
   static const todayTaskEdit = 'today.task.edit';
@@ -177,7 +182,20 @@ GoRouter buildRouter({UndoRegistry? undo}) {
           ),
           StatefulShellBranch(
             observers: observers(),
-            routes: [_branchRoute(Routes.plan, const PlanScreen())],
+            routes: [
+              _branchRoute(
+                Routes.plan,
+                const PlanScreen(),
+                extra: [
+                  GoRoute(
+                    path: 'review',
+                    name: Routes.planReview,
+                    pageBuilder: (_, state) =>
+                        _page(state, const ProposalReviewScreen()),
+                  ),
+                ],
+              ),
+            ],
           ),
           StatefulShellBranch(
             observers: observers(),

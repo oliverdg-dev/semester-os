@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:semester_os/app/app.dart';
 import 'package:semester_os/app/bootstrap.dart';
 import 'package:semester_os/core/database/app_database.dart';
@@ -26,6 +27,10 @@ final testNow = DateTime(2026, 10, 12, 9);
 /// Pumps the real app with an in-memory database, a fixed clock and the
 /// production retry and error-logging configuration.
 ///
+/// Pass [router] to run the app on a router of the test's own.
+///
+/// Pass [clock] for a clock the test moves (otherwise [now] is fixed).
+///
 /// Pass [database] to use one the test prepared (for example seeded with
 /// `SeedSemester.load` inside `tester.runAsync`); otherwise an empty one is
 /// created. The database is closed when the app is disposed, before Riverpod
@@ -39,6 +44,8 @@ Future<ErrorLog> pumpApp(
   AppDatabase? database,
   List<Override> overrides = const [],
   DateTime? now,
+  Clock? clock,
+  GoRouter? router,
 }) async {
   setWindowSize(tester, width, height);
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -52,10 +59,13 @@ Future<ErrorLog> pumpApp(
       overrides: [
         errorLogProvider.overrideWithValue(log),
         appDatabaseProvider.overrideWithValue(db),
-        clockProvider.overrideWithValue(Clock.fixed(now ?? testNow)),
+        clockProvider.overrideWithValue(clock ?? Clock.fixed(now ?? testNow)),
         ...overrides,
       ],
-      child: _CloseDatabaseOnDispose(db: db, child: const SemesterOsApp()),
+      child: _CloseDatabaseOnDispose(
+        db: db,
+        child: SemesterOsApp(router: router),
+      ),
     ),
   );
   await tester.pumpAndSettle();

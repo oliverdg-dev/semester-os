@@ -355,16 +355,16 @@ void main() {
       expect(find.text('Open Plan'), findsNothing);
     }, variant: bothPlatforms);
 
-    testWidgets('the snackbar says "Task added." and offers no action that '
-        'does not exist yet', (tester) async {
+    testWidgets('the snackbar says "Task added." and asks "Schedule it now?" '
+        'with a Schedule action', (tester) async {
       await openTasks(tester);
       await openQuickAdd(tester);
       await typeInto(tester, 0, 'Essay');
       await chooseToday(tester);
       await tapSave(tester);
       expect(find.text('Task added.'), findsOneWidget);
-      expect(find.byType(SnackBarAction), findsNothing);
-      expect(find.text('Schedule'), findsNothing);
+      expect(find.text('Schedule it now?'), findsOneWidget);
+      expect(find.byType(SnackBarAction), findsOneWidget);
     }, variant: bothPlatforms);
   });
 

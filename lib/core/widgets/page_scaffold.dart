@@ -94,7 +94,13 @@ class PageScaffold extends StatelessWidget {
       children: [
         if (dateLine != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: Space.lg),
+            // On iOS the bar's hairline sits right above; clear of it.
+            padding: EdgeInsets.only(
+              top: isCupertinoPlatform(Theme.of(context).platform)
+                  ? Space.sm
+                  : 0,
+              bottom: Space.lg,
+            ),
             child: Text(dateLine!, style: context.appText.dateLine),
           ),
         ?body,

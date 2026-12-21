@@ -1,0 +1,657 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:semester_scheduler/semester_scheduler.dart' as sched;
+
+import '../../../app/theme/app_theme.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../core/time/civil_format.dart';
+import '../../../core/time/civil_time.dart';
+import '../../../core/time/clock_provider.dart';
+import '../../../core/time/zone_converter.dart';
+import '../../../core/widgets/attention_banner.dart';
+import '../../../core/widgets/failure_feedback.dart';
+import '../../../core/widgets/grouped_list.dart';
+import '../../../core/widgets/page_scaffold.dart';
+import '../../../core/widgets/undo_snackbar.dart';
+import '../../sessions/application/session_providers.dart';
+import '../../sessions/domain/study_session.dart';
+import '../../settings/application/settings_providers.dart';
+import '../../settings/domain/planning_defaults.dart';
+import '../../tasks/application/task_providers.dart';
+import '../../tasks/domain/task.dart';
+import '../application/plan_providers.dart';
+import '../application/proposal_review.dart';
+import '../domain/proposal_view.dart';
+import 'plan_copy.dart';
+
+/// The content of the proposal review (UX_FLOWS §6), shared by the full-screen
+/// route (compact, medium) and the side panel (expanded). Top to bottom: what
+/// went wrong with the proposal, the summary, "Doesn't fit", "Planned later",
+/// "Conflicts" (all above Accept, so nothing is hidden when the student
+/// decides), the week groups (collapsed, "Why here?" on each session), and
+/// Accept with Reject ("Not now" on a first plan). Nothing here writes until
+/// Accept; leaving drops the proposal.
+///
+/// Every block pads itself with the page gutter and the top gap; the iOS
+/// grouped sections do both on their own. The column adds neither, so no
+/// sibling is inset twice.
+class ProposalReviewBody extends ConsumerStatefulWidget {
+  const ProposalReviewBody({super.key});
+
+  @override
+  ConsumerState<ProposalReviewBody> createState() => _ProposalReviewBodyState();
+}
+
+class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
+  /// Week groups the student opened (by the first day of the week).
+  final _open = <CivilDate>{};
+
+  /// Sessions whose Unpin is running.
+  final _unpinning = <String>{};
+
+  Future<void> _accept() async {
+    try {
+      final done = await ref.read(proposalReviewProvider.notifier).accept();
+      if (done && mounted) {
+        showConfirmationSnackBar(context, PlanCopy.planUpdated);
+      }
+    } on Object catch (error, stack) {
+      // The write failed and rolled back: the proposal stays, Accept works
+      // again, and the old sessions are untouched.
+      if (mounted) reportFailure(context, ref, error, stack);
+    }
+  }
+
+  Future<void> _unpin(String sessionId) async {
+    setState(() => _unpinning.add(sessionId));
+    try {
+      await ref.read(sessionServiceProvider).setPinned(sessionId, false);
+      // The plan changed under the proposal: build it again.
+      await ref.read(proposalReviewProvider.notifier).generate();
+    } on Object catch (error, stack) {
+      if (mounted) reportFailure(context, ref, error, stack);
+    } finally {
+      if (mounted) setState(() => _unpinning.remove(sessionId));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final review = ref.watch(proposalReviewProvider);
+    final proposal = review.proposal;
+    if (proposal == null) return const SizedBox.shrink();
+
+    final zone = ref.watch(zoneConverterProvider);
+    final weekStartDay =
+        ref.watch(planningDefaultsProvider).value?.weekStartDay ??
+        PlanningDefaults.standard.weekStartDay;
+    final view = buildProposalView(
+      proposal,
+      zone: zone,
+      weekStartDay: weekStartDay,
+    );
+    final today = zone
+        .fromInstant(ref.watch(clockProvider).now().millisecondsSinceEpoch)
+        .date;
+    final items = ref.watch(taskListProvider).value ?? const <TaskListItem>[];
+    final tasks = {for (final i in items) i.task.id: i};
+    final sessions = <String, StudySession>{
+      for (final s
+          in ref.watch(studySessionsProvider).value ?? const <StudySession>[])
+        s.id: s,
+    };
+    final committing = ref.watch(planCommittingProvider);
+    final generating = ref.watch(planGeneratingProvider);
+    final failure = review.refusal ?? review.generationFailure;
+    final lookup = _Ctx(
+      tasks: tasks,
+      sessions: sessions,
+      today: today,
+      weekStartDay: weekStartDay,
+    );
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: Space.xxl),
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Space.maxContentWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (failure != null)
+                _Block(
+                  child: AttentionBanner(
+                    title: failure.userMessage,
+                    message: 'Error code ${failure.code}',
+                    actionLabel: review.refusal != null
+                        ? PlanCopy.regenerate
+                        : PlanCopy.retry,
+                    busy: generating,
+                    onAction: () =>
+                        ref.read(proposalReviewProvider.notifier).generate(),
+                  ),
+                ),
+              _Block(
+                child: _Summary(view: view, firstPlan: review.firstPlan),
+              ),
+              ..._warnings(view, lookup),
+              for (final week in view.weeks) _weekGroup(week, lookup),
+              _Block(
+                child: Wrap(
+                  spacing: Space.sm,
+                  runSpacing: Space.sm,
+                  children: [
+                    if (view.canAccept)
+                      FilledButton(
+                        onPressed:
+                            committing || generating || review.refusal != null
+                            ? null
+                            : _accept,
+                        child: Text(PlanCopy.accept),
+                      ),
+                    TextButton(
+                      onPressed: ref
+                          .read(proposalReviewProvider.notifier)
+                          .dismiss,
+                      child: Text(
+                        !view.canAccept
+                            ? PlanCopy.close
+                            : review.firstPlan
+                            ? PlanCopy.notNow
+                            : PlanCopy.reject,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Doesn't fit", "Planned later" and "Conflicts", in that order.
+  List<Widget> _warnings(ProposalView view, _Ctx c) {
+    final termEnd = _latestOpenDeadline(c.tasks);
+    String title(String key) =>
+        c.tasks[key]?.task.title ?? PlanCopy.unknownTask;
+    final ios = isCupertinoPlatform(Theme.of(context).platform);
+    final capacity = context.semantic.capacity;
+    final attention = context.semantic.attention;
+    IconData warn() =>
+        ios ? CupertinoIcons.exclamationmark_triangle : Icons.warning_amber;
+
+    return [
+      if (view.doesntFit.isNotEmpty || view.capacityWarnings.isNotEmpty)
+        _RowGroup(
+          header: PlanCopy.doesntFitHeader,
+          children: [
+            for (final item in view.doesntFit)
+              _WarningRow(
+                icon: warn(),
+                color: capacity,
+                title: title(item.taskKey),
+                label: PlanCopy.unscheduledLabel(item),
+                detail: PlanCopy.unscheduledDetail(
+                  item,
+                  deadline: c.tasks[item.taskKey]?.task.deadline.date,
+                ),
+              ),
+            for (final w in view.capacityWarnings)
+              _WarningRow(
+                icon: w is sched.OverloadedDay
+                    ? (ios ? CupertinoIcons.calendar : Icons.view_day)
+                    : warn(),
+                color: capacity,
+                label: PlanCopy.capacityLabel(w, termEnd: termEnd),
+                detail: w is sched.OverloadedDay
+                    ? formatCivilDate(PlanCopy.civil(w.date))
+                    : null,
+              ),
+          ],
+        ),
+      if (view.plannedLater.isNotEmpty)
+        _RowGroup(
+          header: PlanCopy.plannedLaterHeader,
+          children: [
+            for (final item in view.plannedLater)
+              _WarningRow(
+                icon: ios ? CupertinoIcons.clock : Icons.schedule,
+                color: context.semantic.info,
+                title: title(item.taskKey),
+                label: PlanCopy.unscheduledLabel(item),
+                detail: PlanCopy.unscheduledDetail(item),
+              ),
+          ],
+        ),
+      if (view.conflicts.isNotEmpty)
+        _RowGroup(
+          header: PlanCopy.conflictsHeader,
+          children: [
+            for (final w in view.conflicts) _conflict(w, c, attention),
+          ],
+        ),
+    ];
+  }
+
+  Widget _conflict(sched.PlanWarning warning, _Ctx c, Color color) {
+    final ios = isCupertinoPlatform(Theme.of(context).platform);
+    final key = switch (warning) {
+      sched.PinnedConflict(:final sessionKey) => sessionKey,
+      sched.SessionAfterDeadline(:final sessionKey) => sessionKey,
+      sched.TaskAlreadyComplete(:final sessionKey) => sessionKey,
+      _ => '',
+    };
+    final session = c.sessions[key];
+    final item = session == null ? null : c.tasks[session.taskId];
+    final zone = ref.read(zoneConverterProvider);
+    final icon = switch (warning) {
+      sched.PinnedConflict(:final kind) =>
+        kind == sched.PinnedConflictKind.afterDeadline
+            ? (ios ? CupertinoIcons.calendar_badge_minus : Icons.event_busy)
+            : kind == sched.PinnedConflictKind.taskAlreadyComplete
+            ? (ios ? CupertinoIcons.checkmark_circle : Icons.task_alt)
+            : (ios ? CupertinoIcons.pin : Icons.push_pin),
+      sched.SessionAfterDeadline() =>
+        ios ? CupertinoIcons.calendar_badge_minus : Icons.event_busy,
+      _ => ios ? CupertinoIcons.checkmark_circle : Icons.task_alt,
+    };
+    return _WarningRow(
+      icon: icon,
+      color: color,
+      title: item?.task.title ?? PlanCopy.unknownTask,
+      label: PlanCopy.conflictLabel(warning),
+      detail: session == null ? null : _sessionWhen(session, zone),
+      // Unpin is the one action that works today (session detail and the
+      // study-times editor arrive in later batches).
+      actionLabel: warning is sched.PinnedConflict ? PlanCopy.unpin : null,
+      onAction: warning is sched.PinnedConflict && !_unpinning.contains(key)
+          ? () => _unpin(key)
+          : null,
+    );
+  }
+
+  String _sessionWhen(StudySession s, ZoneConverter zone) {
+    final start = zone.fromInstant(s.plannedStart.millisecondsSinceEpoch);
+    final end = zone.fromInstant(s.plannedEnd.millisecondsSinceEpoch);
+    return '${formatCivilDate(start.date)}, ${PlanCopy.range(start, end)}';
+  }
+
+  CivilDate? _latestOpenDeadline(Map<String, TaskListItem> tasks) {
+    CivilDate? latest;
+    for (final i in tasks.values) {
+      if (i.task.isCompleted) continue;
+      final d = i.task.deadline.date;
+      if (latest == null || d.isAfter(latest)) latest = d;
+    }
+    return latest;
+  }
+
+  Widget _weekGroup(ReviewWeek week, _Ctx c) {
+    final open = _open.contains(week.start);
+    final header = PlanCopy.weekHeader(week, c.today, c.weekStartDay);
+    void toggle() =>
+        setState(() => open ? _open.remove(week.start) : _open.add(week.start));
+    return _RowGroup(
+      children: [
+        Semantics(
+          button: true,
+          expanded: open,
+          label: header,
+          onTap: toggle,
+          excludeSemantics: true,
+          child: _RowFrame(
+            onTap: toggle,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    header,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                Icon(
+                  isCupertinoPlatform(Theme.of(context).platform)
+                      ? (open
+                            ? CupertinoIcons.chevron_up
+                            : CupertinoIcons.chevron_down)
+                      : (open ? Icons.expand_less : Icons.expand_more),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (open)
+          for (final item in week.items)
+            _SessionRow(
+              key: ValueKey('${item.kind.name}-${item.taskId}-${item.start}'),
+              item: item,
+              task: c.tasks[item.taskId],
+            ),
+      ],
+    );
+  }
+}
+
+/// What the rows need to look things up.
+class _Ctx {
+  const _Ctx({
+    required this.tasks,
+    required this.sessions,
+    required this.today,
+    required this.weekStartDay,
+  });
+
+  final Map<String, TaskListItem> tasks;
+  final Map<String, StudySession> sessions;
+  final CivilDate today;
+  final int weekStartDay;
+}
+
+/// A free-standing block on the page gutter with the gap above it.
+class _Block extends StatelessWidget {
+  const _Block({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      pageGutter(context),
+      Space.lg,
+      pageGutter(context),
+      0,
+    ),
+    child: child,
+  );
+}
+
+/// The proposal summary (DESIGN_SYSTEM §7: the one card besides Today's slot).
+class _Summary extends StatelessWidget {
+  const _Summary({required this.view, required this.firstPlan});
+
+  final ProposalView view;
+  final bool firstPlan;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final changes = firstPlan ? null : PlanCopy.changes(view);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: const BorderRadius.all(Radii.block),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Space.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                PlanCopy.summary(view),
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            if (changes != null) ...[
+              const SizedBox(height: Space.xs),
+              Text(changes, style: theme.textTheme.bodyMedium),
+            ],
+            if (view.hasNothing) ...[
+              const SizedBox(height: Space.xs),
+              Text(
+                PlanCopy.nothingToScheduleMessage,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A group of rows: an inset grouped section on iOS, a heading over a divided
+/// list on Android. Both sit on the page gutter.
+class _RowGroup extends StatelessWidget {
+  const _RowGroup({this.header, required this.children});
+
+  final String? header;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (isCupertinoPlatform(theme.platform)) {
+      return GroupedSection(header: header, children: children);
+    }
+    return _Block(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (header != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  header!,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+            ),
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One row inside a [_RowGroup]: the iOS grouped row, or a padded, at least
+/// 48 dp tall row on Android. [onTap] makes the whole row the target.
+class _RowFrame extends StatelessWidget {
+  const _RowFrame({required this.child, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isCupertinoPlatform(Theme.of(context).platform)) {
+      return GroupedRow.content(onTap: onTap, child: child);
+    }
+    final body = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.sm),
+        child: Align(alignment: AlignmentDirectional.centerStart, child: child),
+      ),
+    );
+    return onTap == null ? body : InkWell(onTap: onTap, child: body);
+  }
+}
+
+/// A "Doesn't fit", "Planned later" or "Conflicts" row: icon, the task, what is
+/// wrong in words (the icon and the words, never the color alone), the detail
+/// and at most one action.
+class _WarningRow extends StatelessWidget {
+  const _WarningRow({
+    required this.icon,
+    required this.color,
+    this.title,
+    required this.label,
+    this.detail,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String? title;
+  final String label;
+  final String? detail;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return _RowFrame(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: Space.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title != null)
+                  Text(title!, style: theme.textTheme.bodyLarge),
+                Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: color),
+                ),
+                if (detail != null)
+                  Text(
+                    detail!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                if (actionLabel != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: onAction,
+                      child: Text(actionLabel!),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One session of an open week group: what changes (a word and an icon), the
+/// task, when, and a "Why here?" button that reveals the engine's first two
+/// reasons.
+class _SessionRow extends StatefulWidget {
+  const _SessionRow({super.key, required this.item, required this.task});
+
+  final ReviewItem item;
+  final TaskListItem? task;
+
+  @override
+  State<_SessionRow> createState() => _SessionRowState();
+}
+
+class _SessionRowState extends State<_SessionRow> {
+  bool _why = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ios = isCupertinoPlatform(theme.platform);
+    final semantic = context.semantic;
+    final item = widget.item;
+    final title = widget.task?.task.title ?? PlanCopy.unknownTask;
+    final subject = widget.task?.subject?.name;
+    final change = PlanCopy.changeLabel(item.kind);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final (changeIcon, changeColor) = switch (item.kind) {
+      ChangeKind.added => (
+        ios ? CupertinoIcons.add_circled : Icons.add_circle_outline,
+        semantic.success,
+      ),
+      ChangeKind.moved => (
+        ios ? CupertinoIcons.arrow_right_arrow_left : Icons.swap_horiz,
+        semantic.info,
+      ),
+      ChangeKind.removed => (
+        ios ? CupertinoIcons.minus_circled : Icons.remove_circle_outline,
+        muted,
+      ),
+      ChangeKind.unchanged => (null, muted),
+    };
+    final when = PlanCopy.when(item);
+    return _RowFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (change != null)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(changeIcon, size: 18, color: changeColor),
+                const SizedBox(width: Space.xs),
+                Flexible(
+                  child: Text(
+                    change,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: changeColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          Text(
+            title,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              decoration: item.kind == ChangeKind.removed
+                  ? TextDecoration.lineThrough
+                  : null,
+            ),
+          ),
+          if (subject != null)
+            Text(
+              subject,
+              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+            ),
+          Text(
+            when,
+            style: context.appText.numericSmall.copyWith(color: muted),
+          ),
+          if (item.movedFrom != null)
+            Text(
+              PlanCopy.movedFrom(item.movedFrom!),
+              style: context.appText.numericSmall.copyWith(color: muted),
+            ),
+          if (item.kind != ChangeKind.removed) ...[
+            Semantics(
+              button: true,
+              expanded: _why,
+              label: '${PlanCopy.whyHere} $title, $when',
+              onTap: () => setState(() => _why = !_why),
+              excludeSemantics: true,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () => setState(() => _why = !_why),
+                  child: const Text(PlanCopy.whyHere),
+                ),
+              ),
+            ),
+            if (_why) Text(PlanCopy.why(item.reasons)),
+          ],
+        ],
+      ),
+    );
+  }
+}

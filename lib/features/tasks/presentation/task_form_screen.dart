@@ -21,6 +21,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
+import '../../planner/presentation/plan_actions.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../settings/domain/planning_defaults.dart';
 import '../../subjects/application/subject_providers.dart';
@@ -30,6 +31,7 @@ import '../domain/task.dart';
 import '../domain/task_draft.dart';
 import '../domain/task_progress.dart';
 import '../domain/weekly_repeat.dart';
+import 'task_actions.dart' show taskAddedSnackBar;
 import 'task_form_copy.dart';
 import 'widgets/deadline_fields.dart';
 import 'widgets/milestone_editor.dart';
@@ -351,6 +353,8 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
     final repo = ref.read(taskRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
     final margin = fabClearMargin(context);
+    final router = GoRouter.of(context);
+    final container = ProviderScope.containerOf(context);
     try {
       var count = 1;
       if (_editing) {
@@ -363,10 +367,17 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
       if (!mounted) return;
       // Saved: leaving is not a loss, so no "Discard changes?".
       setState(() => _saved = true);
-      final saved = _editing ? TaskFormCopy.saved : TaskFormCopy.added(count);
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(saved), margin: margin));
+        ..showSnackBar(
+          _editing
+              ? SnackBar(content: Text(TaskFormCopy.saved), margin: margin)
+              : taskAddedSnackBar(
+                  count: count,
+                  margin: margin,
+                  onSchedule: () => startPlanning(router, container),
+                ),
+        );
       context.pop();
     } on InvalidInputFailure catch (failure) {
       if (mounted) _showIssues(failure.issues, missingDate: false);

@@ -131,8 +131,8 @@ Android: Material Icons. iOS: Cupertino icons (`cupertino_icons`, the SF Symbols
 | SubjectRow | swatch, name, course code, open count, next deadline, More actions | `lib/features/subjects/presentation/widgets/subject_tile.dart` |
 | Adaptive dialogs, sheets, segmented control, form fields, pickers | confirm / notice dialogs, action sheet (iOS) or bottom sheet (Android, above the shell), single-choice picker, Tasks \| Subjects segment, labelled text field, picker field, date picker, Undo snackbar (10 s, not persistent) | `lib/core/widgets/adaptive_dialogs.dart`, `adaptive_segmented.dart`, `form_widgets.dart`, `adaptive_pickers.dart`, `undo_snackbar.dart`; destructive confirm buttons use the danger color |
 | WarningRow / WarningBadge | the warning taxonomy (§8) | one component everywhere |
-| AttentionBanner | single banner slot on Today/Plan | non-modal |
-| ProposalSummary | "24 sessions over 3 weeks · 2 tasks don't fit · 1 deadline at risk" | |
+| AttentionBanner | single banner slot on Today/Plan (`core/widgets/attention_banner.dart`: attention container, icon, title, message, optional outlined action; also the stale and failed-generation notice inside the proposal review) | non-modal |
+| ProposalSummary | "24 sessions over 3 weeks · 2 tasks don't fit · 1 deadline at risk" and a second line with the added / moved / removed counts (a tonal card; `proposal_review_body.dart`). Change markers are an icon plus a word (Added, Moved, Removed), never colour alone | |
 | MiniSessionBar | active/paused session above the navigation | task, elapsed, Pause/Complete |
 | SessionTimer | full-screen timer | tabular figures, large type |
 | EmptyState | headline, one sentence, one primary action | top-start on the gutter where content will appear (no centered block, no icon); headline marked as a heading. Copy in UX_FLOWS.md |
@@ -154,7 +154,7 @@ Cards are used only for the Today secondary slot and the proposal summary.
 | notEnoughTime | capacity | warning_amber | "Doesn't fit before its deadline" | unscheduled tray | Add study time |
 | overloadedDay | capacity | view_day | "About 90 min over your daily limit" | planner day header | Review this day |
 | termOverload | capacity | warning_amber | "About 6 h more than your study time before Fri 14" | Today slot + proposal | Add study time · Review estimates · See what doesn't fit |
-| planNeedsAttention | attention | update | "Your plan needs attention" | Today/Plan banner | Review changes |
+| planNeedsAttention | attention | update | "Your plan needs attention" | Today/Plan banner | Update plan |
 | backupReminder | info | backup | "Back up your semester" | Today slot | Back up now |
 
 Info = neutral information; attention = something the student should look at; capacity = there is more work than time. Color is always paired with the icon and the text label. A test compares this table with the warning enum in code.
@@ -184,7 +184,7 @@ Every screen defines: loading (none under ~150 ms for local reads; inline progre
 - Semantics labels on session blocks, chips, icon buttons and charts.
 - Logical focus order; visible focus ring on tablets with keyboards or switch access.
 - Status never color-only. Timer announces state changes, not every second.
-- Flutter `meetsGuideline` tests (`androidTapTargetGuideline` on Android, `iOSTapTargetGuideline` on iOS, `labeledTapTargetGuideline`, `textContrastGuideline`) on Today, the Tasks and Subjects lists, quick add, the new and edit task forms, the subject form, Settings and Planning defaults, both platforms (`test/features/design_gate_test.dart`); Plan and the proposal screen follow with their phases. The same file checks that no label is cut off at text scale 2.0 at 360×800 and 852×393. The guideline tests found: the iOS segmented control (36 pt), iOS text fields (30 pt), the implied iOS back button (unlabeled outer node, replaced by one "Back" button) and the milestone checkbox (unnamed node).
+- Flutter `meetsGuideline` tests (`androidTapTargetGuideline` on Android, `iOSTapTargetGuideline` on iOS, `labeledTapTargetGuideline`, `textContrastGuideline`) on Today, the Tasks and Subjects lists, quick add, the new and edit task forms, the subject form, Settings and Planning defaults, both platforms (`test/features/design_gate_test.dart`); The Plan page (no plan, generating, upcoming sessions with "Update plan", with the banner) and Today with the banner have the same guideline tests in light and dark, plus a no-overflow and no-cut-off check at text scale 2.0 at 360×800 and 852×393 (`test/features/planner/plan_page_a11y_test.dart`). The proposal review (a rich proposal with added, moved and removed rows, warnings and a long title, in light and dark: `test/features/planner/proposal_review_layout_test.dart`) were added with the planning UI; that file also checks widths 360, 700, 1024 and 852×393, text scale 2.0, the semantics of the week headers and "Why here?" (button, expanded or collapsed), and the compact to expanded resize. Goldens of the review at compact and expanded, light and dark, are in `test/goldens/proposal_review_*.png`. The same file checks that no label is cut off at text scale 2.0 at 360×800 and 852×393. The guideline tests found: the iOS segmented control (36 pt), iOS text fields (30 pt), the implied iOS back button (unlabeled outer node, replaced by one "Back" button) and the milestone checkbox (unnamed node).
 
 ## 13. Platform mapping (BD6)
 

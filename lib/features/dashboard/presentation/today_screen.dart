@@ -12,6 +12,7 @@ import '../../../core/time/clock_provider.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../planner/presentation/plan_attention_banner.dart';
 import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/task.dart';
 import '../../tasks/presentation/quick_add_sheet.dart';
@@ -106,11 +107,17 @@ class TodayScreen extends ConsumerWidget {
               if (!item.task.isCompleted) item,
           ];
           if (open.isEmpty) {
-            return NextActionBlock(
-              headline: TodayCopy.noTasksHeadline,
-              supporting: TodayCopy.noTasksSupporting,
-              primaryLabel: TodayCopy.quickAdd,
-              onPrimary: () => showQuickAdd(context),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                NextActionBlock(
+                  headline: TodayCopy.noTasksHeadline,
+                  supporting: TodayCopy.noTasksSupporting,
+                  primaryLabel: TodayCopy.quickAdd,
+                  onPrimary: () => showQuickAdd(context),
+                ),
+                const PlanAttentionBanner(),
+              ],
             );
           }
           final next = open.first.task;
@@ -122,6 +129,7 @@ class TodayScreen extends ConsumerWidget {
                 supporting: TodayCopy.nextDeadline(next, today),
                 detail: TodayCopy.nextDeadlineWhen(next, today),
               ),
+              const PlanAttentionBanner(),
               const SizedBox(height: Space.xl),
               _NextDeadlines(
                 items: open.take(TodayCopy.deadlineCount).toList(),

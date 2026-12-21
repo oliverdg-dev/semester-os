@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/load_fonts.dart';
 import '../support/pump_app.dart';
 import '../support/scripted_dates.dart';
 import '../support/ui_helpers.dart';
@@ -10,6 +11,10 @@ import '../support/ui_helpers.dart';
 /// landscape phone (RESPONSIVE_DESIGN §4): nothing may overflow, and Save stays
 /// reachable.
 void main() {
+  // The bundled font, as on a device: the snackbar after a save carries a
+  // "Schedule" action that the (much wider) test font cannot fit at 2.0.
+  setUpAll(loadAppFonts);
+
   for (final (w, h) in [(360.0, 800.0), (852.0, 393.0)]) {
     group('text scale 2.0 at $w×$h', () {
       Future<void> open(

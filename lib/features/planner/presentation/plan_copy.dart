@@ -1,0 +1,216 @@
+import 'package:semester_scheduler/semester_scheduler.dart' as sched;
+
+import '../../../core/time/civil_format.dart';
+import '../../../core/time/civil_time.dart';
+import '../domain/proposal_view.dart';
+
+/// The words of the Plan screen and the proposal review (UX_FLOWS §6, §13;
+/// warning labels from DESIGN_SYSTEM §8). Calm, no guilt, no exclamation marks.
+abstract final class PlanCopy {
+  static const title = 'Plan';
+  static const updatePlan = 'Update plan';
+  static const generatePlan = 'Generate plan';
+  static const noPlanHeadline = 'No plan yet';
+  static const noPlanMessage =
+      'Add a deadline and your study times, then generate a plan.';
+  static const noStudyTimesHeadline = 'When can you study?';
+  static const noStudyTimesMessage = 'Your plan needs at least one study time.';
+  static const upcomingHeader = 'Upcoming sessions';
+
+  static const attentionTitle = 'Your plan needs attention';
+  static const attentionMessage =
+      'Your sessions stay where they are until you accept a new plan.';
+
+  static const reviewTitle = 'Review plan';
+  static const accept = 'Accept';
+  static const reject = 'Reject';
+  static const notNow = 'Not now';
+  static const close = 'Close';
+  static const whyHere = 'Why here?';
+  static const regenerate = 'Regenerate';
+  static const retry = 'Retry';
+  static const unpin = 'Unpin';
+  static const planUpdated = 'Plan updated';
+  static const doesntFitHeader = "Doesn't fit";
+  static const plannedLaterHeader = 'Planned later';
+  static const conflictsHeader = 'Conflicts';
+  static const nothingToSchedule = 'Nothing to schedule';
+  static const nothingToScheduleMessage =
+      'You have no open work to plan right now. Add a task with a deadline '
+      'and update the plan again.';
+  static const noStudyTimesWork =
+      'Add study times, then update the plan again.';
+  static const pinned = 'Pinned';
+  static const unknownTask = 'A deleted task';
+
+  /// The app's date for one of the engine's.
+  static CivilDate civil(sched.CivilDate d) =>
+      CivilDate(d.year, d.month, d.day);
+
+  /// "1 session" / "24 sessions".
+  static String count(int n, String one, [String? many]) =>
+      n == 1 ? '1 $one' : '$n ${many ?? '${one}s'}';
+
+  /// "24 sessions over 3 weeks · 2 tasks don't fit · 1 deadline at risk".
+  static String summary(ProposalView view) {
+    final parts = [
+      if (view.sessionCount == 0)
+        nothingToSchedule
+      else
+        '${count(view.sessionCount, 'session')} over '
+            '${count(view.weekSpan, 'week')}',
+      if (view.doesntFit.isNotEmpty)
+        view.doesntFit.length == 1
+            ? "1 task doesn't fit"
+            : "${view.doesntFit.length} tasks don't fit",
+      if (view.atRiskCount > 0)
+        '${count(view.atRiskCount, 'deadline')} at risk',
+    ];
+    return parts.join(' · ');
+  }
+
+  /// "3 added · 1 moved · 2 removed · 4 unchanged", or null when the plan
+  /// is the first one or nothing changes.
+  static String? changes(ProposalView view) {
+    final parts = [
+      if (view.added > 0) '${view.added} added',
+      if (view.moved > 0) '${view.moved} moved',
+      if (view.removed > 0) '${view.removed} removed',
+      if (view.unchanged > 0) '${view.unchanged} unchanged',
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
+  /// "Added", "Moved", "Removed" for a session that differs from the plan now.
+  static String? changeLabel(ChangeKind kind) => switch (kind) {
+    ChangeKind.added => 'Added',
+    ChangeKind.moved => 'Moved',
+    ChangeKind.removed => 'Removed',
+    ChangeKind.unchanged => null,
+  };
+
+  /// "18:00" for a minute of the day.
+  static String clock(int minuteOfDay) =>
+      '${(minuteOfDay ~/ 60).toString().padLeft(2, '0')}:'
+      '${(minuteOfDay % 60).toString().padLeft(2, '0')}';
+
+  /// "18:00–19:00".
+  static String range(CivilDateTime start, CivilDateTime end) =>
+      '${clock(start.minuteOfDay)}–${clock(end.minuteOfDay)}';
+
+  /// "Tue 13 Oct, 18:00–19:00 · 1 h".
+  static String when(ReviewItem item) =>
+      '${formatCivilDate(item.start.date)}, ${range(item.start, item.end)}'
+      ' · ${formatMinutes(item.minutes)}';
+
+  /// "Moved from Mon 12 Oct, 18:00".
+  static String movedFrom(CivilDateTime from) =>
+      'Moved from ${formatCivilDate(from.date)}, ${clock(from.minuteOfDay)}';
+
+  /// The heading of a week group: "This week · 9 sessions", "Next week",
+  /// "Mon 26 Oct – Sun 1 Nov". A week in another year than [today] (or that
+  /// spans two years) carries its years.
+  static String weekLabel(ReviewWeek week, CivilDate today, int weekStartDay) {
+    final thisWeek = weekStartOf(today, weekStartDay);
+    if (week.start == thisWeek) return 'This week';
+    if (week.start == thisWeek.addDays(7)) return 'Next week';
+    final years =
+        week.start.year != week.end.year || week.start.year != today.year;
+    String day(CivilDate d) =>
+        years ? '${formatCivilDate(d)} ${d.year}' : formatCivilDate(d);
+    return '${day(week.start)} – ${day(week.end)}';
+  }
+
+  /// "This week · 9 sessions", "Next week · 2 removed".
+  static String weekHeader(ReviewWeek week, CivilDate today, int weekStartDay) {
+    final label = weekLabel(week, today, weekStartDay);
+    final sessions = week.sessionCount;
+    if (sessions == 0) return '$label · ${week.removedCount} removed';
+    return '$label · ${count(sessions, 'session')}';
+  }
+
+  /// "Due in 2 days · High priority": the first two reasons of the engine.
+  static String why(List<sched.SessionReason> reasons) {
+    final lines = [for (final r in reasons.take(2)) _reason(r)];
+    return lines.isEmpty ? 'Fits your study times' : lines.join(' · ');
+  }
+
+  static String _reason(sched.SessionReason reason) => switch (reason) {
+    sched.HighestScoreReason() => 'Most urgent for this time',
+    sched.OverdueReason() => 'Overdue, so it goes first',
+    sched.DeadlineSoonReason(:final daysLeft) =>
+      daysLeft <= 0
+          ? 'Due today'
+          : daysLeft == 1
+          ? 'Due tomorrow'
+          : 'Due in $daysLeft days',
+    sched.HighPriorityReason() => 'High priority',
+    sched.HighImportanceReason() => 'Counts for a lot',
+    sched.ExamRevisionWindowReason(:final daysBefore) =>
+      daysBefore == 0
+          ? 'Exam day'
+          : daysBefore == 1
+          ? 'Revision, 1 day before the exam'
+          : 'Revision, $daysBefore days before the exam',
+    sched.RevisionWindowExtendedReason() => 'Revision starts earlier to fit',
+    sched.FitsBeforeDeadlineReason() => 'Fits before the deadline',
+    sched.SplitLargeTaskReason(:final part, :final total) =>
+      'Part $part of $total',
+  };
+
+  /// Label of a "Doesn't fit" or "Planned later" row.
+  static String unscheduledLabel(
+    sched.UnscheduledItem item,
+  ) => switch (item.reason) {
+    sched.UnscheduledReason.notEnoughTime => "Doesn't fit before its deadline",
+    sched.UnscheduledReason.noAvailability => 'No study times set',
+    sched.UnscheduledReason.beyondPlanningWindow =>
+      item.plannedLaterFrom == null
+          ? 'Planned later'
+          : 'Planned later (from ${formatCivilDate(civil(item.plannedLaterFrom!))})',
+  };
+
+  /// The line under it: how much is missing, and until when.
+  static String unscheduledDetail(
+    sched.UnscheduledItem item, {
+    CivilDate? deadline,
+  }) => switch (item.reason) {
+    sched.UnscheduledReason.notEnoughTime =>
+      deadline == null
+          ? 'About ${formatMinutes(item.minutes)} short'
+          : 'About ${formatMinutes(item.minutes)} short before '
+                '${formatCivilDate(deadline)}',
+    sched.UnscheduledReason.noAvailability =>
+      '${formatMinutes(item.minutes)} to place. $noStudyTimesWork',
+    sched.UnscheduledReason.beyondPlanningWindow =>
+      '${formatMinutes(item.minutes)} still to plan',
+  };
+
+  /// Label of a capacity row that belongs to no task.
+  static String capacityLabel(
+    sched.PlanWarning warning, {
+    CivilDate? termEnd,
+  }) => switch (warning) {
+    sched.TermOverload(:final minutesShort) =>
+      'About ${formatMinutes(minutesShort)} more than your study time'
+          '${termEnd == null ? '' : ' before ${formatCivilDate(termEnd)}'}',
+    sched.OverloadedDay(:final minutesOver) =>
+      'About ${formatMinutes(minutesOver)} over your daily limit',
+    _ => '',
+  };
+
+  /// Label of a conflict row.
+  static String conflictLabel(sched.PlanWarning warning) => switch (warning) {
+    sched.PinnedConflict(:final kind) => switch (kind) {
+      sched.PinnedConflictKind.outsideAvailability =>
+        'Outside your study times',
+      sched.PinnedConflictKind.overlapsBusyTime => 'During a busy time',
+      sched.PinnedConflictKind.overDailyLimit => 'Over your daily limit',
+      sched.PinnedConflictKind.afterDeadline => 'After the deadline',
+      sched.PinnedConflictKind.taskAlreadyComplete => 'Task already complete',
+    },
+    sched.SessionAfterDeadline() => 'After the deadline',
+    sched.TaskAlreadyComplete() => 'Task already complete',
+    _ => '',
+  };
+}

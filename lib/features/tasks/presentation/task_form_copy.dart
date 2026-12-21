@@ -72,6 +72,10 @@ abstract final class TaskFormCopy {
     TaskPriority.high => 'High',
   };
 
+  /// After a save that created tasks, the question and its action.
+  static const scheduleQuestion = 'Schedule it now?';
+  static const schedule = 'Schedule';
+
   /// "Task added." / "10 tasks added." after a save.
   static String added(int count) =>
       count == 1 ? 'Task added.' : '$count tasks added.';
