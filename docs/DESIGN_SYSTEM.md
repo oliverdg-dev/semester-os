@@ -84,18 +84,20 @@ Swatches stay visibly apart from the accent and capacity colors (RGB distance ab
 
 ## 3. Typography
 
-- Typeface: **IBM Plex Sans** (SIL OFL) for content on both platforms (headlines, the next action, body, numbers). On iOS, controls use the system face (SF, `kIosSystemFontFamily`): navigation titles (17 pt semibold), large titles, tab bar labels and settings rows (owner, 2026-10-12). Android uses Plex throughout.
+- Typeface: **IBM Plex Sans** (SIL OFL) for content on both platforms (headlines, the next action, body, numbers). On iOS, controls use the system face (SF, `kIosSystemFontFamily`): navigation titles (17 pt semibold), large titles, tab bar labels, settings rows and form rows (owner, 2026-10-12; form rows added 2026-10-13). Android uses Plex throughout.
 - Plex is bundled in `assets/fonts/` (Regular 400, Medium 500, SemiBold 600, version 1.1.0, licence in `assets/fonts/OFL.txt`) and set via `kAppFontFamily` in `lib/app/theme/app_theme.dart`; `test/theme/font_test.dart` checks the files, the pubspec weights and that every text style uses it. No runtime font fetching (google_fonts runtime loading breaks offline-first).
 - Tabular figures (`FontFeature.tabularFigures()`) for times, durations, timers and numbers in tables.
 - Scale (logical px / line height): displaySmall 32/40 SemiBold · headlineSmall 24/32 SemiBold (the Today next action, one step above every other content heading) · titleLarge 20/28 SemiBold (Android page titles) · titleMedium 16/24 SemiBold (empty-state and section headlines) · body 16/24 Regular · bodySmall 14/20 Regular · label 14/20 Medium · caption 12/16 Regular. iOS page titles are the system large title (34 pt bold) collapsing to the inline title.
-- Extra roles in the `AppTextStyles` theme extension (`context.appText`), all with tabular figures: `numeric` (body size, times and durations in text), `numericLarge` (headline size), `timer` (56/64 Medium, the session timer), `dateLine` (14/20 Medium secondary, "Monday 12 October" under a page title).
-- Body text is never below 16. Captions are for metadata only, never for actions or warnings.
+- Letter spacing is 0 on every role (`_style` in `app_theme.dart`). The Material 3 text theme that `ThemeData` merges in carries Roboto tracking: measured 2026-10-13 on the resolved theme, body large +0.5, body small +0.4, label large +0.1 (`test/theme/font_test.dart` keeps the measurement and asserts zero on every role, both platforms, both brightnesses). Tracking tuned for Roboto loosens IBM Plex Sans.
+- Extra roles in the `AppTextStyles` theme extension (`context.appText`), all with tabular figures: `numeric` (body size, times and durations in text), `numericLarge` (headline size), `timer` (56/64 Medium, the session timer), `dateLine` (14/20 Medium secondary, "Monday 12 October" under a page title), `numericSmall` (bodySmall 14/20 with tabular figures: times and counts in list rows), `iosBody` (SF 17/22 regular, the HIG Body: rows of grouped lists and forms on iOS) and `iosCaption` (SF 13/18 regular, secondary color, the HIG Footnote: iOS group headers and footers and stacked field labels; sentence case, never bold, never uppercased). No screen sets a font size or a radius of its own: `test/theme/font_test.dart` scans `lib/core/widgets` and the Phase 2 presentation folders for `fontSize:` numbers and `Radius.circular(`.
+- Body text is never below 16 on Android (17 on iOS); the 13 pt iOS caption is for group headers, footers and field labels only, never for actions or warnings. Captions are for metadata only.
 - Headings sit closer to the content they introduce than to the content above (more space above than below).
 
 ## 4. Spacing, radii, elevation
 
 - Spacing scale (4-pt): 4, 8, 12, 16, 24, 32, 48. Page gutter 16 (compact), 24 (medium/expanded). Max readable content width 720.
-- Radii: 4 (chips, badges), 8 (inputs, list blocks, session blocks), 16 (bottom sheets, dialogs). No uniform bubbly radius.
+- Radii: 4 (chips, badges), 8 (inputs, list blocks, session blocks), 10 (`Radii.group`: iOS inset grouped sections), 16 (bottom sheets, dialogs). No uniform bubbly radius.
+- Sizes: the Android quick-add sheet is at most 640 dp wide (`Space.sheetMaxWidth`); every iOS tap target and list row is at least 44 pt (`Space.iosMinTarget`), Android 48 dp. The task progress bar is 8 dp (`Space.sm`), no off-scale 6.
 - Elevation: surfaces are flat and separated by dividers or surfaceVariant. Elevation (with offset shadow) only for bottom sheets, dialogs, the FAB and the mini session bar.
 
 ## 5. Icons
@@ -115,16 +117,17 @@ Android: Material Icons. iOS: Cupertino icons (`cupertino_icons`, the SF Symbols
 | AdaptiveShell | top-level navigation | iOS: system tab bar at every size. Android: NavigationBar (compact), NavigationRail with labels (medium), permanent NavigationDrawer (expanded, widens with text size). Mini session bar slot. `lib/core/widgets/adaptive_shell.dart` |
 | PageScaffold | frame of a top-level page | iOS: large title collapsing on scroll, Settings at the trailing edge. Android: pinned top app bar with a Settings action. Optional date line. Always scrolls; body capped at 720 and aligned to the start edge. |
 | DetailScaffold | frame of a pushed screen (Settings, details) | iOS: system navigation bar with centered title and back chevron. Android: Material top app bar. |
-| SettingsSection | settings-shaped lists | iOS: inset grouped list. Android: list tiles on the page gutter. |
-| NextActionBlock | Today's single visual anchor | top of Today on the gutter; headlineSmall headline, one supporting line, one filled button at most. `lib/features/dashboard/presentation/widgets/next_action_block.dart` |
+| SettingsSection | settings-shaped lists | iOS: `GroupedSection` of `GroupedRow`s. Android: list tiles on the page gutter. |
+| GroupedSection / GroupedRow | the iOS inset grouped list, for Settings and every form on iOS | `lib/core/widgets/grouped_list.dart`. Not `CupertinoListSection`: its header is 20 pt bold and its footer 17 pt, its tiles truncate titles to one line and its margins ignore the gutter. A section is a rounded (`Radii.group`) group on the page background with hairline dividers, a 13 pt regular header (a heading for screen readers) and footer. A row is at least 44 pt tall, its title wraps (never an ellipsis), its value sits at the trailing side up to 60% of the row, a chevron marks a row that opens something, a tinted title marks an action. |
+| NextActionBlock | Today's single visual anchor | top of Today on the gutter; headlineSmall headline, one supporting line (optionally a second `detail` line, so a date never wraps mid-way), one filled button at most. `lib/features/dashboard/presentation/widgets/next_action_block.dart` |
 | SessionListTile | session in a list: time range, task, subject swatch, status label | semantics label includes all of it |
 | SessionBlock | session in the planner grid | pinned icon + label, never color only |
 | DeadlineItem | task, subject, "Due Fri, end of day", status | |
-| TaskListTile | complete/reopen toggle, title, subject, deadline, "Completed" / "Overdue since" text, progress, More actions | `lib/features/tasks/presentation/widgets/task_tile.dart`; progress is `TaskProgressView` (`widgets/task_progress_view.dart`): a bar and "1 h 45 m of 2 h tracked (88%)" once time is tracked, "2 of 5 done" for milestones |
-| QuickAddSheet | E1 quick add | Android modal bottom sheet (content height, pinned actions); iOS `showCupertinoSheet` with Cancel / Save in the bar; drag-to-dismiss off so the unsaved-changes prompt cannot be skipped. `lib/features/tasks/presentation/quick_add_sheet.dart` |
-| Task form fields | deadline date + optional time, estimate, priority segmented control, milestone checklist, weekly repeat with live preview | `task_form_screen.dart`, `widgets/deadline_fields.dart`, `widgets/milestone_editor.dart`; milestones reorder with Move up / Move down buttons |
+| TaskListTile | complete/reopen toggle, title, subject, deadline, "Completed" / "Overdue since" text, progress, More actions | `lib/features/tasks/presentation/widgets/task_tile.dart`; progress is `TaskProgressView` (`widgets/task_progress_view.dart`): a bar and "1 h 45 m of 2 h" once time is tracked (no "tracked", no percentage; a screen reader says "Studied 1 h 45 m of 2 h estimated"), "2 of 5 done" for milestones. The text of a row is `TaskSummary`, shared with Today's read-only "Next deadlines" |
+| QuickAddSheet | E1 quick add | Android modal bottom sheet (content height, at most 640 dp wide, pinned actions Save, Save and add another, Cancel / Done, More options; the date and the time share one row); iOS Cupertino sheet with Cancel / Done and Save in the bar and grouped rows. Today / Tomorrow chips above the deadline, a Type picker that says what it plans ("Plans 2 h. Change in Settings."). Drag-to-dismiss works while the form holds no edits and is refused once there are (the route follows `QuickAddSession.dragEnabled`; a drag would skip the unsaved-changes prompt). `lib/features/tasks/presentation/quick_add_sheet.dart` |
+| Task form fields | title, deadline date + "End of day" switch (a time row while it is off), subject, type, estimate, priority segmented control, "More details" (grade weight, description), milestone checklist, weekly repeat with live preview | `task_form_screen.dart`, `widgets/deadline_fields.dart`, `widgets/milestone_editor.dart`; one order on both platforms; iOS inset grouped sections with label-left, value-right rows, Android Material fields; milestones reorder with Move up / Move down buttons |
 | UnsavedChangesGuard | "Discard changes?" on every form | `lib/core/widgets/unsaved_changes_guard.dart`: `PopScope` plus, on iOS while edits exist, a left-edge swipe detector (Flutter disables the native swipe for a page that vetoes leaving) |
-| Planning defaults rows | settings numbers and week start | iOS inset grouped rows (unit in the title, narrow trailing field, error under the title), Android labelled fields; `lib/features/settings/presentation/planning_defaults_screen.dart` |
+| Planning defaults rows | settings numbers and week start | Rows named by what they set ("Assignment", "Changes by at least") under headers that carry the unit ("Estimates by type (minutes)") and a footer that states the rule; the value shows its unit after it ("120 min", "25 %"). iOS: borderless trailing number field inside a row of at least 44 pt (the whole row focuses it, the label moves above the value at large text sizes). Android: outlined fields with a `scheme.outline` border (3:1) and a unit suffix. `lib/features/settings/presentation/planning_defaults_screen.dart` |
 | SubjectRow | swatch, name, course code, open count, next deadline, More actions | `lib/features/subjects/presentation/widgets/subject_tile.dart` |
 | Adaptive dialogs, sheets, segmented control, form fields, pickers | confirm / notice dialogs, action sheet (iOS) or bottom sheet (Android, above the shell), single-choice picker, Tasks \| Subjects segment, labelled text field, picker field, date picker, Undo snackbar (10 s, not persistent) | `lib/core/widgets/adaptive_dialogs.dart`, `adaptive_segmented.dart`, `form_widgets.dart`, `adaptive_pickers.dart`, `undo_snackbar.dart`; destructive confirm buttons use the danger color |
 | WarningRow / WarningBadge | the warning taxonomy (§8) | one component everywhere |
@@ -158,9 +161,10 @@ Info = neutral information; attention = something the student should look at; ca
 
 ## 9. Forms and buttons
 
-- Visible labels above fields (never placeholder-only). Errors appear under the field in capacity color with an icon, and entered data is kept.
+- Visible labels (never placeholder-only): above the field on Android; on iOS a small caption above a stacked row (title, description) or the label at the leading edge of a row whose value sits at the trailing edge (numbers, pickers, switches). Errors appear under the field in capacity color with an icon, and entered data is kept.
+- iOS forms are built from inset grouped sections (`FormSection`), never outlined boxes. Android forms are Material fields. One order on both: the thing that names the task first, then when it is due, then what it is, then the optional details. An optional extra that is rarely used (a time of day) hides behind a switch ("End of day") instead of an always-visible empty field.
 - Primary button: filled accent. Secondary: outlined. Destructive actions: text button in the danger color inside a confirmation (capacity is indigo and never used for destructive actions).
-- Touch targets ≥ 48 × 48 dp.
+- Touch targets ≥ 48 × 48 dp on Android, ≥ 44 × 44 pt on iOS (the sliding segmented control and text fields are padded up to it).
 - Pickers and controls follow the platform (BD6): iOS uses Cupertino date/time pickers, the sliding segmented control for priority (task type uses a picker: six labels do not fit a segmented control at 360 dp or large text), switches and action sheets; Android uses Material 3 pickers, segmented buttons, switches and bottom sheets. Primary actions on iOS that live in a navigation bar (Add, Done) use the bar, not a FAB.
 
 ## 10. Charts
@@ -180,7 +184,7 @@ Every screen defines: loading (none under ~150 ms for local reads; inline progre
 - Semantics labels on session blocks, chips, icon buttons and charts.
 - Logical focus order; visible focus ring on tablets with keyboards or switch access.
 - Status never color-only. Timer announces state changes, not every second.
-- Flutter `meetsGuideline` tests (tap target, labeled tap target, text contrast) on Today, Plan, Tasks and the proposal screen.
+- Flutter `meetsGuideline` tests (`androidTapTargetGuideline` on Android, `iOSTapTargetGuideline` on iOS, `labeledTapTargetGuideline`, `textContrastGuideline`) on Today, the Tasks and Subjects lists, quick add, the new and edit task forms, the subject form, Settings and Planning defaults, both platforms (`test/features/design_gate_test.dart`); Plan and the proposal screen follow with their phases. The same file checks that no label is cut off at text scale 2.0 at 360×800 and 852×393. The guideline tests found: the iOS segmented control (36 pt), iOS text fields (30 pt), the implied iOS back button (unlabeled outer node, replaced by one "Back" button) and the milestone checkbox (unnamed node).
 
 ## 13. Platform mapping (BD6)
 
@@ -191,8 +195,9 @@ One shared token set feeds both platforms; structure and controls follow each pl
 | Top-level navigation | Tab bar (all sizes) | NavigationBar → rail → permanent drawer |
 | Page title | Large title, collapses on scroll | Pinned small top app bar |
 | Pushed screen | Navigation bar, back chevron, edge-swipe back | Top app bar, system Back / predictive back |
-| Settings lists | Inset grouped list, chevrons | List tiles |
-| Quick add | "+" in the navigation bar of Today, Plan and Tasks; a Cupertino sheet | FAB on Today and Plan (compact; Tasks has its own add FAB), rail or drawer button on every tab; a bottom sheet |
+| Settings lists | Inset grouped list (13 pt headers), chevrons | List tiles |
+| Forms | Inset grouped sections, label-left value-right rows | Material fields, label above |
+| Quick add | "+" in the navigation bar of Today, Plan and Tasks; a Cupertino sheet with grouped rows | FAB on Today and Plan (compact; Tasks has its own add FAB), rail or drawer button on every tab; a bottom sheet at most 640 dp wide, date and time on one row |
 | Confirmation snackbars | default margin (no FAB) | margin that keeps the FAB corner free (`fabClearMargin`), Undo included |
 | Pickers, segments, switches | Cupertino controls | Material 3 controls |
 | Control font | SF (system) | IBM Plex Sans |

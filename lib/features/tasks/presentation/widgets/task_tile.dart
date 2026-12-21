@@ -36,8 +36,6 @@ class TaskTile extends StatelessWidget {
     final theme = Theme.of(context);
     final cupertino = isCupertinoPlatform(theme.platform);
     final task = item.task;
-    final subject = item.subject;
-    final overdue = !task.isCompleted && task.deadline.date.isBefore(today);
     final muted = theme.colorScheme.onSurfaceVariant;
 
     return Row(
@@ -65,79 +63,7 @@ class TaskTile extends StatelessWidget {
             borderRadius: const BorderRadius.all(Radii.block),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    task.title,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: task.isCompleted ? muted : null,
-                      decoration: task.isCompleted
-                          ? TextDecoration.lineThrough
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: Space.xs),
-                  Wrap(
-                    spacing: Space.md,
-                    runSpacing: Space.xs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (subject != null)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SubjectSwatch(colorIndex: subject.colorIndex),
-                            const SizedBox(width: Space.xs),
-                            Flexible(
-                              child: Text(
-                                subject.name,
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ),
-                          ],
-                        ),
-                      Text(
-                        formatDue(task.deadline),
-                        style: context.appText.numeric.copyWith(
-                          fontSize: 14,
-                          height: 20 / 14,
-                          color: muted,
-                        ),
-                      ),
-                      if (task.isCompleted)
-                        Text('Completed', style: theme.textTheme.bodySmall)
-                      else if (overdue)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              cupertino
-                                  ? CupertinoIcons.exclamationmark_circle
-                                  : Icons.error_outline,
-                              size: 16,
-                              color: context.semantic.attention,
-                            ),
-                            const SizedBox(width: Space.xs),
-                            Flexible(
-                              child: Text(
-                                'Overdue since ${formatCivilDate(task.deadline.date)}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: context.semantic.attention,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                  if (item.progress.hasTrackedTime ||
-                      item.progress.hasMilestones) ...[
-                    const SizedBox(height: Space.sm),
-                    TaskProgressView(progress: item.progress),
-                  ],
-                ],
-              ),
+              child: TaskSummary(item: item, today: today),
             ),
           ),
         ),
@@ -149,6 +75,89 @@ class TaskTile extends StatelessWidget {
             color: muted,
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The text of a task row: title, subject, deadline, status and progress. The
+/// Tasks list wraps it with the complete toggle and the menu; Today's "Next
+/// deadlines" shows it read-only.
+class TaskSummary extends StatelessWidget {
+  const TaskSummary({super.key, required this.item, required this.today});
+
+  final TaskListItem item;
+  final CivilDate today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cupertino = isCupertinoPlatform(theme.platform);
+    final task = item.task;
+    final subject = item.subject;
+    final overdue = !task.isCompleted && task.deadline.date.isBefore(today);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          task.title,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: task.isCompleted ? muted : null,
+            decoration: task.isCompleted ? TextDecoration.lineThrough : null,
+          ),
+        ),
+        const SizedBox(height: Space.xs),
+        Wrap(
+          spacing: Space.md,
+          runSpacing: Space.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (subject != null)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SubjectSwatch(colorIndex: subject.colorIndex),
+                  const SizedBox(width: Space.xs),
+                  Flexible(
+                    child: Text(subject.name, style: theme.textTheme.bodySmall),
+                  ),
+                ],
+              ),
+            Text(
+              formatDue(task.deadline),
+              style: context.appText.numericSmall.copyWith(color: muted),
+            ),
+            if (task.isCompleted)
+              Text('Completed', style: theme.textTheme.bodySmall)
+            else if (overdue)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    cupertino
+                        ? CupertinoIcons.exclamationmark_circle
+                        : Icons.error_outline,
+                    size: 16,
+                    color: context.semantic.attention,
+                  ),
+                  const SizedBox(width: Space.xs),
+                  Flexible(
+                    child: Text(
+                      'Overdue since ${formatCivilDate(task.deadline.date)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: context.semantic.attention,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        if (item.progress.hasTrackedTime || item.progress.hasMilestones) ...[
+          const SizedBox(height: Space.sm),
+          TaskProgressView(progress: item.progress),
+        ],
       ],
     );
   }

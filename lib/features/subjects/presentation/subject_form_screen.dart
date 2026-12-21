@@ -208,25 +208,33 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
         ],
         body: FormPage(
           children: [
-            AdaptiveTextField(
-              label: SubjectFormCopy.nameLabel,
-              controller: _name,
-              autofocus: !_editing,
-              errorText: _nameError,
-              onChanged: (_) => setState(() => _nameError = null),
+            FormSection(
+              children: [
+                AdaptiveTextField(
+                  label: SubjectFormCopy.nameLabel,
+                  controller: _name,
+                  autofocus: !_editing,
+                  errorText: _nameError,
+                  onChanged: (_) => setState(() => _nameError = null),
+                ),
+                AdaptiveTextField(
+                  label: SubjectFormCopy.courseCodeLabel,
+                  controller: _code,
+                  errorText: _codeError,
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) => setState(() => _codeError = null),
+                  onSubmitted: (_) => _save(),
+                ),
+              ],
             ),
-            AdaptiveTextField(
-              label: SubjectFormCopy.courseCodeLabel,
-              controller: _code,
-              errorText: _codeError,
-              textCapitalization: TextCapitalization.characters,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() => _codeError = null),
-              onSubmitted: (_) => _save(),
-            ),
-            SubjectColorPicker(
-              selected: _color,
-              onChanged: (value) => setState(() => _color = value),
+            FormSection(
+              children: [
+                SubjectColorPicker(
+                  selected: _color,
+                  onChanged: (value) => setState(() => _color = value),
+                ),
+              ],
             ),
           ],
         ),

@@ -79,6 +79,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.numericLarge,
     required this.timer,
     required this.dateLine,
+    required this.numericSmall,
+    required this.iosBody,
+    required this.iosCaption,
   });
 
   /// Times, durations and counts in running text (tabular figures).
@@ -93,6 +96,17 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// The date line under a page title ("Monday 12 October").
   final TextStyle dateLine;
 
+  /// Times and counts in list rows (bodySmall size, tabular figures).
+  final TextStyle numericSmall;
+
+  /// iOS control text: rows of grouped lists and form rows, SF 17/22 regular
+  /// (the HIG Body style).
+  final TextStyle iosBody;
+
+  /// iOS group headers and footers and field labels, SF 13/18 regular in the
+  /// secondary color (the HIG Footnote style). Sentence case, never bold.
+  final TextStyle iosCaption;
+
   @override
   AppTextStyles copyWith() => this;
 
@@ -104,6 +118,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
       numericLarge: TextStyle.lerp(numericLarge, other.numericLarge, t)!,
       timer: TextStyle.lerp(timer, other.timer, t)!,
       dateLine: TextStyle.lerp(dateLine, other.dateLine, t)!,
+      numericSmall: TextStyle.lerp(numericSmall, other.numericSmall, t)!,
+      iosBody: TextStyle.lerp(iosBody, other.iosBody, t)!,
+      iosCaption: TextStyle.lerp(iosCaption, other.iosCaption, t)!,
     );
   }
 }
@@ -135,6 +152,11 @@ TextStyle _style(
   height: height / size,
   fontWeight: weight,
   color: color,
+  // The Material 3 text theme merged into ThemeData adds its own tracking
+  // (0.5 on body large, 0.25 on body medium, 0.4 on body small, 0.1 on label
+  // large: measured in test/theme/font_test.dart). Roboto's tracking does not
+  // suit IBM Plex Sans, so every style states zero.
+  letterSpacing: 0,
   fontFeatures: features,
 );
 
@@ -342,6 +364,21 @@ ThemeData buildTheme(Brightness brightness, {TargetPlatform? platform}) {
         numericLarge: text.headlineSmall!.copyWith(fontFeatures: _tabular),
         timer: _style(56, 64, _medium, p.textPrimary, features: _tabular),
         dateLine: _style(14, 20, _medium, p.textSecondary, features: _tabular),
+        numericSmall: text.bodySmall!.copyWith(fontFeatures: _tabular),
+        iosBody: _style(
+          17,
+          22,
+          _regular,
+          p.textPrimary,
+          family: kIosSystemFontFamily,
+        ),
+        iosCaption: _style(
+          13,
+          18,
+          _regular,
+          p.textSecondary,
+          family: kIosSystemFontFamily,
+        ),
       ),
     ],
   );

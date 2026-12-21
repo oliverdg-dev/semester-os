@@ -448,14 +448,16 @@ void main() {
       for (final label in [
         'Title',
         'Deadline',
-        'Time (optional)',
-        'Type',
+        'End of day',
         'Subject',
-        'Estimate (minutes)',
+        'Type',
+        'Estimate',
         'Priority',
-        'Grade weight % (optional)',
+        'More details',
+        'Grade weight (optional)',
         'Description (optional)',
         'Milestones',
+        'Repeat weekly',
       ]) {
         expect(find.text(label), findsOneWidget, reason: label);
       }

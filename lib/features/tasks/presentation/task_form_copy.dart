@@ -21,8 +21,13 @@ abstract final class TaskFormCopy {
   static const subjectLabel = 'Subject';
   static const noSubject = 'No subject';
   static const priorityLabel = 'Priority';
-  static const estimateLabel = 'Estimate (minutes)';
-  static const gradeWeightLabel = 'Grade weight % (optional)';
+  static const estimateLabel = 'Estimate';
+  static const minutesUnit = 'min';
+  static const minutesSpoken = 'minutes';
+  static const gradeWeightLabel = 'Grade weight (optional)';
+  static const percentUnit = '%';
+  static const percentSpoken = 'percent';
+  static const moreDetailsLabel = 'More details';
   static const descriptionLabel = 'Description (optional)';
   static const milestonesLabel = 'Milestones';
   static const addMilestone = 'Add milestone';

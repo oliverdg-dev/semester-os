@@ -1,7 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:semester_os/core/database/app_database.dart';
-import 'package:semester_os/core/time/civil_format.dart';
-import 'package:semester_os/core/time/civil_time.dart';
 
 import '../../support/pump_app.dart';
 import '../../support/ui_helpers.dart';
@@ -17,17 +15,23 @@ void main() {
       await pumpApp(tester, height: _tall, database: db);
       await goToTab(tester, 'Tasks');
       // Problem set 4: 60 + 45 minutes tracked of 120.
-      expect(find.text('1 h 45 m of 2 h tracked (88%)'), findsOneWidget);
+      expect(find.text('1 h 45 m of 2 h'), findsOneWidget);
       // Team project: 2 of 4 milestones, nothing tracked.
       expect(find.text('2 of 4 done'), findsOneWidget);
       // Sleep reading: 50 minutes of 60. Nobody else has tracked time (a
       // skipped session with 0 minutes shows nothing).
-      expect(find.text('50 m of 1 h tracked (83%)'), findsOneWidget);
-      expect(find.textContaining('tracked ('), findsNWidgets(2));
+      expect(find.text('50 m of 1 h'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^[\dhm ]+ of [\dhm ]+$')),
+        findsNWidgets(2),
+      );
+      // The row says only the numbers: no "tracked", no percentage.
+      expect(find.textContaining('tracked'), findsNothing);
+      expect(find.textContaining(RegExp(r'\d+%')), findsNothing);
     }, variant: bothPlatforms);
 
-    testWidgets('over the estimate the number passes 100 %, the bar stays '
-        'full', (tester) async {
+    testWidgets('over the estimate the numbers say how far over, the bar '
+        'stays full', (tester) async {
       final db = await testDatabase(tester, seed: true);
       await tester.runAsync(
         () => db.customStatement(
@@ -37,7 +41,11 @@ void main() {
       );
       await pumpApp(tester, height: _tall, database: db);
       await goToTab(tester, 'Tasks');
-      expect(find.text('1 h 45 m of 1 h tracked (175%)'), findsOneWidget);
+      expect(find.text('1 h 45 m of 1 h'), findsOneWidget);
+      final bars = tester.widgetList<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bars.map((b) => b.value), contains(1.0));
     }, variant: bothPlatforms);
 
     testWidgets('a list with no sessions and no milestones shows no progress', (
@@ -77,18 +85,6 @@ void main() {
   });
 
   group('Today reacts to tasks', () {
-    Future<String> nextDeadline(WidgetTester tester, AppDatabase db) async {
-      final row = await rowOf(
-        tester,
-        db,
-        'SELECT title, deadline_date FROM tasks WHERE deleted_at IS NULL '
-        "AND status <> 'completed' ORDER BY deadline_date, deadline_minute, "
-        'title LIMIT 1',
-      );
-      return 'Next deadline: ${row!['title']}, '
-          '${formatCivilDate(CivilDate.parse(row['deadline_date']! as String))}';
-    }
-
     testWidgets('no tasks: add your first deadline, with a Quick add button', (
       tester,
     ) async {
@@ -96,15 +92,21 @@ void main() {
       await pumpApp(tester, database: db);
       expect(find.text('Add your first deadline'), findsOneWidget);
       expect(find.text('SemesterOS plans the rest.'), findsOneWidget);
-      expect(find.text('Nothing planned today'), findsNothing);
+      expect(find.text('No sessions planned yet'), findsNothing);
+      expect(find.text('Next deadlines'), findsNothing);
     }, variant: bothPlatforms);
 
-    testWidgets('open tasks: Nothing planned today names the next deadline, '
-        'with no button that cannot work yet', (tester) async {
+    testWidgets('open tasks: "No sessions planned yet" names the next deadline '
+        'on two lines, with no button that cannot work yet', (tester) async {
       final db = await testDatabase(tester, seed: true);
-      await pumpApp(tester, database: db);
-      expect(find.text('Nothing planned today'), findsOneWidget);
-      expect(find.text(await nextDeadline(tester, db)), findsOneWidget);
+      await pumpApp(tester, height: _tall, database: db);
+      expect(find.text('No sessions planned yet'), findsOneWidget);
+      expect(find.text('Nothing planned today'), findsNothing);
+      // The earliest open task is "Renew library card", due tomorrow (Monday
+      // 12 October is "now"). The date has its own line, so "Oct" never wraps
+      // alone onto a third line.
+      expect(find.text('Next deadline: Renew library card'), findsOneWidget);
+      expect(find.text('Tue 13 Oct · tomorrow'), findsOneWidget);
       expect(find.text('Add your first deadline'), findsNothing);
       for (final cannotWorkYet in ['Study now', 'Open Plan', 'Start now']) {
         expect(find.text(cannotWorkYet), findsNothing);
@@ -128,7 +130,8 @@ void main() {
           updates: {db.tasks},
         ),
       );
-      expect(find.text('Next deadline: Sooner, Thu 15 Oct'), findsOneWidget);
+      expect(find.text('Next deadline: Sooner'), findsOneWidget);
+      expect(find.text('Thu 15 Oct · in 3 days'), findsOneWidget);
 
       await asyncDb(
         tester,
@@ -138,7 +141,8 @@ void main() {
           updates: {db.tasks},
         ),
       );
-      expect(find.text('Next deadline: Later, Fri 20 Nov'), findsOneWidget);
+      expect(find.text('Next deadline: Later'), findsOneWidget);
+      expect(find.text('Fri 20 Nov · in 39 days'), findsOneWidget);
 
       await asyncDb(
         tester,
@@ -172,7 +176,79 @@ void main() {
       expect(find.text('Add your first deadline'), findsOneWidget);
     }, variant: bothPlatforms);
 
-    testWidgets('an overdue open task is still the next deadline', (
+    testWidgets('"Next deadlines" lists the five earliest open tasks, by '
+        'deadline, never a completed one', (tester) async {
+      final db = await testDatabase(tester, seed: true);
+      await pumpApp(tester, height: _tall, database: db);
+      expect(find.text('Next deadlines'), findsOneWidget);
+      const shown = [
+        'Renew library card',
+        'Problem set 5',
+        'Read chapters 5 and 6',
+        'Memory quiz',
+        'Midterm exam',
+      ];
+      for (var i = 0; i < shown.length; i++) {
+        expect(find.text(shown[i]), findsOneWidget, reason: shown[i]);
+        if (i > 0) {
+          expect(
+            tester.getTopLeft(find.text(shown[i])).dy,
+            greaterThan(tester.getTopLeft(find.text(shown[i - 1])).dy),
+            reason: '${shown[i]} after ${shown[i - 1]}',
+          );
+        }
+      }
+      // Sixth and later open tasks, and completed ones, are not listed.
+      for (final hidden in [
+        'Research summary',
+        'Design document',
+        'Essay draft',
+        'Team project',
+        'Problem set 4',
+        'Sleep study reading',
+      ]) {
+        expect(find.text(hidden), findsNothing, reason: hidden);
+      }
+      // The rows carry the task row pieces: subject and due text.
+      expect(find.text('Due Wed 14 Oct, end of day'), findsOneWidget);
+      expect(find.text('Calculus II'), findsNWidgets(2));
+      expect(find.text('Due Wed 21 Oct, 09:00'), findsOneWidget);
+    }, variant: bothPlatforms);
+
+    testWidgets('fewer than five open tasks: only those are listed', (
+      tester,
+    ) async {
+      final db = await testDatabase(tester);
+      await tester.runAsync(
+        () => db.customStatement(
+          'INSERT INTO tasks (id, title, type, deadline_date, '
+          'deadline_minute, estimated_minutes, created_at, updated_at) VALUES '
+          "('a', 'First', 'exam', '2026-10-15', 1439, 60, 1, 1), "
+          "('b', 'Second', 'exam', '2026-10-16', 1439, 60, 1, 1)",
+        ),
+      );
+      await pumpApp(tester, height: _tall, database: db);
+      expect(find.text('Next deadlines'), findsOneWidget);
+      expect(find.text('First'), findsOneWidget);
+      expect(find.text('Second'), findsOneWidget);
+    }, variant: bothPlatforms);
+
+    testWidgets('a row is read-only (no complete toggle, no menu) and opens '
+        'the task to edit; Back returns to Today', (tester) async {
+      final db = await testDatabase(tester, seed: true);
+      await pumpApp(tester, height: _tall, database: db);
+      expect(find.byTooltip('Mark Problem set 5 complete'), findsNothing);
+      expect(find.byTooltip('More actions for Problem set 5'), findsNothing);
+      await tester.tap(find.text('Problem set 5'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit task'), findsOneWidget);
+      await tapBackButton(tester);
+      expect(find.text('Edit task'), findsNothing);
+      expect(find.text('Next deadlines'), findsOneWidget);
+      expect(find.text('Today'), findsWidgets);
+    }, variant: bothPlatforms);
+
+    testWidgets('an overdue open task still leads Today, labelled Overdue', (
       tester,
     ) async {
       final db = await testDatabase(tester);
@@ -184,7 +260,9 @@ void main() {
         ),
       );
       await pumpApp(tester, database: db);
-      expect(find.text('Next deadline: Late essay, Mon 5 Oct'), findsOneWidget);
+      expect(find.text('Overdue: Late essay'), findsOneWidget);
+      expect(find.text('Next deadline: Late essay'), findsNothing);
+      expect(find.text('Mon 5 Oct · overdue by 7 days'), findsOneWidget);
     }, variant: bothPlatforms);
   });
 }

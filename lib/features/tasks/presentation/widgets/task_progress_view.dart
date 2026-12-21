@@ -8,11 +8,18 @@ import '../../domain/task_progress.dart';
 
 /// Copy of the progress lines (UX_FLOWS §4).
 abstract final class TaskProgressCopy {
-  /// "1 h of 2 h tracked (50%)"; above the estimate the percentage passes
-  /// 100, the bar stays full.
+  /// "1 h of 2 h": study time against the estimate, under the bar. Above the
+  /// estimate the bar stays full and the numbers say how far over ("3 h of
+  /// 1 h").
   static String tracked(TaskProgress p) =>
       '${formatMinutes(p.trackedMinutes)} of '
-      '${formatMinutes(p.estimatedMinutes)} tracked (${p.percent}%)';
+      '${formatMinutes(p.estimatedMinutes)}';
+
+  /// What a screen reader says for [tracked], with the context the short
+  /// visible text leaves out.
+  static String spoken(TaskProgress p) =>
+      'Studied ${formatMinutes(p.trackedMinutes)} of '
+      '${formatMinutes(p.estimatedMinutes)} estimated';
 
   /// "2 of 5 done": milestones, counted on their own.
   static String milestones(TaskProgress p) =>
@@ -31,7 +38,7 @@ class TaskProgressView extends StatelessWidget {
 
   final TaskProgress progress;
 
-  /// Show "0 m of 2 h tracked" even before any session (the detail view).
+  /// Show "0 m of 2 h" even before any session (the detail view).
   final bool alwaysShowTracked;
 
   @override
@@ -48,20 +55,26 @@ class TaskProgressView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showTracked) ...[
+          // One announcement for the bar and its numbers.
           Semantics(
-            label: TaskProgressCopy.tracked(progress),
+            label: TaskProgressCopy.spoken(progress),
             excludeSemantics: true,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.all(Radii.chip),
-              child: LinearProgressIndicator(
-                value: progress.fraction,
-                minHeight: 6,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.all(Radii.chip),
+                  child: LinearProgressIndicator(
+                    value: progress.fraction,
+                    minHeight: Space.sm,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  ),
+                ),
+                const SizedBox(height: Space.xs),
+                Text(TaskProgressCopy.tracked(progress), style: small),
+              ],
             ),
           ),
-          const SizedBox(height: Space.xs),
-          Text(TaskProgressCopy.tracked(progress), style: small),
         ],
         if (progress.hasMilestones) ...[
           if (showTracked) const SizedBox(height: Space.xs),

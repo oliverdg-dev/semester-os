@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
 
 /// Today's single visual anchor (DESIGN_SYSTEM §7, UX_FLOWS §3): what to do
@@ -11,6 +12,7 @@ class NextActionBlock extends StatelessWidget {
     super.key,
     required this.headline,
     required this.supporting,
+    this.detail,
     this.primaryLabel,
     this.onPrimary,
     this.secondaryLabel,
@@ -20,6 +22,10 @@ class NextActionBlock extends StatelessWidget {
 
   final String headline;
   final String supporting;
+
+  /// A second line under [supporting] (a date with its distance), on its own
+  /// line so a date never wraps mid-way.
+  final String? detail;
 
   /// The only filled button on Today. Omitted until its feature exists.
   final String? primaryLabel;
@@ -44,6 +50,13 @@ class NextActionBlock extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
+        if (detail != null)
+          Text(
+            detail!,
+            style: context.appText.numeric.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         if (onPrimary != null || onSecondary != null) ...[
           const SizedBox(height: Space.lg),
           Wrap(

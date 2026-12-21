@@ -331,8 +331,7 @@ void main() {
       await tapDialogButton(tester, 'Keep editing');
       await tester.tap(find.byTooltip('Remove milestone 1'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
+      await tapSwitch(tester, 'Repeat weekly');
       await tapBackButton(tester);
       expectPrompt();
     }, variant: bothPlatforms);
@@ -413,7 +412,8 @@ void main() {
       await tester.tap(find.text('Choose a date'));
       await tester.pumpAndSettle();
       await confirmDatePicker(tester);
-      await tester.tap(find.text('End of day'));
+      await tapSwitch(tester, 'End of day');
+      await tester.tap(find.text('09:00'));
       await tester.pumpAndSettle();
       await confirmTimePicker(tester);
       await typeInto(tester, 1, '95');
@@ -532,6 +532,9 @@ void main() {
         "prompt's back", (tester) async {
       await openQuick(tester);
       await typeInto(tester, 0, 'Typed');
+      // One more frame: the sheet turns its drag off after the edit builds.
+      await tester.pump();
+      await tester.pump();
       await tester.drag(find.text('Title'), const Offset(0, 500));
       await tester.pumpAndSettle();
       expect(find.text('Title'), findsOneWidget, reason: 'still open');

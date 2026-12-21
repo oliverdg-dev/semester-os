@@ -49,8 +49,11 @@ Future<void> chooseTodayWithPicker(WidgetTester tester) async {
   await confirmDatePicker(tester);
 }
 
+/// Switches "End of day" off (the deadline becomes 09:00, shown in a Time
+/// row) and confirms 09:00 in that row's picker.
 Future<void> chooseTime(WidgetTester tester) async {
-  await tester.tap(find.text('End of day'));
+  await tapSwitch(tester, 'End of day');
+  await tester.tap(find.text('09:00'));
   await tester.pumpAndSettle();
   await confirmTimePicker(tester);
 }
@@ -302,9 +305,7 @@ void main() {
       );
       expect(
         error.dy,
-        greaterThan(
-          tester.getTopLeft(find.text('Grade weight % (optional)')).dy,
-        ),
+        greaterThan(tester.getTopLeft(find.text('Grade weight (optional)')).dy),
       );
       expect(
         error.dy,
@@ -578,7 +579,9 @@ void main() {
       await tester.tap(find.text('Problem set 4'));
       await tester.pumpAndSettle();
       expect(find.text('Progress'), findsOneWidget);
-      expect(find.textContaining('tracked ('), findsOneWidget);
+      expect(find.text('1 h 45 m of 2 h'), findsOneWidget);
+      expect(find.textContaining('tracked'), findsNothing);
+      expect(find.textContaining(RegExp(r'\d+%')), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
     }, variant: bothPlatforms);
 
@@ -589,10 +592,7 @@ void main() {
       await goToTab(tester, 'Tasks');
       await tester.tap(find.text('Memory quiz'));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('0 m of 1 h 30 m tracked (0%)'),
-        findsOneWidget,
-      );
+      expect(find.text('0 m of 1 h 30 m'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('weekly repeat is not offered when editing', (tester) async {
@@ -613,10 +613,8 @@ void main() {
       if (withTime) await chooseTime(tester);
     }
 
-    Future<void> repeatOn(WidgetTester tester) async {
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-    }
+    Future<void> repeatOn(WidgetTester tester) =>
+        tapSwitch(tester, 'Repeat weekly');
 
     Future<void> chooseUntil(WidgetTester tester) async {
       await tester.tap(find.text('Choose an end date'));
@@ -972,7 +970,10 @@ void main() {
       await openQuickAdd(tester);
       await typeInto(tester, 0, 'Seminar prep');
       await chooseTodayWithPicker(tester);
-      await chooseTime(tester);
+      // Quick add keeps the time as its own field (the form uses a switch).
+      await tester.tap(find.text('End of day'));
+      await tester.pumpAndSettle();
+      await confirmTimePicker(tester);
       await tester.tap(find.text('Assignment'));
       await tester.pumpAndSettle();
       await tapSheetAction(tester, 'Reading');

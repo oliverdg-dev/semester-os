@@ -214,6 +214,10 @@ class DetailScaffold extends StatelessWidget {
     if (isCupertinoPlatform(theme.platform)) {
       return Scaffold(
         appBar: CupertinoNavigationBar(
+          automaticallyImplyLeading: false,
+          leading: ModalRoute.of(context)?.canPop ?? false
+              ? const _IosBackButton()
+              : null,
           middle: Text(title),
           trailing: actions.isEmpty
               ? null
@@ -234,4 +238,23 @@ class DetailScaffold extends StatelessWidget {
       body: body,
     );
   }
+}
+
+/// The iOS back chevron, announced as one "Back" button. Flutter's own
+/// implied back button has a tappable outer node with no label (the label
+/// sits on an inner node), which fails the labeled-tap-target guideline.
+class _IosBackButton extends StatelessWidget {
+  const _IosBackButton();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: 'Back',
+    excludeSemantics: true,
+    onTap: () => Navigator.of(context).maybePop(),
+    child: CupertinoNavigationBarBackButton(
+      onPressed: () => Navigator.of(context).maybePop(),
+    ),
+  );
 }

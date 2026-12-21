@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:semester_scheduler/semester_scheduler.dart'
     show TaskPriority, TaskType;
 
-import '../../../app/theme/tokens.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../core/config/app_limits.dart';
 import '../../../core/domain/validation.dart';
 import '../../../core/errors/failure.dart';
@@ -202,6 +202,9 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
     final picked = await ref.read(civilDatePickerProvider)(
       context,
       initial: _date ?? _today,
+      // A new deadline can be a little in the past, not back to 2000; an
+      // existing older one stays pickable while editing.
+      first: DeadlineRange.first(_today, existing: _task?.deadline.date),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -420,22 +423,17 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
         ],
         body: FormPage(
           children: [
-            AdaptiveTextField(
-              label: TaskFormCopy.titleLabel,
-              controller: _title,
-              autofocus: !_editing && widget.draft == null,
-              errorText: _errors[TaskInput.titleField],
-              onChanged: (_) => setState(() => _clear(TaskInput.titleField)),
-            ),
-            PickerField(
-              label: TaskFormCopy.subjectLabel,
-              value: subjectName,
-              onTap: _pickSubject,
-            ),
-            PickerField(
-              label: TaskFormCopy.typeLabel,
-              value: TaskFormCopy.typeName(_type),
-              onTap: _pickType,
+            FormSection(
+              children: [
+                AdaptiveTextField(
+                  label: TaskFormCopy.titleLabel,
+                  controller: _title,
+                  autofocus: !_editing && widget.draft == null,
+                  errorText: _errors[TaskInput.titleField],
+                  onChanged: (_) =>
+                      setState(() => _clear(TaskInput.titleField)),
+                ),
+              ],
             ),
             DeadlineFields(
               date: _date,
@@ -443,47 +441,74 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
               dateError: _errors[_deadlineField],
               onPickDate: _pickDate,
               onPickTime: _pickTime,
-              onClearTime: () => setState(() => _minute = null),
-            ),
-            AdaptiveTextField(
-              label: TaskFormCopy.estimateLabel,
-              controller: _estimate,
-              keyboardType: TextInputType.number,
-              errorText: _errors[TaskInput.estimateField],
-              onChanged: (_) => setState(() {
-                _estimateTouched = true;
-                _clear(TaskInput.estimateField);
-              }),
-            ),
-            LabeledField(
-              label: TaskFormCopy.priorityLabel,
-              child: AdaptiveSegmentedControl<TaskPriority>(
-                semanticLabel: TaskFormCopy.priorityLabel,
-                selected: _priority,
-                onChanged: (value) => setState(() => _priority = value),
-                segments: [
-                  for (final p in TaskPriority.values)
-                    (p, TaskFormCopy.priorityName(p)),
-                ],
+              onEndOfDayChanged: (endOfDay) => setState(
+                () => _minute = endOfDay ? null : DeadlineCopy.defaultMinute,
               ),
             ),
-            AdaptiveTextField(
-              label: TaskFormCopy.gradeWeightLabel,
-              controller: _gradeWeight,
-              keyboardType: TextInputType.number,
-              errorText: _errors[TaskInput.gradeWeightField],
-              onChanged: (_) =>
-                  setState(() => _clear(TaskInput.gradeWeightField)),
+            FormSection(
+              children: [
+                PickerField(
+                  label: TaskFormCopy.subjectLabel,
+                  value: subjectName,
+                  onTap: _pickSubject,
+                ),
+                PickerField(
+                  label: TaskFormCopy.typeLabel,
+                  value: TaskFormCopy.typeName(_type),
+                  onTap: _pickType,
+                ),
+                AdaptiveTextField(
+                  label: TaskFormCopy.estimateLabel,
+                  unit: TaskFormCopy.minutesUnit,
+                  unitSpoken: TaskFormCopy.minutesSpoken,
+                  inline: true,
+                  controller: _estimate,
+                  keyboardType: TextInputType.number,
+                  errorText: _errors[TaskInput.estimateField],
+                  onChanged: (_) => setState(() {
+                    _estimateTouched = true;
+                    _clear(TaskInput.estimateField);
+                  }),
+                ),
+                LabeledField(
+                  label: TaskFormCopy.priorityLabel,
+                  child: AdaptiveSegmentedControl<TaskPriority>(
+                    semanticLabel: TaskFormCopy.priorityLabel,
+                    selected: _priority,
+                    onChanged: (value) => setState(() => _priority = value),
+                    segments: [
+                      for (final p in TaskPriority.values)
+                        (p, TaskFormCopy.priorityName(p)),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            AdaptiveTextField(
-              label: TaskFormCopy.descriptionLabel,
-              controller: _description,
-              maxLines: 6,
-              keyboardType: TextInputType.multiline,
-              textInputAction: TextInputAction.newline,
-              errorText: _errors[TaskInput.descriptionField],
-              onChanged: (_) =>
-                  setState(() => _clear(TaskInput.descriptionField)),
+            FormSection(
+              header: TaskFormCopy.moreDetailsLabel,
+              children: [
+                AdaptiveTextField(
+                  label: TaskFormCopy.gradeWeightLabel,
+                  unit: TaskFormCopy.percentUnit,
+                  unitSpoken: TaskFormCopy.percentSpoken,
+                  inline: true,
+                  controller: _gradeWeight,
+                  keyboardType: TextInputType.number,
+                  errorText: _errors[TaskInput.gradeWeightField],
+                  onChanged: (_) =>
+                      setState(() => _clear(TaskInput.gradeWeightField)),
+                ),
+                AdaptiveTextField(
+                  label: TaskFormCopy.descriptionLabel,
+                  controller: _description,
+                  maxLines: 6,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  errorText: _errors[TaskInput.descriptionField],
+                  onChanged: (_) =>
+                      setState(() => _clear(TaskInput.descriptionField)),
+                ),
+              ],
             ),
             MilestoneEditor(
               drafts: _milestones,
@@ -513,24 +538,19 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
       milestonesDone: _milestones.where((m) => m.done).length,
       milestonesTotal: _milestones.length,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return FormSection(
+      header: TaskFormCopy.progressLabel,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            TaskFormCopy.progressLabel,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+        FormBlock(
+          child: TaskProgressView(progress: progress, alwaysShowTracked: true),
         ),
-        const SizedBox(height: Space.sm),
-        TaskProgressView(progress: progress, alwaysShowTracked: true),
       ],
     );
   }
 
   Widget _repeatSection() {
     final theme = Theme.of(context);
+    final cupertino = isCupertinoPlatform(theme.platform);
     final date = _date;
     final until = _repeatUntil;
     String? preview;
@@ -551,30 +571,30 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
         }
       }
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FormSection(
+      footerWidget: preview == null
+          ? null
+          : Semantics(
+              liveRegion: true,
+              child: Text(
+                preview,
+                style: cupertino
+                    ? context.appText.iosCaption
+                    : theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+              ),
+            ),
       children: [
-        MergeSemantics(
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  TaskFormCopy.repeatLabel,
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-              Switch.adaptive(
-                value: _repeat,
-                onChanged: (value) => setState(() {
-                  _repeat = value;
-                  _clear(WeeklyRepeat.untilField);
-                }),
-              ),
-            ],
-          ),
+        SwitchRow(
+          label: TaskFormCopy.repeatLabel,
+          value: _repeat,
+          onChanged: (value) => setState(() {
+            _repeat = value;
+            _clear(WeeklyRepeat.untilField);
+          }),
         ),
-        if (_repeat) ...[
-          const SizedBox(height: Space.md),
+        if (_repeat)
           PickerField(
             label: TaskFormCopy.repeatUntilLabel,
             value: until == null ? null : formatCivilDate(until),
@@ -582,20 +602,6 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
             errorText: _errors[WeeklyRepeat.untilField],
             onTap: _pickRepeatUntil,
           ),
-          if (preview != null)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.sm),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  preview,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
-        ],
       ],
     );
   }

@@ -3,14 +3,25 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import 'grouped_list.dart';
 import 'page_scaffold.dart';
 
-/// Form building blocks (DESIGN_SYSTEM §9): a visible label above every field
-/// (never placeholder-only) and the error under it in the capacity color with
-/// an icon, so an error is never color alone. The next checklist batch (full
-/// task form, validation, unsaved-changes prompt) builds on these.
+/// Form building blocks (DESIGN_SYSTEM §9, §13). One API, two looks (BD6):
+///
+/// - Android: Material fields with a visible label above each, the error under
+///   it in the capacity color with an icon (never color alone).
+/// - iOS: inset grouped sections ([FormSection], [GroupedSection]) with
+///   label-left, value-right rows, as the system Settings and Calendar apps
+///   build their forms. Every iOS field lives inside a [FormSection].
+///
+/// Screens compose these and never branch on the platform themselves.
+
+bool _ios(BuildContext context) =>
+    isCupertinoPlatform(Theme.of(context).platform);
 
 /// A label above [child] and, when [errorText] is set, the error below it.
+/// On iOS the label is the small caption of a stacked row of a grouped
+/// section.
 class LabeledField extends StatelessWidget {
   const LabeledField({
     super.key,
@@ -18,6 +29,7 @@ class LabeledField extends StatelessWidget {
     required this.child,
     this.errorText,
     this.helperText,
+    this.childAnnouncesLabel = false,
   });
 
   final String label;
@@ -25,25 +37,50 @@ class LabeledField extends StatelessWidget {
   final String? errorText;
   final String? helperText;
 
+  /// [child] announces the label itself (a text field), so the visible label
+  /// is not read a second time.
+  final bool childAnnouncesLabel;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
+    final ios = _ios(context);
+    final labelStyle = ios
+        ? context.appText.iosCaption
+        : theme.textTheme.labelLarge;
+    final helperStyle = ios
+        ? context.appText.iosCaption
+        : theme.textTheme.bodySmall;
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: Space.xs),
-          child: Text(label, style: theme.textTheme.labelLarge),
+          child: childAnnouncesLabel
+              ? ExcludeSemantics(child: Text(label, style: labelStyle))
+              : Text(label, style: labelStyle),
         ),
         child,
         if (errorText != null) FieldError(message: errorText!),
         if (errorText == null && helperText != null)
           Padding(
             padding: const EdgeInsets.only(top: Space.xs),
-            child: Text(helperText!, style: theme.textTheme.bodySmall),
+            child: Text(helperText!, style: helperStyle),
           ),
       ],
     );
+    // A text field brings its own 12 pt of padding, so the row adds none below.
+    return ios
+        ? GroupedRow.content(
+            padding: EdgeInsets.fromLTRB(
+              Space.lg,
+              Space.sm,
+              Space.lg,
+              childAnnouncesLabel ? 0 : Space.sm,
+            ),
+            child: column,
+          )
+        : column;
   }
 }
 
@@ -56,7 +93,10 @@ class FieldError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = context.semantic.capacity;
-    final cupertino = isCupertinoPlatform(Theme.of(context).platform);
+    final ios = _ios(context);
+    final style = ios
+        ? context.appText.iosCaption
+        : Theme.of(context).textTheme.bodySmall;
     return Padding(
       padding: const EdgeInsets.only(top: Space.xs),
       child: Semantics(
@@ -65,19 +105,13 @@ class FieldError extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              cupertino
-                  ? CupertinoIcons.exclamationmark_circle
-                  : Icons.error_outline,
+              ios ? CupertinoIcons.exclamationmark_circle : Icons.error_outline,
               size: 18,
               color: color,
             ),
             const SizedBox(width: Space.xs),
             Expanded(
-              child: Text(
-                message,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: color),
-              ),
+              child: Text(message, style: style?.copyWith(color: color)),
             ),
           ],
         ),
@@ -86,9 +120,15 @@ class FieldError extends StatelessWidget {
   }
 }
 
-/// A single-line (or multi-line) text input: Cupertino on iOS, Material on
-/// Android, labelled above and showing [errorText] below.
-class AdaptiveTextField extends StatelessWidget {
+/// A single-line (or multi-line) text input: a Material field on Android, a
+/// borderless field in a grouped row on iOS. Labelled and showing [errorText]
+/// below.
+///
+/// [inline] puts the label left and a short value right (a number such as an
+/// estimate, with its [unit] after it): a trailing field in a row on iOS, a
+/// field with a suffix on Android. On iOS the whole row is the tap target; at
+/// large text sizes the label moves above the value so it never truncates.
+class AdaptiveTextField extends StatefulWidget {
   const AdaptiveTextField({
     super.key,
     required this.label,
@@ -103,6 +143,10 @@ class AdaptiveTextField extends StatelessWidget {
     this.onSubmitted,
     this.maxLines = 1,
     this.leading,
+    this.focusNode,
+    this.inline = false,
+    this.unit,
+    this.unitSpoken,
   });
 
   final String label;
@@ -120,77 +164,285 @@ class AdaptiveTextField extends StatelessWidget {
   /// A control left of the field on the same row, under the label (the
   /// checkbox of a milestone).
   final Widget? leading;
+  final FocusNode? focusNode;
+
+  /// Label left, short value right (numbers).
+  final bool inline;
+
+  /// What the number counts, shown after it ("min", "%").
+  final String? unit;
+
+  /// [unit] as a screen reader says it ("minutes", "percent").
+  final String? unitSpoken;
+
+  @override
+  State<AdaptiveTextField> createState() => _AdaptiveTextFieldState();
+}
+
+class _AdaptiveTextFieldState extends State<AdaptiveTextField> {
+  FocusNode? _ownFocus;
+
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+
+  @override
+  void dispose() {
+    _ownFocus?.dispose();
+    super.dispose();
+  }
+
+  String get _semanticLabel => widget.unitSpoken == null
+      ? widget.label
+      : '${widget.label}, ${widget.unitSpoken}';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final invalid = errorText != null;
+    final invalid = widget.errorText != null;
+    if (_ios(context)) {
+      return widget.inline
+          ? _iosInline(context, scheme)
+          : _iosStacked(context, scheme);
+    }
     final borderColor = invalid ? context.semantic.capacity : scheme.outline;
-    final Widget field = isCupertinoPlatform(theme.platform)
-        ? CupertinoTextField(
-            controller: controller,
-            autofocus: autofocus,
-            textInputAction: textInputAction,
-            keyboardType: keyboardType,
-            textCapitalization: textCapitalization,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            minLines: 1,
-            maxLines: maxLines,
-            padding: const EdgeInsets.all(Space.md),
-            style: TextStyle(
-              fontFamily: kIosSystemFontFamily,
-              fontSize: 17,
-              color: scheme.onSurface,
-            ),
-            cursorColor: scheme.primary,
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              border: Border.all(color: borderColor),
-              borderRadius: const BorderRadius.all(Radii.block),
-            ),
-          )
-        : TextField(
-            controller: controller,
-            autofocus: autofocus,
-            textInputAction: textInputAction,
-            keyboardType: keyboardType,
-            textCapitalization: textCapitalization,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            minLines: 1,
-            maxLines: maxLines,
-            decoration: InputDecoration(
-              enabledBorder: OutlineInputBorder(
-                borderRadius: const BorderRadius.all(Radii.block),
-                borderSide: BorderSide(color: borderColor),
-              ),
+    final field = TextField(
+      controller: widget.controller,
+      focusNode: _focus,
+      autofocus: widget.autofocus,
+      textInputAction: widget.textInputAction,
+      keyboardType: widget.keyboardType,
+      textCapitalization: widget.textCapitalization,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      minLines: 1,
+      maxLines: widget.maxLines,
+      decoration: InputDecoration(
+        suffixText: widget.unit,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: const BorderRadius.all(Radii.block),
+          borderSide: BorderSide(color: borderColor),
+        ),
+      ),
+    );
+    return LabeledField(
+      label: widget.label,
+      childAnnouncesLabel: true,
+      errorText: widget.errorText,
+      helperText: widget.helperText,
+      child: _withLeading(
+        Semantics(label: _semanticLabel, textField: true, child: field),
+      ),
+    );
+  }
+
+  Widget _withLeading(Widget field) => widget.leading == null
+      ? field
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            widget.leading!,
+            const SizedBox(width: Space.sm),
+            Expanded(child: field),
+          ],
+        );
+
+  CupertinoTextField _cupertinoField(
+    BuildContext context,
+    ColorScheme scheme, {
+    TextAlign textAlign = TextAlign.start,
+    // 12 pt above and below one line of 17 pt text: a 46 pt tap target.
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(vertical: Space.md),
+  }) => CupertinoTextField.borderless(
+    controller: widget.controller,
+    focusNode: _focus,
+    autofocus: widget.autofocus,
+    textInputAction: widget.textInputAction,
+    keyboardType: widget.keyboardType,
+    textCapitalization: widget.textCapitalization,
+    onChanged: widget.onChanged,
+    onSubmitted: widget.onSubmitted,
+    minLines: 1,
+    maxLines: widget.maxLines,
+    textAlign: textAlign,
+    textAlignVertical: TextAlignVertical.center,
+    padding: padding,
+    style: context.appText.iosBody.copyWith(color: scheme.onSurface),
+    cursorColor: scheme.primary,
+  );
+
+  /// Label above the value, as a stacked row (titles, descriptions).
+  Widget _iosStacked(BuildContext context, ColorScheme scheme) {
+    final field = Semantics(
+      label: _semanticLabel,
+      textField: true,
+      child: _cupertinoField(context, scheme),
+    );
+    return LabeledField(
+      label: widget.label,
+      childAnnouncesLabel: true,
+      errorText: widget.errorText,
+      helperText: widget.helperText,
+      child: _withLeading(field),
+    );
+  }
+
+  /// Label left, number right, the whole row focusing the field.
+  Widget _iosInline(BuildContext context, ColorScheme scheme) {
+    final text = context.appText;
+    final scaler = MediaQuery.textScalerOf(context);
+    final unit = widget.unit;
+    final unitText = unit == null
+        ? null
+        : ExcludeSemantics(
+            child: Text(
+              unit,
+              style: text.iosBody.copyWith(color: scheme.onSurfaceVariant),
             ),
           );
-    return LabeledField(
-      label: label,
-      errorText: errorText,
-      helperText: helperText,
-      child: leading == null
-          ? Semantics(label: label, textField: true, child: field)
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                leading!,
-                const SizedBox(width: Space.sm),
-                Expanded(
-                  child: Semantics(label: label, textField: true, child: field),
-                ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Inside the row padding. When the label would be squeezed (large
+        // text on a narrow window) it moves above the value.
+        final stacked = constraints.maxWidth < scaler.scale(280);
+        final field = Semantics(
+          container: true,
+          label: _semanticLabel,
+          textField: true,
+          child: _cupertinoField(
+            context,
+            scheme,
+            textAlign: stacked ? TextAlign.start : TextAlign.end,
+            padding: const EdgeInsets.symmetric(vertical: Space.md),
+          ),
+        );
+        final value = Row(
+          mainAxisSize: stacked ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            stacked
+                ? Expanded(child: field)
+                : SizedBox(width: scaler.scale(72), child: field),
+            if (unitText != null) ...[
+              const SizedBox(width: Space.xs),
+              unitText,
+            ],
+          ],
+        );
+        // The field announces the label; the visible copy is not read twice.
+        final label = ExcludeSemantics(
+          child: Text(
+            widget.label,
+            style: text.iosBody.copyWith(color: scheme.onSurface),
+          ),
+        );
+        return GroupedRow.content(
+          // The row is the target; the field inside focuses itself.
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: _focus.requestFocus,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: Space.iosMinTarget - 2 * Space.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (stacked) ...[
+                    label,
+                    value,
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(child: label),
+                        const SizedBox(width: Space.md),
+                        value,
+                      ],
+                    ),
+                  if (widget.errorText != null)
+                    FieldError(message: widget.errorText!),
+                  if (widget.errorText == null && widget.helperText != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.xs),
+                      child: Text(widget.helperText!, style: text.iosCaption),
+                    ),
+                ],
+              ),
             ),
+          ),
+        );
+      },
     );
   }
 }
 
-/// A text-style action with an icon, for "Add milestone" style rows: a
-/// Cupertino button on iOS, a Material text button on Android. At least 48 dp
-/// tall.
+/// A switch with its label on one row: a Material list tile on Android, a
+/// grouped row with a Cupertino switch on iOS. The whole row toggles.
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ios(context)) {
+      return SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(label),
+        value: value,
+        onChanged: onChanged,
+      );
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      container: true,
+      label: label,
+      toggled: value,
+      onTap: () => onChanged(!value),
+      excludeSemantics: true,
+      child: GroupedRow.content(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: () => onChanged(!value),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: Space.iosMinTarget - 2 * Space.sm,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: context.appText.iosBody.copyWith(
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Space.md),
+                CupertinoSwitch(
+                  value: value,
+                  activeTrackColor: scheme.primary,
+                  onChanged: onChanged,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A text-style action with an icon, for "Add milestone" style rows: a tinted
+/// grouped row on iOS, a Material text button on Android. At least 44 pt
+/// (iOS) or 48 dp (Android) tall.
 class InlineActionButton extends StatelessWidget {
   const InlineActionButton({
     super.key,
@@ -208,27 +460,12 @@ class InlineActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (isCupertinoPlatform(theme.platform)) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: CupertinoButton(
-          padding: EdgeInsets.zero,
-          minimumSize: const Size(44, 48),
-          onPressed: onPressed,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(iosIcon, size: 20),
-              const SizedBox(width: Space.xs),
-              Flexible(
-                child: Text(
-                  label,
-                  style: const TextStyle(fontFamily: kIosSystemFontFamily),
-                ),
-              ),
-            ],
-          ),
-        ),
+    if (_ios(context)) {
+      return GroupedRow(
+        title: label,
+        tinted: true,
+        leading: Icon(iosIcon, size: 20, color: theme.colorScheme.primary),
+        onTap: onPressed,
       );
     }
     return Align(
@@ -243,7 +480,8 @@ class InlineActionButton extends StatelessWidget {
 }
 
 /// A tappable row that shows a value and opens a picker (a date, a type): a
-/// bordered block with the value and a chevron, labelled above like a field.
+/// bordered block with the value and a chevron, labelled above, on Android; a
+/// label-left, value-right row with a chevron on iOS.
 class PickerField extends StatelessWidget {
   const PickerField({
     super.key,
@@ -251,6 +489,7 @@ class PickerField extends StatelessWidget {
     required this.value,
     required this.onTap,
     this.errorText,
+    this.helperText,
     this.placeholder = 'Choose',
   });
 
@@ -258,20 +497,36 @@ class PickerField extends StatelessWidget {
   final String? value;
   final VoidCallback onTap;
   final String? errorText;
+
+  /// A hint under the field ("Plans 2 h. Change in Settings.").
+  final String? helperText;
   final String placeholder;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final cupertino = isCupertinoPlatform(theme.platform);
+    final spoken = '$label, ${value ?? placeholder}';
+    if (_ios(context)) {
+      return GroupedRow(
+        title: label,
+        subtitle: errorText == null ? helperText : null,
+        value: value ?? placeholder,
+        valuePlaceholder: value == null,
+        chevron: true,
+        onTap: onTap,
+        semanticLabel: spoken,
+        error: errorText == null ? null : FieldError(message: errorText!),
+      );
+    }
     final invalid = errorText != null;
     return LabeledField(
       label: label,
       errorText: errorText,
+      helperText: helperText,
       child: Semantics(
         button: true,
-        label: '$label, ${value ?? placeholder}',
+        label: spoken,
         excludeSemantics: true,
         onTap: onTap,
         child: InkWell(
@@ -284,7 +539,6 @@ class PickerField extends StatelessWidget {
               vertical: Space.md,
             ),
             decoration: BoxDecoration(
-              color: cupertino ? scheme.surface : null,
               border: Border.all(
                 color: invalid ? context.semantic.capacity : scheme.outline,
               ),
@@ -304,11 +558,9 @@ class PickerField extends StatelessWidget {
                 ),
                 const SizedBox(width: Space.sm),
                 Icon(
-                  cupertino
-                      ? CupertinoIcons.chevron_forward
-                      : Icons.arrow_drop_down,
+                  Icons.arrow_drop_down,
                   color: scheme.onSurfaceVariant,
-                  size: cupertino ? 18 : 24,
+                  size: 24,
                 ),
               ],
             ),
@@ -319,8 +571,85 @@ class PickerField extends StatelessWidget {
   }
 }
 
-/// The scrolling frame of a form: gutter padding, readable width, even spacing
-/// between [children], and the keyboard dismissed by dragging.
+/// Free content inside a [FormSection] (a progress bar, a message): a plain
+/// widget on Android, a padded grouped row on iOS.
+class FormBlock extends StatelessWidget {
+  const FormBlock({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      _ios(context) ? GroupedRow.content(child: child) : child;
+}
+
+/// A group of related fields: an inset grouped section with an optional
+/// header and footer on iOS; on Android a heading above the fields, with the
+/// footer text below them.
+class FormSection extends StatelessWidget {
+  const FormSection({
+    super.key,
+    this.header,
+    this.footer,
+    this.footerWidget,
+    required this.children,
+  });
+
+  final String? header;
+  final String? footer;
+  final Widget? footerWidget;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_ios(context)) {
+      return GroupedSection(
+        header: header,
+        footer: footer,
+        footerWidget: footerWidget,
+        children: children,
+      );
+    }
+    final theme = Theme.of(context);
+    final footerChild =
+        footerWidget ??
+        (footer == null
+            ? null
+            : Text(footer!, style: theme.textTheme.bodySmall));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (header != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.sm),
+            child: Semantics(
+              header: true,
+              child: Text(
+                header!,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+          ),
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox(height: Space.lg),
+          children[i],
+        ],
+        if (footerChild != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.sm),
+            child: footerChild,
+          ),
+      ],
+    );
+  }
+}
+
+/// The scrolling frame of a form: readable width, the keyboard dismissed by
+/// dragging. Android adds the gutter and an even gap between [children]; on
+/// iOS the children are sections that carry their own margins, so every child
+/// must be a section (or build one): a loose child would sit flush to the edge.
 class FormPage extends StatelessWidget {
   const FormPage({super.key, required this.children});
 
@@ -329,10 +658,13 @@ class FormPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gutter = pageGutter(context);
+    final ios = _ios(context);
     return SafeArea(
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(gutter, Space.lg, gutter, Space.xxl),
+        padding: ios
+            ? const EdgeInsets.only(bottom: Space.xxl)
+            : EdgeInsets.fromLTRB(gutter, Space.lg, gutter, Space.xxl),
         child: Align(
           alignment: AlignmentDirectional.topStart,
           child: ConstrainedBox(
@@ -341,7 +673,7 @@ class FormPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0) const SizedBox(height: Space.lg),
+                  if (!ios && i > 0) const SizedBox(height: Space.lg),
                   children[i],
                 ],
               ],

@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import 'grouped_list.dart';
 import 'page_scaffold.dart';
 
 /// One row of a settings-shaped list. Exactly one of [subtitle] and [value]
@@ -81,41 +81,19 @@ class SettingsSection extends StatelessWidget {
 
   Widget _ios(BuildContext context, ThemeData theme) {
     final scheme = theme.colorScheme;
-    return CupertinoListSection.insetGrouped(
-      header: header == null ? null : Text(header!.toUpperCase()),
-      backgroundColor: theme.scaffoldBackgroundColor,
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(10)),
-      ),
-      separatorColor: scheme.outlineVariant,
+    return GroupedSection(
+      header: header,
       children: [
         for (final t in tiles)
-          CupertinoListTile.notched(
+          GroupedRow(
             leading: t.iosIcon == null
                 ? null
                 : Icon(t.iosIcon, color: scheme.primary),
-            title: Text(
-              t.title,
-              style: TextStyle(
-                color: t.isAction ? scheme.primary : scheme.onSurface,
-              ),
-            ),
-            subtitle: t.subtitle == null
-                ? null
-                : Text(
-                    t.subtitle!,
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-            additionalInfo: t.value == null
-                ? null
-                : Text(
-                    t.value!,
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-            trailing: t.onTap != null && !t.isAction
-                ? const CupertinoListTileChevron()
-                : null,
+            title: t.title,
+            subtitle: t.subtitle,
+            value: t.value,
+            tinted: t.isAction,
+            chevron: t.onTap != null && !t.isAction,
             onTap: t.onTap,
           ),
       ],

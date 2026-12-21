@@ -53,7 +53,8 @@ class SubjectTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(top: Space.xs + 2),
+                    // Centers the swatch on the first line of the name.
+                    padding: const EdgeInsets.only(top: Space.xs),
                     child: SubjectSwatch(
                       colorIndex: subject.colorIndex,
                       size: 16,
@@ -73,9 +74,7 @@ class SubjectTile extends StatelessWidget {
                         const SizedBox(height: Space.xs),
                         Text(
                           countsLine(summary),
-                          style: context.appText.numeric.copyWith(
-                            fontSize: 14,
-                            height: 20 / 14,
+                          style: context.appText.numericSmall.copyWith(
                             color: muted,
                           ),
                         ),

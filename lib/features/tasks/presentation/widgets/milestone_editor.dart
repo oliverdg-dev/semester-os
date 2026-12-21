@@ -2,7 +2,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_theme.dart';
-import '../../../../app/theme/tokens.dart';
 import '../../../../core/widgets/form_widgets.dart';
 import '../../domain/milestone.dart';
 import '../task_form_copy.dart';
@@ -59,18 +58,10 @@ class MilestoneEditor extends StatelessWidget {
     final theme = Theme.of(context);
     final cupertino = isCupertinoPlatform(theme.platform);
     final muted = theme.colorScheme.onSurfaceVariant;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FormSection(
+      header: TaskFormCopy.milestonesLabel,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            TaskFormCopy.milestonesLabel,
-            style: theme.textTheme.titleMedium,
-          ),
-        ),
-        for (var i = 0; i < drafts.length; i++) ...[
-          const SizedBox(height: Space.md),
+        for (var i = 0; i < drafts.length; i++)
           KeyedSubtree(
             key: drafts[i].key,
             child: Column(
@@ -82,24 +73,27 @@ class MilestoneEditor extends StatelessWidget {
                   errorText: errors[i],
                   textInputAction: TextInputAction.done,
                   onChanged: (_) => onChanged(i),
-                  leading: Semantics(
-                    label: 'Milestone ${i + 1} done',
-                    checked: drafts[i].done,
-                    child: cupertino
-                        ? CupertinoCheckbox(
-                            value: drafts[i].done,
-                            onChanged: (v) {
-                              drafts[i].done = v ?? false;
-                              onChanged(i);
-                            },
-                          )
-                        : Checkbox(
-                            value: drafts[i].done,
-                            onChanged: (v) {
-                              drafts[i].done = v ?? false;
-                              onChanged(i);
-                            },
-                          ),
+                  // One node: the checkbox with its name ("Milestone 1 done").
+                  leading: MergeSemantics(
+                    child: Semantics(
+                      label: 'Milestone ${i + 1} done',
+                      checked: drafts[i].done,
+                      child: cupertino
+                          ? CupertinoCheckbox(
+                              value: drafts[i].done,
+                              onChanged: (v) {
+                                drafts[i].done = v ?? false;
+                                onChanged(i);
+                              },
+                            )
+                          : Checkbox(
+                              value: drafts[i].done,
+                              onChanged: (v) {
+                                drafts[i].done = v ?? false;
+                                onChanged(i);
+                              },
+                            ),
+                    ),
                   ),
                 ),
                 Align(
@@ -144,7 +138,6 @@ class MilestoneEditor extends StatelessWidget {
               ],
             ),
           ),
-        ],
         InlineActionButton(
           label: TaskFormCopy.addMilestone,
           icon: Icons.add,

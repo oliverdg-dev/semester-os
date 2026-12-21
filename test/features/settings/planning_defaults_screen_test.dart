@@ -1,7 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/app/theme/app_theme.dart';
 import 'package:semester_os/core/database/app_database.dart';
+import 'package:semester_os/core/widgets/grouped_list.dart';
 
 import '../../support/pump_app.dart';
 import '../../support/ui_helpers.dart';
@@ -11,16 +13,34 @@ import '../../support/ui_helpers.dart';
 /// 6 significant difference %, 7 significant difference minutes.
 const _tall = 1800.0;
 
+/// The visible label of each field, exactly as shown. The estimates sit under
+/// the header "Estimates by type (minutes)" and show "min" after the value;
+/// the two thresholds sit under "When to suggest a new plan".
 const _labels = [
-  'Assignment estimate',
-  'Project estimate',
-  'Quiz estimate',
-  'Exam estimate',
-  'Reading estimate',
-  'Other estimate',
-  'Significant difference (%)',
-  'Significant difference (minutes)',
+  'Assignment',
+  'Project',
+  'Quiz',
+  'Exam',
+  'Reading',
+  'Other',
+  'Changes by at least',
+  'And at least',
 ];
+
+/// What a screen reader says for each field: the label and the unit.
+const _spoken = [
+  'Assignment, minutes',
+  'Project, minutes',
+  'Quiz, minutes',
+  'Exam, minutes',
+  'Reading, minutes',
+  'Other, minutes',
+  'Changes by at least, percent',
+  'And at least, minutes',
+];
+
+/// The unit shown after each value.
+const _units = ['min', 'min', 'min', 'min', 'min', 'min', '%', 'min'];
 
 const _columns = [
   'default_estimate_assignment',
@@ -111,10 +131,10 @@ void main() {
         expect(fieldText(tester, i), '${_standard[i]}', reason: _labels[i]);
       }
       expect(find.text('Monday'), findsOneWidget);
-      expect(
-        find.text(isIos ? 'ESTIMATES BY TYPE' : 'Estimates by type'),
-        findsOneWidget,
-      );
+      // Headers read the same on both platforms: sentence case, with the unit.
+      expect(find.text('Estimates by type (minutes)'), findsOneWidget);
+      expect(find.text('When to suggest a new plan'), findsOneWidget);
+      expect(find.text('ESTIMATES BY TYPE'), findsNothing);
     }, variant: bothPlatforms);
 
     testWidgets('iOS: an inset grouped list; Android: Material fields', (
@@ -122,35 +142,119 @@ void main() {
     ) async {
       await openPage(tester);
       if (isIos) {
-        expect(find.byType(CupertinoListSection), findsNWidgets(3));
+        expect(find.byType(GroupedSection), findsNWidgets(3));
         expect(find.byType(CupertinoTextField), findsNWidgets(8));
         expect(find.byType(TextField), findsNothing);
+        expect(find.byType(CupertinoListTile), findsNothing);
       } else {
         expect(find.byType(TextField), findsNWidgets(8));
-        expect(find.byType(CupertinoListSection), findsNothing);
+        expect(find.byType(GroupedSection), findsNothing);
       }
+      final handle = tester.ensureSemantics();
+      for (final label in _spoken) {
+        expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+      }
+      handle.dispose();
+    }, variant: bothPlatforms);
+
+    testWidgets('the unit is stated once: no "(%) (%)" and no "(minutes) '
+        '(minutes)" in any label', (tester) async {
+      await openPage(tester);
+      final handle = tester.ensureSemantics();
+      // Visible text: a label never carries its unit in brackets, the unit
+      // follows the value.
       for (final label in _labels) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.textContaining('('), findsOneWidget, reason: 'header only');
+      expect(find.text('Estimates by type (minutes)'), findsOneWidget);
+      expect(find.text('min'), findsNWidgets(7));
+      expect(find.text('%'), findsOneWidget);
+      // Spoken: each field announces its unit exactly once.
+      expect(
+        find.bySemanticsLabel(
+          RegExp(r'^(?!Estimates by type)[^]*(\(|\)|, \w+, )'),
+        ),
+        findsNothing,
+        reason: 'no bracketed or repeated unit in any field label',
+      );
+      for (var i = 0; i < _labels.length; i++) {
+        expect(find.bySemanticsLabel(_spoken[i]), findsOneWidget);
+        expect(find.text(_units[i]), findsWidgets);
+      }
+      handle.dispose();
+    }, variant: bothPlatforms);
+
+    testWidgets('the threshold rows explain the rule: at least both amounts', (
+      tester,
+    ) async {
+      await openPage(tester);
+      expect(
+        find.text(
+          'SemesterOS suggests a new plan when the time a task really takes '
+          'differs from its estimate by at least this percentage and at '
+          'least this many minutes.',
+        ),
+        findsOneWidget,
+      );
+    }, variant: bothPlatforms);
+
+    testWidgets('iOS section headers are 13 pt regular system text and '
+        'headings', (tester) async {
+      await openPage(tester);
+      final handle = tester.ensureSemantics();
+      for (final header in [
+        'Estimates by type (minutes)',
+        'When to suggest a new plan',
+      ]) {
+        final style = tester.widget<Text>(find.text(header)).style!;
+        expect(style.fontSize, 13, reason: header);
+        expect(style.fontWeight, FontWeight.w400, reason: header);
+        expect(style.fontFamily, kIosSystemFontFamily, reason: header);
         expect(
-          find.bySemanticsLabel(RegExp('^${RegExp.escape(label)}')),
-          findsWidgets,
-          reason: label,
+          tester.getSemantics(find.text(header)).flagsCollection.isHeader,
+          isTrue,
+          reason: header,
         );
       }
-    }, variant: bothPlatforms);
+      handle.dispose();
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('iOS number rows: no decorative boxes, tappable values at '
+        'least 44 pt tall', (tester) async {
+      await openPage(tester);
+      for (final field in tester.widgetList<CupertinoTextField>(
+        find.byType(CupertinoTextField),
+      )) {
+        expect(field.decoration, isNull, reason: 'no outlined box');
+      }
+      for (final field in find.byType(CupertinoTextField).evaluate()) {
+        final size = (field.renderObject! as RenderBox).size;
+        expect(size.height, greaterThanOrEqualTo(44));
+        expect(size.width, greaterThanOrEqualTo(44));
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('Android number fields keep a 3:1 outline (scheme.outline)', (
+      tester,
+    ) async {
+      await openPage(tester);
+      final outline = Theme.of(tester.element(find.byType(TextField).first))
+          .colorScheme
+          .outline;
+      for (final field in tester.widgetList<TextField>(
+        find.byType(TextField),
+      )) {
+        final border = field.decoration!.enabledBorder! as OutlineInputBorder;
+        expect(border.borderSide.color, outline);
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets('every field has its label next to or above it', (
       tester,
     ) async {
       await openPage(tester);
-      for (final label in [
-        'Assignment estimate',
-        'Project estimate',
-        'Quiz estimate',
-        'Exam estimate',
-        'Reading estimate',
-        'Other estimate',
-        'Week starts on',
-      ]) {
+      for (final label in [..._labels, 'Week starts on']) {
         expect(
           find.textContaining(label),
           findsWidgets,
@@ -347,12 +451,8 @@ void main() {
       final error = tester.getTopLeft(
         find.text('Enter minutes from 15 to 480.'),
       );
-      final exam = tester.getTopLeft(
-        find.textContaining('Exam estimate').first,
-      );
-      final reading = tester.getTopLeft(
-        find.textContaining('Reading estimate').first,
-      );
+      final exam = tester.getTopLeft(find.text('Exam'));
+      final reading = tester.getTopLeft(find.text('Reading'));
       expect(error.dy, greaterThan(exam.dy));
       expect(error.dy, lessThan(reading.dy));
     }, variant: bothPlatforms);

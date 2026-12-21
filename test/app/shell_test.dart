@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/grouped_list.dart';
 
 import '../support/pump_app.dart';
 import '../support/ui_helpers.dart';
@@ -76,7 +77,8 @@ void main() {
       await pumpApp(tester, width: 390);
       await tester.tap(find.bySemanticsLabel('Settings'));
       await tester.pumpAndSettle();
-      expect(find.byType(CupertinoListSection), findsOneWidget);
+      expect(find.byType(GroupedSection), findsOneWidget);
+      expect(find.byType(CupertinoListSection), findsNothing);
       expect(find.byType(CupertinoTabBar), findsOneWidget);
       await tester.tap(find.text('About & diagnostics'));
       await tester.pumpAndSettle();

@@ -34,6 +34,9 @@ abstract final class Routes {
   static String about(String branch) => '$branch.settings.about';
   static String planningDefaults(String branch) => '$branch.settings.planning';
 
+  /// Editing a task from Today's "Next deadlines" stays inside the Today tab.
+  static const todayTaskEdit = 'today.task.edit';
+
   // Forms pushed inside the Tasks tab (UX_FLOWS §1).
   static const taskNew = 'tasks.task.new';
   static const taskEdit = 'tasks.task.edit';
@@ -155,7 +158,22 @@ GoRouter buildRouter({UndoRegistry? undo}) {
         branches: [
           StatefulShellBranch(
             observers: observers(),
-            routes: [_branchRoute(Routes.today, const TodayScreen())],
+            routes: [
+              _branchRoute(
+                Routes.today,
+                const TodayScreen(),
+                extra: [
+                  GoRoute(
+                    path: 'task/:id',
+                    name: Routes.todayTaskEdit,
+                    pageBuilder: (_, state) => _page(
+                      state,
+                      TaskFormScreen(taskId: state.pathParameters['id']),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           StatefulShellBranch(
             observers: observers(),

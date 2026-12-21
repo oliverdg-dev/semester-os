@@ -1,11 +1,8 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:semester_scheduler/semester_scheduler.dart' show TaskType;
 
-import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/tokens.dart';
 import '../../../core/config/app_limits.dart';
 import '../../../core/domain/validation.dart';
 import '../../../core/errors/failure.dart';
@@ -25,22 +22,30 @@ import '../domain/planning_defaults.dart';
 abstract final class PlanningDefaultsCopy {
   static const title = 'Planning defaults';
   static const subtitle =
-      'Estimates by type, week start, plan-change threshold';
+      'Estimates by type, week start, when to suggest a new plan';
   static const save = 'Save';
   static const saved = 'Planning defaults saved';
-  static const estimatesHeader = 'Estimates by type';
-  static const weekHeader = 'Week';
-  static const changeHeader = 'Plan changes';
+  static const estimatesHeader = 'Estimates by type (minutes)';
+  static const changeHeader = 'When to suggest a new plan';
   static const weekStartLabel = 'Week starts on';
-  static const diffPctLabel = 'Significant difference (%)';
-  static const diffMinutesLabel = 'Significant difference (minutes)';
-  static const diffHelp =
-      'An estimate change counts as significant from both amounts.';
-  static const minutesUnit = 'minutes';
-  static const percentUnit = '%';
 
-  static String estimateLabel(TaskType type) =>
-      '${TaskFormCopy.typeName(type)} estimate';
+  /// The two amounts of the significant-difference rule (SCHEDULING_ALGORITHM,
+  /// ARCHITECTURE §9): a task whose study time differs from its estimate by at
+  /// least the percentage AND at least the minutes prompts a new plan.
+  static const diffPctLabel = 'Changes by at least';
+  static const diffMinutesLabel = 'And at least';
+  static const diffHelp =
+      'SemesterOS suggests a new plan when the time a task really takes '
+      'differs from its estimate by at least this percentage and at least '
+      'this many minutes.';
+
+  /// Shown after a value, and as a screen reader says it.
+  static const minutesUnit = 'min';
+  static const minutesSpoken = 'minutes';
+  static const percentUnit = '%';
+  static const percentSpoken = 'percent';
+
+  static String estimateLabel(TaskType type) => TaskFormCopy.typeName(type);
 
   static String estimateRange() =>
       'Enter minutes from ${AppLimits.defaultEstimateMinMinutes} to '
@@ -232,47 +237,6 @@ class _PlanningDefaultsBodyState extends ConsumerState<_PlanningDefaultsBody> {
 
   @override
   Widget build(BuildContext context) {
-    final cupertino = isCupertinoPlatform(Theme.of(context).platform);
-    final estimateRows = [
-      for (final type in TaskType.values)
-        _NumberRow(
-          label: PlanningDefaultsCopy.estimateLabel(type),
-          unit: PlanningDefaultsCopy.minutesUnit,
-          controller: _estimates[type]!,
-          errorText: _errors[PlanningDefaults.estimateField(type)],
-          onChanged: () => _edited(PlanningDefaults.estimateField(type)),
-        ),
-    ];
-    final weekRow = _PickerRow(
-      label: PlanningDefaultsCopy.weekStartLabel,
-      value: PlanningDefaultsCopy.weekdayName(_weekStart),
-      onTap: _pickWeekStart,
-    );
-    final changeRows = [
-      _NumberRow(
-        label: PlanningDefaultsCopy.diffPctLabel,
-        unit: PlanningDefaultsCopy.percentUnit,
-        controller: _diffPct,
-        errorText: _errors[PlanningDefaults.significantDiffPctField],
-        onChanged: () => _edited(PlanningDefaults.significantDiffPctField),
-      ),
-      _NumberRow(
-        label: PlanningDefaultsCopy.diffMinutesLabel,
-        unit: PlanningDefaultsCopy.minutesUnit,
-        controller: _diffMinutes,
-        errorText: _errors[PlanningDefaults.significantDiffMinutesField],
-        onChanged: () => _edited(PlanningDefaults.significantDiffMinutesField),
-      ),
-    ];
-    final sections = [
-      _Group(header: PlanningDefaultsCopy.estimatesHeader, rows: estimateRows),
-      _Group(header: PlanningDefaultsCopy.weekHeader, rows: [weekRow]),
-      _Group(
-        header: PlanningDefaultsCopy.changeHeader,
-        footer: PlanningDefaultsCopy.diffHelp,
-        rows: changeRows,
-      ),
-    ];
     return UnsavedChangesGuard(
       hasChanges: _dirty,
       child: DetailScaffold(
@@ -283,183 +247,67 @@ class _PlanningDefaultsBodyState extends ConsumerState<_PlanningDefaultsBody> {
             onPressed: _saving ? null : _save,
           ),
         ],
-        body: SafeArea(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.only(
-              top: cupertino ? 0 : Space.sm,
-              bottom: Space.xxl,
+        body: FormPage(
+          children: [
+            FormSection(
+              header: PlanningDefaultsCopy.estimatesHeader,
+              children: [
+                for (final type in TaskType.values)
+                  AdaptiveTextField(
+                    label: PlanningDefaultsCopy.estimateLabel(type),
+                    unit: PlanningDefaultsCopy.minutesUnit,
+                    unitSpoken: PlanningDefaultsCopy.minutesSpoken,
+                    controller: _estimates[type]!,
+                    inline: true,
+                    keyboardType: TextInputType.number,
+                    errorText: _errors[PlanningDefaults.estimateField(type)],
+                    onChanged: (_) =>
+                        _edited(PlanningDefaults.estimateField(type)),
+                  ),
+              ],
             ),
-            child: Align(
-              alignment: AlignmentDirectional.topStart,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: Space.maxContentWidth,
+            FormSection(
+              children: [
+                PickerField(
+                  label: PlanningDefaultsCopy.weekStartLabel,
+                  value: PlanningDefaultsCopy.weekdayName(_weekStart),
+                  onTap: _pickWeekStart,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: sections,
+              ],
+            ),
+            FormSection(
+              header: PlanningDefaultsCopy.changeHeader,
+              footer: PlanningDefaultsCopy.diffHelp,
+              children: [
+                AdaptiveTextField(
+                  label: PlanningDefaultsCopy.diffPctLabel,
+                  unit: PlanningDefaultsCopy.percentUnit,
+                  unitSpoken: PlanningDefaultsCopy.percentSpoken,
+                  controller: _diffPct,
+                  inline: true,
+                  keyboardType: TextInputType.number,
+                  errorText: _errors[PlanningDefaults.significantDiffPctField],
+                  onChanged: (_) =>
+                      _edited(PlanningDefaults.significantDiffPctField),
                 ),
-              ),
+                AdaptiveTextField(
+                  label: PlanningDefaultsCopy.diffMinutesLabel,
+                  unit: PlanningDefaultsCopy.minutesUnit,
+                  unitSpoken: PlanningDefaultsCopy.minutesSpoken,
+                  controller: _diffMinutes,
+                  inline: true,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  errorText:
+                      _errors[PlanningDefaults.significantDiffMinutesField],
+                  onChanged: (_) =>
+                      _edited(PlanningDefaults.significantDiffMinutesField),
+                ),
+              ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A group of rows under a header: an inset grouped section on iOS, a titled
-/// block of labelled fields on Android.
-class _Group extends StatelessWidget {
-  const _Group({required this.header, required this.rows, this.footer});
-
-  final String header;
-  final String? footer;
-  final List<Widget> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (isCupertinoPlatform(theme.platform)) {
-      final scheme = theme.colorScheme;
-      return CupertinoListSection.insetGrouped(
-        header: Text(header.toUpperCase()),
-        footer: footer == null ? null : Text(footer!),
-        backgroundColor: theme.scaffoldBackgroundColor,
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: const BorderRadius.all(Radius.circular(10)),
-        ),
-        separatorColor: scheme.outlineVariant,
-        children: rows,
-      );
-    }
-    final gutter = pageGutter(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(gutter, Space.lg, gutter, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              header,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ),
-          for (final row in rows) ...[const SizedBox(height: Space.md), row],
-          if (footer != null) ...[
-            const SizedBox(height: Space.sm),
-            Text(footer!, style: theme.textTheme.bodySmall),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// A whole-number setting: a labelled Material field on Android; on iOS a list
-/// row with the value at the trailing edge, its error under the title.
-class _NumberRow extends StatelessWidget {
-  const _NumberRow({
-    required this.label,
-    required this.unit,
-    required this.controller,
-    required this.errorText,
-    required this.onChanged,
-  });
-
-  final String label;
-  final String unit;
-  final TextEditingController controller;
-  final String? errorText;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (!isCupertinoPlatform(theme.platform)) {
-      return AdaptiveTextField(
-        label: '$label ($unit)',
-        controller: controller,
-        keyboardType: TextInputType.number,
-        errorText: errorText,
-        textInputAction: TextInputAction.next,
-        onChanged: (_) => onChanged(),
-      );
-    }
-    final scheme = theme.colorScheme;
-    return CupertinoListTile.notched(
-      // The unit is part of the title, so the field stays narrow and the title
-      // wraps at large text sizes.
-      title: Text('$label ($unit)', style: TextStyle(color: scheme.onSurface)),
-      subtitle: errorText == null ? null : FieldError(message: errorText!),
-      trailing: SizedBox(
-        width: MediaQuery.textScalerOf(context).scale(64),
-        child: Semantics(
-          label: '$label ($unit)',
-          textField: true,
-          child: CupertinoTextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.end,
-            textInputAction: TextInputAction.next,
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.sm,
-              vertical: Space.sm,
-            ),
-            style: TextStyle(
-              fontFamily: kIosSystemFontFamily,
-              fontSize: 17,
-              color: scheme.onSurface,
-            ),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: errorText == null
-                    ? scheme.outlineVariant
-                    : context.semantic.capacity,
-              ),
-              borderRadius: const BorderRadius.all(Radii.chip),
-            ),
-            onChanged: (_) => onChanged(),
-          ),
         ),
       ),
-    );
-  }
-}
-
-/// A choice setting: a bordered picker field on Android; a list row with the
-/// value and a chevron on iOS.
-class _PickerRow extends StatelessWidget {
-  const _PickerRow({
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (!isCupertinoPlatform(theme.platform)) {
-      return PickerField(label: label, value: value, onTap: onTap);
-    }
-    final scheme = theme.colorScheme;
-    return CupertinoListTile.notched(
-      title: Text(label, style: TextStyle(color: scheme.onSurface)),
-      additionalInfo: Text(
-        value,
-        style: TextStyle(color: scheme.onSurfaceVariant),
-      ),
-      trailing: const CupertinoListTileChevron(),
-      onTap: onTap,
     );
   }
 }

@@ -2,8 +2,10 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/database/app_database.dart';
+import 'package:semester_os/core/widgets/form_widgets.dart';
 
 import '../fixtures/seed_semester.dart';
 
@@ -191,4 +193,61 @@ Future<Map<String, Object?>?> rowOf(
         .get(),
   );
   return rows!.isEmpty ? null : rows.first.data;
+}
+
+/// The switch of the [SwitchRow] labelled [label] ("End of day", "Repeat
+/// weekly"): a Material switch on Android, a Cupertino switch on iOS.
+Finder switchOf(String label) => find.descendant(
+  of: find.ancestor(of: find.text(label), matching: find.byType(SwitchRow)),
+  matching: find.byType(isIos ? CupertinoSwitch : Switch),
+);
+
+/// Scrolls to the switch labelled [label] and taps it.
+Future<void> tapSwitch(WidgetTester tester, String label) async {
+  await tester.ensureVisible(switchOf(label));
+  await tester.pumpAndSettle();
+  await tester.tap(switchOf(label));
+  await tester.pumpAndSettle();
+}
+
+/// Whether the switch labelled [label] is on.
+bool switchValue(WidgetTester tester, String label) {
+  final finder = switchOf(label);
+  return isIos
+      ? tester.widget<CupertinoSwitch>(finder).value
+      : tester.widget<Switch>(finder).value;
+}
+
+/// Fails when a paragraph under the page body is cut off: more lines than its
+/// `maxLines`, or a one-line paragraph with an ellipsis that is narrower than
+/// its text. Paragraphs of the navigation bars (their titles are clamped by
+/// the platform) are skipped. Text that wraps is fine; text that is lost is
+/// not.
+void expectNoTruncation(WidgetTester tester, {String? reason}) {
+  final cut = <String>[];
+  void visit(Element element) {
+    final widget = element.widget;
+    if (widget is CupertinoNavigationBar ||
+        widget is CupertinoSliverNavigationBar ||
+        widget is AppBar ||
+        widget is SliverAppBar ||
+        widget is NavigationBar ||
+        widget is CupertinoTabBar) {
+      return;
+    }
+    final render = element.renderObject;
+    if (widget is RichText && render is RenderParagraph) {
+      final clipped =
+          render.overflow == TextOverflow.ellipsis &&
+          !render.softWrap &&
+          render.getMaxIntrinsicWidth(double.infinity) > render.size.width + 1;
+      if (render.didExceedMaxLines || clipped) {
+        cut.add(render.text.toPlainText());
+      }
+    }
+    element.visitChildren(visit);
+  }
+
+  tester.binding.rootElement!.visitChildren(visit);
+  expect(cut, isEmpty, reason: reason ?? 'text cut off');
 }

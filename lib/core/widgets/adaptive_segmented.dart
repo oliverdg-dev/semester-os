@@ -35,17 +35,26 @@ class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
             },
             children: {
               for (final (value, label) in segments)
-                value: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.md,
-                    vertical: Space.sm,
+                // At least 44 pt tall: the system control is 32 pt, which
+                // fails the iOS tap-target guideline.
+                value: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: Space.iosMinTarget,
                   ),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: kIosSystemFontFamily,
-                      color: theme.colorScheme.onSurface,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Space.md,
+                        vertical: Space.sm,
+                      ),
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: kIosSystemFontFamily,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
                     ),
                   ),
                 ),

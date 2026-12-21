@@ -17,6 +17,9 @@ class ScriptedDates {
   /// Dates the forms have asked the picker about, as their initial value.
   final opened = <CivilDate>[];
 
+  /// The first selectable date each form passed to the picker (null: none).
+  final firsts = <CivilDate?>[];
+
   Future<CivilDate?> pick(
     BuildContext context, {
     required CivilDate initial,
@@ -24,6 +27,7 @@ class ScriptedDates {
     CivilDate? last,
   }) async {
     opened.add(initial);
+    firsts.add(first);
     return _queue.isEmpty ? initial : _queue.removeAt(0);
   }
 

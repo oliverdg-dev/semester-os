@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/recovery_app.dart';
 import 'package:semester_os/core/errors/failure.dart';
+import 'package:semester_os/core/widgets/grouped_list.dart';
 
 import '../support/pump_app.dart';
 
@@ -229,8 +230,8 @@ void main() {
     ) async {
       await pumpRecovery(tester);
       expect(find.byType(CupertinoNavigationBar), findsOneWidget);
-      expect(find.byType(CupertinoListSection), findsOneWidget);
-      expect(find.byType(CupertinoListTile), findsNWidgets(3));
+      expect(find.byType(GroupedSection), findsOneWidget);
+      expect(find.byType(GroupedRow), findsNWidgets(3));
       expect(find.byType(AppBar), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   });

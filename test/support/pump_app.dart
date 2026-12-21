@@ -38,6 +38,7 @@ Future<ErrorLog> pumpApp(
   double height = 900,
   AppDatabase? database,
   List<Override> overrides = const [],
+  DateTime? now,
 }) async {
   setWindowSize(tester, width, height);
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -51,7 +52,7 @@ Future<ErrorLog> pumpApp(
       overrides: [
         errorLogProvider.overrideWithValue(log),
         appDatabaseProvider.overrideWithValue(db),
-        clockProvider.overrideWithValue(Clock.fixed(testNow)),
+        clockProvider.overrideWithValue(Clock.fixed(now ?? testNow)),
         ...overrides,
       ],
       child: _CloseDatabaseOnDispose(db: db, child: const SemesterOsApp()),

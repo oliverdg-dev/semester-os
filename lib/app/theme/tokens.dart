@@ -161,12 +161,22 @@ abstract final class Space {
 
   /// Maximum width of a reading column.
   static const double maxContentWidth = 720;
+
+  /// Maximum width of the Android quick-add bottom sheet (Material 3 sheets
+  /// stop at 640 dp on wide windows).
+  static const double sheetMaxWidth = 640;
+
+  /// Minimum height of an iOS list row and of every iOS tap target (HIG 44 pt).
+  static const double iosMinTarget = 44;
 }
 
 /// Corner radii (DESIGN_SYSTEM §4).
 abstract final class Radii {
   static const chip = Radius.circular(4);
   static const block = Radius.circular(8);
+
+  /// Corners of an iOS inset grouped section (settings and forms on iOS).
+  static const group = Radius.circular(10);
   static const sheet = Radius.circular(16);
 }
 

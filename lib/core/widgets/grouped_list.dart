@@ -1,0 +1,303 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+
+import '../../app/theme/app_theme.dart';
+import '../../app/theme/tokens.dart';
+import 'page_scaffold.dart';
+
+/// The iOS inset grouped list (BD6, DESIGN_SYSTEM §7): the building block of
+/// Settings and of every form on iOS. Flutter's `CupertinoListSection` is not
+/// used: its header is 20 pt bold, its footer 17 pt, its tiles truncate their
+/// titles to one line and its margins ignore the page gutter.
+///
+/// - [GroupedSection] draws one rounded group with hairline dividers, an
+///   optional 13 pt header above it and footer below it.
+/// - [GroupedRow] is one row: a title that wraps, an optional value on the
+///   trailing side, an optional chevron, at least 44 pt tall.
+
+/// A rounded group of rows on the page background, with an optional [header]
+/// above it and [footer] below it. Both read in the iOS Footnote style
+/// (13 pt, regular, secondary color) and the header is announced as a heading.
+class GroupedSection extends StatelessWidget {
+  const GroupedSection({
+    super.key,
+    this.header,
+    this.footer,
+    this.footerWidget,
+    required this.children,
+  }) : assert(footer == null || footerWidget == null);
+
+  final String? header;
+  final String? footer;
+
+  /// A footer that is more than plain text (a live preview).
+  final Widget? footerWidget;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final caption = context.appText.iosCaption;
+    final gutter = pageGutter(context);
+    // Header and footer text lines up with the text inside the rows.
+    final inset = gutter + Space.lg;
+    final footerChild =
+        footerWidget ?? (footer == null ? null : Text(footer!, style: caption));
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (header != null)
+            Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                inset,
+                0,
+                inset,
+                Space.sm,
+              ),
+              child: Semantics(
+                header: true,
+                child: Text(header!, style: caption),
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: gutter),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.all(Radii.group),
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: scheme.surface),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < children.length; i++) ...[
+                      if (i > 0)
+                        Container(
+                          height: _hairline,
+                          margin: const EdgeInsetsDirectional.only(
+                            start: Space.lg,
+                          ),
+                          color: scheme.outlineVariant,
+                        ),
+                      children[i],
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (footerChild != null)
+            Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                inset,
+                Space.sm,
+                inset,
+                0,
+              ),
+              child: footerChild,
+            ),
+        ],
+      ),
+    );
+  }
+
+  static const _hairline = 0.5;
+}
+
+/// One row of a [GroupedSection]. Either a [title] row (with an optional
+/// [subtitle], [value], [leading] and [trailing]) or a [child] row for custom
+/// content such as a text field. Text wraps at large sizes; nothing is
+/// ellipsized. A row with [onTap] highlights while pressed and is announced as
+/// a button.
+class GroupedRow extends StatelessWidget {
+  const GroupedRow({
+    super.key,
+    required String this.title,
+    this.subtitle,
+    this.value,
+    this.valuePlaceholder = false,
+    this.leading,
+    this.trailing,
+    this.chevron = false,
+    this.tinted = false,
+    this.onTap,
+    this.error,
+    this.semanticLabel,
+  }) : child = null,
+       padding = null;
+
+  /// A row around custom [child] content, with the row padding and minimum
+  /// height. [onTap] makes the whole row tappable.
+  const GroupedRow.content({
+    super.key,
+    required Widget this.child,
+    this.onTap,
+    this.padding,
+  }) : title = null,
+       subtitle = null,
+       value = null,
+       valuePlaceholder = false,
+       leading = null,
+       trailing = null,
+       chevron = false,
+       tinted = false,
+       error = null,
+       semanticLabel = null;
+
+  final String? title;
+  final String? subtitle;
+
+  /// The current setting, at the trailing side.
+  final String? value;
+
+  /// [value] is a prompt ("Choose a date"), shown in the secondary color.
+  final bool valuePlaceholder;
+  final Widget? leading;
+  final Widget? trailing;
+  final bool chevron;
+
+  /// An action row ("Add milestone"): the title in the tint color.
+  final bool tinted;
+  final VoidCallback? onTap;
+  final Widget? child;
+
+  /// Replaces the default row padding (a [GroupedRow.content] row only).
+  final EdgeInsetsGeometry? padding;
+
+  /// A validation message under the row, with its icon.
+  final Widget? error;
+
+  /// Replaces the merged text of the row for a screen reader.
+  final String? semanticLabel;
+
+  static const _valueShare = 0.6;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = context.appText;
+    final Widget body;
+    if (child != null) {
+      body = child!;
+    } else {
+      final titleStyle = text.iosBody.copyWith(
+        color: tinted ? scheme.primary : scheme.onSurface,
+      );
+      body = LayoutBuilder(
+        builder: (context, constraints) => Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: Space.md)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title!, style: titleStyle),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: Space.xs),
+                    Text(subtitle!, style: text.iosCaption),
+                  ],
+                ],
+              ),
+            ),
+            if (value != null) ...[
+              const SizedBox(width: Space.md),
+              // The value takes the room it needs, up to 60% of the row, then
+              // wraps; the title wraps in what is left. Nothing is cut off.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * _valueShare,
+                ),
+                child: Text(
+                  value!,
+                  textAlign: TextAlign.end,
+                  style: text.iosBody.copyWith(
+                    color: valuePlaceholder
+                        ? scheme.primary
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+            ?trailing,
+            if (chevron) ...[
+              const SizedBox(width: Space.sm),
+              Icon(
+                CupertinoIcons.chevron_forward,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: Space.iosMinTarget),
+      child: Padding(
+        padding:
+            padding ??
+            EdgeInsets.symmetric(
+              horizontal: Space.lg,
+              vertical: child != null ? Space.sm : Space.md,
+            ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Align(alignment: AlignmentDirectional.centerStart, child: body),
+            ?error,
+          ],
+        ),
+      ),
+    );
+    if (onTap == null) return row;
+    // One announcement for the whole row: "Subject, No subject".
+    final spoken = semanticLabel ?? [?title, ?subtitle, ?value].join(', ');
+    return Semantics(
+      button: true,
+      label: spoken.isEmpty ? null : spoken,
+      excludeSemantics: spoken.isNotEmpty,
+      onTap: onTap,
+      child: _Pressable(onTap: onTap!, child: row),
+    );
+  }
+}
+
+/// Tap target with the iOS pressed highlight. Keeps the row's semantics: the
+/// caller wraps it in a button [Semantics].
+class _Pressable extends StatefulWidget {
+  const _Pressable({required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _pressed = false;
+
+  void _set(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onTapDown: (_) => _set(true),
+      onTapUp: (_) => _set(false),
+      onTapCancel: () => _set(false),
+      child: ColoredBox(
+        color: _pressed ? scheme.surfaceContainerHighest : Colors.transparent,
+        child: widget.child,
+      ),
+    );
+  }
+}

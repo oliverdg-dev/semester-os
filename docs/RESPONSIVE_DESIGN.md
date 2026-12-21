@@ -39,6 +39,7 @@ The mini session bar sits above the NavigationBar (Android compact) or tab bar (
 ## 4. Text scaling and orientation
 
 - Tested at text scale 1.0, 1.5 and 2.0. At ≥ 1.3 the planner forces the agenda layout at every width.
+- Forms and settings (quick add, the task and subject forms, Settings, Planning defaults) at text scale 2.0 on 360×800 and 852×393: no label is cut off. iOS rows wrap their titles, and a number row moves its label above the value when the row is narrower than 280 pt at the current text size; the Android quick-add sheet stacks its date and time fields above 1.15× text or below 360 dp and is at most 640 dp wide. Asserted by `test/features/design_gate_test.dart` (`expectNoTruncation`).
 - Landscape phones use the compact layout with the NavigationBar; every page scrolls (PageScaffold), so content never clips. `test/app/shell_test.dart` covers 852×393 and 667×375 at text scale 2.0 on every tab and platform.
 - No fixed heights on text containers; lists use lazy builders.
 

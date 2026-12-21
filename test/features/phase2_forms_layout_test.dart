@@ -107,10 +107,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Choose a date'));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byType(Switch));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byType(Switch));
-        await tester.pumpAndSettle();
+        await tapSwitch(tester, 'Repeat weekly');
         await tester.ensureVisible(find.text('Choose an end date'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Choose an end date'));
@@ -193,12 +190,14 @@ void main() {
         await tester.pumpAndSettle();
         noOverflow(tester, 'quick add from Today');
         await typeInto(tester, 0, 'A task with a rather long title indeed');
+        await tester.ensureVisible(find.text('Choose a date'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Choose a date'));
         await tester.pumpAndSettle();
         await confirmDatePicker(tester);
         await tapSave(tester);
         noOverflow(tester, 'Today after saving');
-        expect(find.text('Nothing planned today'), findsOneWidget);
+        expect(find.text('No sessions planned yet'), findsOneWidget);
       }, variant: bothPlatforms);
     });
   }
