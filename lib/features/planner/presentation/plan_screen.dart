@@ -148,6 +148,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     if (failed != null) {
       state = ErrorState(
         error: failed.error!,
+        goToToday: true,
         onRetry: () {
           ref.invalidate(taskListProvider);
           ref.invalidate(studySessionsProvider);

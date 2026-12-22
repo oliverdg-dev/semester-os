@@ -61,7 +61,11 @@ class TaskFormScreen extends ConsumerWidget {
           ),
           error: (error, _) => DetailScaffold(
             title: TaskFormCopy.editTitle,
-            body: ErrorState(error: error),
+            body: ErrorState(
+              error: error,
+              goToToday: true,
+              onRetry: () => ref.invalidate(taskProvider(id)),
+            ),
           ),
           data: (detail) => detail == null
               ? DetailScaffold(

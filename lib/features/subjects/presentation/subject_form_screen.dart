@@ -61,7 +61,11 @@ class SubjectFormScreen extends ConsumerWidget {
             ),
             error: (error, _) => DetailScaffold(
               title: SubjectFormCopy.newTitle,
-              body: ErrorState(error: error),
+              body: ErrorState(
+                error: error,
+                goToToday: true,
+                onRetry: () => ref.invalidate(subjectSummariesProvider),
+              ),
             ),
             data: (summaries) => _SubjectFormBody(
               initialColor: nextColorIndex(
@@ -79,7 +83,11 @@ class SubjectFormScreen extends ConsumerWidget {
           ),
           error: (error, _) => DetailScaffold(
             title: SubjectFormCopy.editTitle,
-            body: ErrorState(error: error),
+            body: ErrorState(
+              error: error,
+              goToToday: true,
+              onRetry: () => ref.invalidate(subjectProvider(id)),
+            ),
           ),
           data: (subject) => subject == null
               ? DetailScaffold(

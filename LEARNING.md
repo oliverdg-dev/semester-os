@@ -77,3 +77,4 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-22: A childless `DecoratedBox` in a `FractionallySizedBox` with only `widthFactor` is 0 dp tall: all load bars rendered empty while every widget test passed. Assert rendered sizes, not only widget presence, and look at the screen on a device.
 - 2026-12-22: A widget test can pass while its tap lands outside the window (Flutter only prints "Warning: A call to tap()"). Treat that warning as a failure when reading test output.
 - 2026-12-22: A flag stored as "shown while the data equals the default" comes back when the user restores the default. End such states with an explicit mark written in the same transaction as the change.
+- 2026-12-22: `flutter test integration_test -d <simulator>` replaces the installed app (same bundle id) and the app was gone afterwards, with its data. Never run device tests on the simulator that holds the owner's or demo data; use a dedicated device.

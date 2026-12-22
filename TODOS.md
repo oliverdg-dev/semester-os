@@ -173,4 +173,13 @@
 - Onboarding flow tests: add the unmount teardown so a failing test reports at once instead of hanging.
 - Pre-existing missed taps: `study_times_layout_test.dart` busyEdit at 852x393 and two taps in `session_timer_test.dart` land outside the window, so those tests check layout without opening the target.
 - `read_scan.dart`: strip block comments, and do not cut a `//` inside an SQL string.
-- Before the gate resolves the app shows a blank page for a few milliseconds.
+- Before the gate resolves the app shows a bare themed page for a few milliseconds. The docs define no launch screen, so this is the chosen state (pinned by `test/features/states/launch_state_test.dart`); a real launch screen comes with Phase 9's launch assets.
+- Settings > Reminders and Backup rows, the Notices page, term overload and the weekly review have no loading, empty or error states yet because the screens do not exist; add them with their phases (DESIGN_SYSTEM §11 lists what each needs).
+
+## Follow-ups from states and journey (2026-12-22)
+
+- Device (iPhone 15): onboarding study-time preset checkboxes are exposed to VoiceOver as not enabled ("dimmed") although they work.
+- Device: after the first task with no plan, Today's banner says "Your sessions stay where they are until you accept a new plan." although no sessions exist. Use first-plan wording.
+- `flutter test integration_test -d <device>` installs the test build over the app and the run uninstalled it on the iPhone 15 simulator, deleting its data. Run device journeys only on a dedicated simulator; say so in `tool/test_integration.sh` and refresh its stale "lands in Phase 4" message.
+- A stream that fails after delivering data keeps the last data and only logs; consider a visible stale notice.
+- The journey does not cover a parked ("pause and switch") session across a restart.

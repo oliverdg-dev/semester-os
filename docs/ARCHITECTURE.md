@@ -236,6 +236,8 @@ Triggers that raise the non-modal "Your plan needs attention" banner (never auto
 ## 10. Errors, diagnostics and recovery
 
 - `core/errors/` defines a sealed `Failure` hierarchy; every failure has a stable code `SEM-<AREA>-<NNN>` listed in `docs/ERRORS.md` with user message, cause and fix. A test fails if a failure class has no row.
+- Screen states: a provider that reads the database retries once after 200 ms (`databaseReadRetry`), then the screen shows `ErrorState` with its code and a Retry that invalidates the page's providers (the failed one is read once more). `ref.watch(provider).value ?? fallback` is allowed only for optional reads (DESIGN_SYSTEM §11); a required read that is not loaded shows `DelayedProgress`, one that failed shows `ErrorState`. The first-run decision (`onboardingGateProvider`) never fails the app open: an unreadable file opens Today and logs.
+- Journey tests: `test/journey/core_journey_test.dart` (in `./tool/check.sh`) runs the first week through the real UI on a database file with a fixed clock, two restarts (the app and its ProviderContainer disposed, the file closed and reopened), and a midnight; `integration_test/core_journey_test.dart` (`tool/test_integration.sh <device-id>`) runs the install-to-restart path on a device with the real clock.
 - Global hooks: `FlutterError.onError` and `PlatformDispatcher.instance.onError` record the failure and show ErrorState (Retry / Go to Today). No silent catch-alls in features.
 - Ring buffer of the last 200 error and lifecycle events. Entries hold code, exception type and stack frames only, never `toString()` of foreign exceptions (those can contain backup content or SQL).
 - Settings > About: app version, schema version, database size, last error code, "Copy diagnostics".

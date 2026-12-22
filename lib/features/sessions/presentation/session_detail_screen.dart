@@ -80,10 +80,15 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     final busy = ref.watch(sessionBusyProvider);
 
     final Widget body;
-    if (sessions.hasError && !sessions.hasValue) {
+    final failed = [sessions, tasks].where((v) => v.hasError && !v.hasValue);
+    if (failed.isNotEmpty) {
       body = ErrorState(
-        error: sessions.error!,
-        onRetry: () => ref.invalidate(studySessionsProvider),
+        error: failed.first.error!,
+        goToToday: true,
+        onRetry: () {
+          ref.invalidate(studySessionsProvider);
+          ref.invalidate(taskListProvider);
+        },
       );
     } else if (!sessions.hasValue || !tasks.hasValue) {
       body = const DelayedProgress();

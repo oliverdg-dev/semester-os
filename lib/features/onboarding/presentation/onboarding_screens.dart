@@ -172,7 +172,7 @@ class OnboardingCustomTimesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DetailScaffold(
     title: StudyTimesCopy.title,
-    body: const StudyTimesEditor(),
+    body: const StudyTimesEditor(goToToday: false),
     bottomBar: SafeArea(
       child: OnboardingActions(
         primaryLabel: OnboardingCopy.continueLabel,

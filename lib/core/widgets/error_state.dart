@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router.dart';
 import '../../app/theme/tokens.dart';
 import '../errors/failure.dart';
 
@@ -11,11 +13,16 @@ class ErrorState extends StatelessWidget {
     required this.error,
     this.onRetry,
     this.onGoToToday,
+    this.goToToday = false,
   });
 
   final Object error;
   final VoidCallback? onRetry;
   final VoidCallback? onGoToToday;
+
+  /// Offers "Go to Today" (ERRORS.md, SEM-APP-001) without the screen having
+  /// to wire it: any screen but Today itself and onboarding.
+  final bool goToToday;
 
   @override
   Widget build(BuildContext context) {
@@ -54,9 +61,11 @@ class ErrorState extends StatelessWidget {
                       onPressed: onRetry,
                       child: const Text('Retry'),
                     ),
-                  if (onGoToToday != null)
+                  if (onGoToToday != null || goToToday)
                     OutlinedButton(
-                      onPressed: onGoToToday,
+                      onPressed:
+                          onGoToToday ??
+                          () => GoRouter.of(context).goNamed(Routes.today),
                       child: const Text('Go to Today'),
                     ),
                 ],

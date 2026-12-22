@@ -13,6 +13,7 @@ import '../../../core/widgets/adaptive_dialogs.dart';
 import '../../../core/widgets/adaptive_pickers.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
@@ -45,7 +46,13 @@ class SessionEditTimeScreen extends ConsumerWidget {
     }
     final nowMs = ref.read(clockProvider).now().toUtc().millisecondsSinceEpoch;
     final Widget body;
-    if (!sessions.hasValue) {
+    if (sessions.hasError && !sessions.hasValue) {
+      body = ErrorState(
+        error: sessions.error!,
+        goToToday: true,
+        onRetry: () => ref.invalidate(studySessionsProvider),
+      );
+    } else if (!sessions.hasValue) {
       body = const DelayedProgress();
     } else if (session == null) {
       body = const _Notice(SessionCopy.gone, SessionCopy.goneHint);

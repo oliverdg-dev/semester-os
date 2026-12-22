@@ -7,9 +7,13 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_format.dart';
 import '../../../core/time/clock_provider.dart';
+import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/subject_swatch.dart';
+import '../../tasks/application/task_providers.dart';
+import '../application/session_providers.dart';
 import '../domain/session_timing.dart';
 import 'session_actions.dart';
 import 'session_copy.dart';
@@ -78,6 +82,23 @@ class _SessionTimerScreenState extends ConsumerState<SessionTimerScreen> {
   Widget build(BuildContext context) {
     // An action that held the flag may have kept the guard dialog waiting.
     ref.watch(sessionBusyProvider);
+    final failed = [
+      ref.watch(studySessionsProvider),
+      ref.watch(taskListProvider),
+    ].where((v) => v.hasError && !v.hasValue);
+    if (failed.isNotEmpty) {
+      return DetailScaffold(
+        title: SessionCopy.timerTitle,
+        body: ErrorState(
+          error: failed.first.error!,
+          goToToday: true,
+          onRetry: () {
+            ref.invalidate(studySessionsProvider);
+            ref.invalidate(taskListProvider);
+          },
+        ),
+      );
+    }
     return DetailScaffold(
       title: SessionCopy.timerTitle,
       body: WorkingSessionBuilder(
@@ -85,7 +106,7 @@ class _SessionTimerScreenState extends ConsumerState<SessionTimerScreen> {
           if (working != null) _checkGuard(working);
         },
         builder: (context, now, working, loaded) {
-          if (!loaded) return const SizedBox.shrink();
+          if (!loaded) return const DelayedProgress();
           if (working == null) {
             if (_seen) _closeWhenEnded();
             return const _NoSession();

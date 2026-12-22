@@ -40,7 +40,10 @@ class StudyTimesScreen extends StatelessWidget {
 /// weekdays" and the one-off busy times. It scrolls by itself and owns no
 /// navigation bar, so onboarding can show the same editor in its own page.
 class StudyTimesEditor extends ConsumerWidget {
-  const StudyTimesEditor({super.key});
+  const StudyTimesEditor({super.key, this.goToToday = true});
+
+  /// Whether a failed load offers "Go to Today" (not while onboarding).
+  final bool goToToday;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,6 +54,7 @@ class StudyTimesEditor extends ConsumerWidget {
       if (v.hasError && !v.hasValue) {
         return ErrorState(
           error: v.error!,
+          goToToday: goToToday,
           onRetry: () {
             ref.invalidate(studyWindowsProvider);
             ref.invalidate(busyTimesProvider);

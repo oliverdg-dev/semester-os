@@ -84,6 +84,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       error: (error, _) => _Segment.state(
         ErrorState(
           error: error,
+          goToToday: true,
           onRetry: () => ref.invalidate(taskListProvider),
         ),
       ),
@@ -161,6 +162,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       error: (error, _) => _Segment.state(
         ErrorState(
           error: error,
+          goToToday: true,
           onRetry: () => ref.invalidate(subjectSummariesProvider),
         ),
       ),

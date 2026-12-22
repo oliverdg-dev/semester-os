@@ -228,6 +228,8 @@ Settings > Reminders toggle. Turning it on shows "SemesterOS can remind you 10 m
 | Weekly review (no data) | "A quiet week" | "Nothing was planned or studied in the last 7 days." | Plan this week |
 | Notices | "All clear" | "Nothing needs your attention." | — |
 
+**Built (2026-12-22).** Every row except Weekly review and Notices (not built yet: Phase 5 and TODOS.md "Notices page") is on screen with this copy, tested word for word in `test/features/states/empty_states_test.dart`. The Plan's "Generate plan" is the screen's persistent primary button directly under the empty state (it shows progress while it runs), not a second copy of it inside the empty state. Insights shows its empty state with "Go to Today" until the charts arrive. Other empty lines: "Nothing planned for this day." (a day of the Plan with no session), "Everything is planned." (the 7-day tray), "Nothing to schedule" (a proposal with nothing to place), "No session is running" (the timer), "That session no longer exists." (a session that is gone). Loading, error and success states of every screen: DESIGN_SYSTEM §11.
+
 ## 14. Developer menu (debug builds only)
 
 Settings > Developer: "Seed sample semester" (same fixture as tests), "Reset database", "Clock offset" (+1 day, +3 days, Sunday 20:00; not persisted), "Force recovery screen", "Dump database to JSON".

@@ -101,7 +101,11 @@ class PlanningDefaultsScreen extends ConsumerWidget {
           ),
           error: (error, _) => DetailScaffold(
             title: PlanningDefaultsCopy.title,
-            body: ErrorState(error: error),
+            body: ErrorState(
+              error: error,
+              goToToday: true,
+              onRetry: () => ref.invalidate(planningDefaultsProvider),
+            ),
           ),
           data: (defaults) => _PlanningDefaultsBody(initial: defaults),
         );
