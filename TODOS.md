@@ -196,3 +196,9 @@
 - Resizing from expanded to compact (rotation, folding) while Details is open from the plan review pushes the review over Details; Back then drops the proposal (`plan_screen.dart`).
 - A parked session that began before now and ends ahead does not count toward today's daily limit in the scheduler (`busy.dart`), so a day can be planned over the limit.
 - `review_remove_test.dart`: a failing test hangs instead of reporting; add the unmount teardown.
+
+## Security review (2026-12-22)
+
+- Built-in `/security-review` of the branch at `0228841` (against the merge of PR #1): no high or medium findings. Static reading only; no release build was inspected.
+- Backup import (Phase 7): `quick_check` does not reject unexpected triggers or views. No untrusted database can reach the app today; validate the schema and review again when file import or restore ships.
+- Before release: inspect the merged release manifest for permissions and exported components.
