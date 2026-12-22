@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
+import 'package:semester_os/features/planner/presentation/plan_strip.dart';
 
 import '../../support/plan_harness.dart';
 import '../../support/plan_ui.dart';
@@ -58,7 +59,8 @@ void main() {
     expect(find.text(PlanCopy.planUpdated), findsOneWidget);
 
     // The sessions are listed on the Plan tab.
-    expect(find.text(PlanCopy.upcomingHeader), findsOneWidget);
+    // A phone: the day strip over the chosen day (today).
+    expect(find.byType(DayStrip), findsOneWidget);
     expect(find.text('Essay'), findsWidgets);
     final rows = await tester.runAsync(
       () => h.db

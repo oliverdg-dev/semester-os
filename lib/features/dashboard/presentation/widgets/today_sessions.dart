@@ -1,15 +1,13 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/router.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
-import '../../../../core/domain/statuses.dart';
 import '../../../../core/time/civil_format.dart';
 import '../../../../core/time/zone_converter.dart';
 import '../../../../core/widgets/subject_swatch.dart';
-import '../../../sessions/domain/session_timing.dart';
 import '../../../sessions/domain/study_session.dart';
+import '../../../sessions/presentation/session_status.dart';
 import '../../../subjects/domain/subject.dart';
 
 /// Copy of the lists and progress on Today (UX_FLOWS §3, DESIGN_SYSTEM §11).
@@ -25,17 +23,8 @@ abstract final class TodaySectionsCopy {
       : '${formatMinutes(studied)} studied today';
 
   /// Planned, Active, Paused, Completed, Skipped or Missed (DESIGN_SYSTEM §11).
-  static String status(StudySession s, int nowUtcMs) {
-    if (isMissed(s, nowUtcMs)) return 'Missed';
-    if (isParkedPastEnd(s, nowUtcMs)) return 'Paused';
-    return switch (s.status) {
-      SessionStatus.planned => 'Planned',
-      SessionStatus.active => 'Active',
-      SessionStatus.paused => 'Paused',
-      SessionStatus.completed => 'Completed',
-      SessionStatus.skipped => 'Skipped',
-    };
-  }
+  static String status(StudySession s, int nowUtcMs) =>
+      sessionStatusLabel(s, nowUtcMs);
 }
 
 /// Today's sessions in time order (DESIGN_SYSTEM §7 SessionListTile): time
@@ -115,16 +104,6 @@ class _SessionTile extends StatelessWidget {
     zone.fromInstant(at.millisecondsSinceEpoch).minuteOfDay,
   );
 
-  IconData _icon(bool ios, String status) => switch (status) {
-    'Active' => ios ? CupertinoIcons.play_circle : Icons.play_circle_outline,
-    'Paused' => ios ? CupertinoIcons.pause_circle : Icons.pause_circle_outline,
-    'Completed' =>
-      ios ? CupertinoIcons.checkmark_circle : Icons.check_circle_outline,
-    'Skipped' => ios ? CupertinoIcons.forward_end : Icons.skip_next_outlined,
-    'Missed' => ios ? CupertinoIcons.calendar_badge_minus : Icons.event_busy,
-    _ => ios ? CupertinoIcons.clock : Icons.schedule,
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -159,7 +138,11 @@ class _SessionTile extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(_icon(ios, status), size: 16, color: muted),
+                      Icon(
+                        sessionStatusIcon(ios: ios, status: status),
+                        size: 16,
+                        color: muted,
+                      ),
                       const SizedBox(width: Space.xs),
                       Flexible(
                         child: Text(

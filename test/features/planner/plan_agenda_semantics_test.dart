@@ -18,7 +18,10 @@ void main() {
         await h.addSession(ids.reading, '2026-10-13', 17, 30, minutes: 45);
         await h.addSession(ids.essay, '2026-10-14', 16, 0, pinned: true);
       });
-      await pumpPlan(tester, h, height: 1200);
+      // Text at 1.3 and up is the agenda of every upcoming day.
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpPlan(tester, h, height: 1600);
     }
 
     testWidgets('each session is its own node: title, then date and time', (
@@ -30,17 +33,17 @@ void main() {
       expect(essay, findsOneWidget);
       expect(
         tester.getSemantics(essay).label,
-        'Essay, Tue 13 Oct, 16:00 to 17:00',
+        'Essay, Tue 13 Oct, 16:00 to 17:00, planned',
       );
       expect(
         tester.getSemantics(find.bySemanticsLabel(RegExp('^Reading, '))).label,
-        'Reading, Tue 13 Oct, 17:30 to 18:15',
+        'Reading, Tue 13 Oct, 17:30 to 18:15, planned',
       );
       expect(
         tester
             .getSemantics(find.bySemanticsLabel(RegExp('^Essay, Wed 14 Oct, ')))
             .label,
-        'Essay, Wed 14 Oct, 16:00 to 17:00, pinned',
+        'Essay, Wed 14 Oct, 16:00 to 17:00, pinned, planned',
       );
       // Nothing is run together: no node names two sessions.
       final merged = find.bySemanticsLabel(RegExp('Essay.*Reading'));

@@ -21,8 +21,8 @@ Content max width is 720 for reading columns; extra space goes to secondary pane
 | Screen | Compact | Medium | Expanded |
 |---|---|---|---|
 | Today | single column in the order of UX_FLOWS §3 | two columns: next action + banner + sessions / progress + deadlines | built as two columns (content capped at 720 dp); the third region (weekly load + secondary card) arrives with the weekly review |
-| Plan | 7-day chip strip with load bars above a day agenda | 3-day view | 7-day time grid + unscheduled tray on the right |
-| Proposal review | full-screen route | full-screen route | side panel beside the Plan page (the page 5 : panel 6 by `flex`, with a divider); until the 7-day grid ships the page is the agenda list |
+| Plan | 7-day chip strip with load bars above the agenda of the chosen day | 3-day time grid | 7-day time grid + unscheduled tray on the right |
+| Proposal review | full-screen route | full-screen route | side panel beside the Plan page (the page 5 : panel 6 by `flex`, with a divider); the page beside the panel takes the compact layout (day strip + agenda) |
 | Tasks / Subjects | list → detail route | list → detail route | master-detail (list 360 px + detail) |
 | Insights | stacked charts | 2-column grid | 2- or 3-column grid |
 | Study times | pushed page inside the current tab (Settings, Plan, review): one column up to 720, start-aligned pills that wrap, the forms scroll | same | same |
@@ -31,6 +31,11 @@ Content max width is 720 for reading columns; extra space goes to secondary pane
 | Session detail, Edit time | pushed page inside the current tab, one column | same | same, content capped on the page width |
 
 The mini session bar sits above the NavigationBar (Android compact) or tab bar (iOS), and at the bottom of the content area beside the rail or drawer on Android medium/expanded (the content area is the shell's one Scaffold, beside the rail; the app has a single messenger, so a snackbar from any context rests above the bar and the page ends above it). Under 600 dp wide, or above 1.2x text size, its Pause/Resume and Complete buttons sit under the task so a long title never truncates; the whole bar is capped at 35% of the window height (the text scrolls inside), which keeps a 852x393 landscape phone usable at 2.0x. Tested at 360, 700, 1024 and 852x393 with 1.0 and 2.0 text scale.
+
+**Plan layouts (built 2026-12-22, `lib/features/planner/presentation/plan_layout.dart`, `plan_strip.dart`, `plan_grid.dart`, `plan_extras.dart`).** `planLayoutFor(width class, text scale)` picks the layout: compact = day strip + agenda of the chosen day, medium = 3-day time grid, expanded = 7-day time grid with the unscheduled tray (200 dp, on the right) and the page not capped at the 720 reading width (`PageScaffold(fullWidth: true)`); from text scale 1.3 (exactly 1.3 included, 1.29 not) every width shows the agenda of upcoming sessions. While the proposal side panel is open on an expanded window the page is about phone width, so it takes the compact layout. Rules the first specification left open:
+- One focus day (`planFocusDayProvider`, null = today, follows midnight) drives all three: the strip's chosen day, the first day of the 3-day grid, the week of the 7-day grid. Previous and Next move it by a week (compact, expanded) or 3 days (medium); "Today" returns. It survives tab switches and resizes (1024 → 700 → 1024 keeps it). The week starts on Planning defaults > "Week starts on".
+- Grid geometry: an hour is 64 dp; a block is drawn at least 48 dp tall (45 minutes), so a 15 minute session stays a tap target. A block's top is the wall-clock minute its part of the session starts at (so columns line up) and its height is the real time of that part, so a DST day (23 or 25 hours) keeps true lengths; a session across midnight has a part on each day. The known limit: a block that itself spans the spring-forward gap ends at the wall time of its real length, not at the label's end (the gap hour has no place on a wall-clock axis). Sessions that overlap sit side by side and their day's column grows with the number of lanes, so no lane is narrower than a lane of a day without overlaps. A lane is never narrower than 48 dp: when the week needs more room than the window has (48 dp for the hour axis plus 48 dp per lane; for example four overlapping sessions every day on a 519 dp grid) the grid scrolls sideways instead of shrinking the lanes (`test/features/planner/plan_followups_test.dart`, 2, 3 and 4 lanes at 1024x768 and 700x900, both platforms). A session is drawn where its day rule files it (`sessionDay`, as Today and the agenda): at its real start when it has begun, otherwise as planned, so a session begun on another day than planned shows on the same day in the agenda and the grid. The hours shown are 08:00 to 20:00, widened to hold every session (a part that starts at 00:00 therefore opens the grid at 00:00).
+- The agenda fallback and the other layouts all end with the missed history group (UX_FLOWS §3, §6). No drag exists anywhere: blocks open the session detail.
 
 ## 3. Master-detail rules (expanded)
 
@@ -50,8 +55,8 @@ The mini session bar sits above the NavigationBar (Android compact) or tab bar (
 | Check | How |
 |---|---|
 | Navigation per class | widget tests at 360, 700, 1024 dp |
-| No overflow | widget tests at 360/700/1024 × text scale 1.0/2.0 on Today, Plan, Tasks, proposal |
+| No overflow | widget tests at 360/700/1024 × text scale 1.0/2.0 on Today, Plan, Tasks, proposal; the Plan layouts also at 852x393 and text 1.0, 1.29, 1.3 and 2.0 (`test/features/planner/plan_layouts_test.dart`) |
 | Resize behavior | widget test 1024 → 700 → 1024 keeps the selected task |
-| Goldens | macOS only, light and dark, compact and expanded |
+| Goldens | macOS only, light and dark, compact and expanded (the Plan layouts also medium: `test/goldens/plan_layout_*.png`) |
 | Real devices/simulators | Phase 6: iPhone SE 3, iPhone 15 Pro Max, iPad mini, iPad Pro 13 (simulators present on this Mac); an Android phone and tablet emulator |
 | Split screen | Phase 6 manual check on iPad (Split View) and Android tablet emulator (multi-window); result recorded |

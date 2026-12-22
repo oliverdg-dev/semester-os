@@ -18,6 +18,82 @@ abstract final class PlanCopy {
   static const setStudyTimes = 'Set study times';
   static const addStudyTime = 'Add study time';
   static const upcomingHeader = 'Upcoming sessions';
+  static const nothingPlannedDay = 'Nothing planned for this day.';
+  static const nothingPlannedRange = 'Nothing planned in these days.';
+  static const todayButton = 'Today';
+  static const todayMarker = 'Today';
+  static const missedHeader = 'Missed';
+  static const trayHeader = 'Not scheduled';
+  static const trayEmpty = 'Everything is planned.';
+  static const dayStripLabel = 'Days';
+
+  /// "Missed · 3 sessions".
+  static String missedTitle(int n) => '$missedHeader · ${count(n, 'session')}';
+
+  /// "Chem lab report, 1 h 30 m not planned, Chemistry".
+  static String trayLabel(String title, int minutes, String? subject) =>
+      [title, '${formatMinutes(minutes)} not planned', ?subject].join(', ');
+
+  /// "1 h 30 m not planned".
+  static String notPlanned(int minutes) =>
+      '${formatMinutes(minutes)} not planned';
+
+  /// "Mon 12 Oct – Sun 18 Oct".
+  static String rangeTitle(CivilDate first, CivilDate last) =>
+      '${formatCivilDate(first)} – ${formatCivilDate(last)}';
+
+  static String previous(int days) =>
+      days == 7 ? 'Previous week' : 'Previous $days days';
+  static String next(int days) => days == 7 ? 'Next week' : 'Next $days days';
+
+  /// One chip of the day strip, read whole: "Tue 13 Oct, today, 2 sessions,
+  /// 2 h planned".
+  static String dayChipLabel({
+    required CivilDate date,
+    required bool isToday,
+    required int sessions,
+    required int plannedMinutes,
+  }) => [
+    formatCivilDate(date),
+    if (isToday) 'today',
+    sessions == 0
+        ? 'nothing planned'
+        : '${count(sessions, 'session')}, ${formatMinutes(plannedMinutes)} planned',
+  ].join(', ');
+
+  /// "16:00 to 17:00", or "23:00 to 01:00 the next day" for a session that
+  /// crosses midnight.
+  static String spokenRange(CivilDateTime start, CivilDateTime end) {
+    final to = clock(end.minuteOfDay);
+    if (end.date == start.date) return '${clock(start.minuteOfDay)} to $to';
+    final day = end.date == start.date.addDays(1)
+        ? 'the next day'
+        : formatCivilDate(end.date);
+    return '${clock(start.minuteOfDay)} to $to $day';
+  }
+
+  /// One session, read whole: title, date, time, subject, pinned, status.
+  static String sessionLabel({
+    required String title,
+    required CivilDateTime start,
+    required CivilDateTime end,
+    required String status,
+    String? subject,
+    bool isPinned = false,
+  }) => [
+    title,
+    formatCivilDate(start.date),
+    spokenRange(start, end),
+    ?subject,
+    if (isPinned) pinned.toLowerCase(),
+    status.toLowerCase(),
+  ].join(', ');
+
+  /// "18:00–19:00", with ", next day" when the session ends after midnight.
+  static String sessionRange(CivilDateTime start, CivilDateTime end) =>
+      end.date == start.date
+      ? range(start, end)
+      : '${range(start, end)}, next day';
 
   static const attentionTitle = 'Your plan needs attention';
   static const attentionMessage =

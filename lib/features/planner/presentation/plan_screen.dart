@@ -6,37 +6,52 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
-import '../../../core/time/civil_format.dart';
 import '../../../core/time/civil_time.dart';
-import '../../../core/time/clock_provider.dart';
+import '../../../core/time/recompute_service.dart';
 import '../../../core/time/zone_converter.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/clock_builder.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../dashboard/domain/today_summary.dart';
 import '../../sessions/application/session_providers.dart';
 import '../../sessions/domain/study_session.dart';
+import '../../settings/application/settings_providers.dart';
+import '../../settings/domain/planning_defaults.dart';
 import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/task.dart';
 import '../../tasks/presentation/quick_add_sheet.dart';
+import '../application/plan_focus.dart';
 import '../application/plan_providers.dart';
 import '../application/proposal_review.dart';
+import '../domain/plan_days.dart';
+import '../domain/remaining_effort.dart';
+import '../domain/scheduling_settings.dart';
 import '../domain/upcoming_agenda.dart';
+import 'plan_agenda.dart';
 import 'plan_attention_banner.dart';
 import 'plan_copy.dart';
+import 'plan_extras.dart';
+import 'plan_grid.dart';
+import 'plan_layout.dart';
+import 'plan_strip.dart';
 import 'proposal_review_screen.dart';
 
-/// Plan (UX_FLOWS §6, §13). This batch: the persistent primary action
-/// ("Generate plan" the first time, then "Update plan") with inline progress
-/// while a plan is generated (navigation stays usable), the review of the
-/// proposal, and a plain agenda of the sessions ahead, so the tab shows that a
-/// plan exists after Accept. The 3-day and 7-day layouts and the unscheduled
-/// tray come later.
+/// Plan (UX_FLOWS §6, §13). The persistent primary action ("Generate plan"
+/// the first time, then "Update plan") with inline progress while a plan is
+/// generated (navigation stays usable), the review of the proposal, and the
+/// sessions in the layout of the window (RESPONSIVE_DESIGN §2, [PlanLayout]):
+/// a day strip over the chosen day's agenda on compact windows, a 3-day grid
+/// on medium, a 7-day grid with the unscheduled tray on expanded, and the
+/// agenda of upcoming sessions at text scale 1.3 and up. The missed history
+/// closes every layout. Nothing drags.
 ///
 /// The review is a full-screen route on compact and medium windows and a side
 /// panel next to the plan on expanded ones (RESPONSIVE_DESIGN §2). The
 /// proposal lives in [proposalReviewProvider], so it stays open when the
-/// window changes between the two.
+/// window changes between the two. While the panel is open the page is about
+/// the width of a phone, so it takes the compact layout.
 class PlanScreen extends ConsumerStatefulWidget {
   const PlanScreen({super.key});
 
@@ -67,8 +82,9 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       if (mounted) _syncRoute(hasProposal: hasProposal, expanded: expanded);
     });
 
-    final page = _page(context);
-    if (!(hasProposal && expanded)) return page;
+    final panelOpen = hasProposal && expanded;
+    final page = _page(context, panelOpen: panelOpen);
+    if (!panelOpen) return page;
     return Row(
       children: [
         Expanded(flex: 5, child: page),
@@ -78,14 +94,33 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     );
   }
 
-  Widget _page(BuildContext context) {
+  /// The page, rebuilt at the instants the sessions change by themselves (a
+  /// session slipping into the missed history, midnight, a parked session
+  /// reading as paused).
+  Widget _page(BuildContext context, {required bool panelOpen}) {
+    ref.watch(recomputeRevisionProvider);
+    return ClockBuilder(
+      wake: (now) => nextWakeUtcMs(
+        ref.read(studySessionsProvider).value ?? const [],
+        nowUtcMs: now.toUtc().millisecondsSinceEpoch,
+        zone: ref.read(zoneConverterProvider),
+      ),
+      builder: (context, now) => _content(context, now, panelOpen: panelOpen),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    DateTime now, {
+    required bool panelOpen,
+  }) {
     final review = ref.watch(proposalReviewProvider);
     final generating = ref.watch(planGeneratingProvider);
     final tasks = ref.watch(taskListProvider);
     final sessions = ref.watch(studySessionsProvider);
     final windows = ref.watch(studyWindowsProvider);
     final zone = ref.watch(zoneConverterProvider);
-    final now = ref.watch(clockProvider).now();
+    final nowMs = now.toUtc().millisecondsSinceEpoch;
 
     AsyncValue<Object?>? failed;
     for (final v in <AsyncValue<Object?>>[tasks, sessions, windows]) {
@@ -94,11 +129,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final loading = !(tasks.hasValue && sessions.hasValue && windows.hasValue);
 
     final agenda = sessions.hasValue
-        ? upcomingAgenda(
-            sessions.requireValue,
-            nowUtcMs: now.millisecondsSinceEpoch,
-            zone: zone,
-          )
+        ? upcomingAgenda(sessions.requireValue, nowUtcMs: nowMs, zone: zone)
         : const <AgendaDay>[];
     final hasPlan = agenda.isNotEmpty;
     // Study times matter once there is work to plan; with no tasks either,
@@ -163,8 +194,31 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       );
     }
 
+    final showLayout =
+        failed == null && sessions.hasValue && sessions.requireValue.isNotEmpty;
+    final layout = planLayoutFor(
+      width: panelOpen
+          ? WidthClass.compact
+          : WidthClass.ofSize(MediaQuery.sizeOf(context)),
+      textScale: MediaQuery.textScalerOf(context).scale(1),
+    );
+    final body = showLayout
+        ? _layoutBody(
+            context,
+            layout,
+            sessions: sessions.requireValue,
+            tasks: tasks.value ?? const [],
+            titles: titles,
+            agenda: agenda,
+            today: today,
+            zone: zone,
+            nowMs: nowMs,
+          )
+        : const _LayoutBody();
+
     return PageScaffold.list(
       title: PlanCopy.title,
+      fullWidth: layout == PlanLayout.weekGrid && showLayout,
       // iOS "+" in the navigation bar; Android has the shell's button.
       addAction: PageAddAction(
         label: 'Quick add',
@@ -176,7 +230,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         children: [
           const PlanAttentionBanner(withAction: false, topGap: Space.sm),
           state,
-          if (hasPlan && failed == null)
+          if (hasPlan && failed == null && layout == PlanLayout.agenda)
             Padding(
               padding: const EdgeInsets.only(top: Space.xl),
               child: Semantics(
@@ -187,17 +241,196 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                 ),
               ),
             ),
+          ?body.header,
         ],
       ),
-      itemCount: failed == null ? agenda.length : 0,
-      itemBuilder: (context, i) => _AgendaDayView(
-        day: agenda[i],
-        today: today,
-        zone: zone,
-        tasks: titles,
-      ),
+      itemCount: body.items.length,
+      itemBuilder: (context, i) => body.items[i],
     );
   }
+
+  /// What sits under the primary action for [layout]: a header (range bar,
+  /// day strip) and the list items (agenda days, the grid, the missed
+  /// history).
+  _LayoutBody _layoutBody(
+    BuildContext context,
+    PlanLayout layout, {
+    required List<StudySession> sessions,
+    required List<TaskListItem> tasks,
+    required Map<String, TaskListItem> titles,
+    required List<AgendaDay> agenda,
+    required CivilDate today,
+    required ZoneConverter zone,
+    required int nowMs,
+  }) {
+    final weekStart =
+        ref.watch(planningDefaultsProvider).value?.weekStartDay ??
+        PlanningDefaults.standard.weekStartDay;
+    final dailyLimit =
+        ref.watch(schedulingSettingsProvider).value?.dailyLimitMinutes ??
+        SchedulingSettings.standard.dailyLimitMinutes;
+    final focus = ref.watch(planFocusDayProvider) ?? today;
+    final focusNotifier = ref.read(planFocusDayProvider.notifier);
+    final open = [
+      for (final i in tasks)
+        if (!i.task.isCompleted) i.task,
+    ];
+    final missed = missedHistory(
+      sessions,
+      nowMs,
+      openTaskIds: {for (final t in open) t.id},
+    );
+    final missedItem = missed.isEmpty
+        ? null
+        : MissedHistoryGroup(
+            sessions: missed,
+            tasks: titles,
+            zone: zone,
+            nowUtcMs: nowMs,
+          );
+
+    if (layout == PlanLayout.agenda) {
+      return _LayoutBody(
+        items: [
+          for (final day in agenda)
+            PlanAgendaDay(
+              date: day.date,
+              sessions: day.sessions,
+              today: today,
+              zone: zone,
+              nowUtcMs: nowMs,
+              tasks: titles,
+            ),
+          ?missedItem,
+        ],
+      );
+    }
+
+    final step = layout.days;
+    final days = daysFrom(
+      layout == PlanLayout.threeDay ? focus : weekStartOf(focus, weekStart),
+      step,
+    );
+    final bar = Padding(
+      padding: const EdgeInsets.only(top: Space.lg),
+      child: PlanRangeBar(
+        title: PlanCopy.rangeTitle(days.first, days.last),
+        step: step,
+        showToday: layout == PlanLayout.dayStrip
+            ? focus != today
+            : !days.contains(today),
+        onPrevious: () => focusNotifier.select(focus.addDays(-step)),
+        onNext: () => focusNotifier.select(focus.addDays(step)),
+        onToday: focusNotifier.followToday,
+      ),
+    );
+
+    switch (layout) {
+      case PlanLayout.dayStrip:
+        return _LayoutBody(
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              bar,
+              DayStrip(
+                days: days,
+                selected: focus,
+                today: today,
+                dailyLimitMinutes: dailyLimit,
+                onSelect: focusNotifier.select,
+                loads: {
+                  for (final d in days)
+                    d: DayLoad(
+                      sessions: sessionsOnDay(sessions, d, zone).length,
+                      plannedMinutes: todayProgress(
+                        sessions,
+                        today: d,
+                        zone: zone,
+                        nowUtcMs: nowMs,
+                      ).plannedMinutes,
+                    ),
+                },
+              ),
+            ],
+          ),
+          items: [
+            PlanAgendaDay(
+              date: focus,
+              sessions: sessionsOnDay(sessions, focus, zone),
+              today: today,
+              zone: zone,
+              nowUtcMs: nowMs,
+              tasks: titles,
+              emptyText: PlanCopy.nothingPlannedDay,
+            ),
+            ?missedItem,
+          ],
+        );
+      case PlanLayout.threeDay:
+        return _LayoutBody(
+          header: bar,
+          items: [
+            Padding(
+              padding: const EdgeInsets.only(top: Space.md),
+              child: PlanTimeGrid(
+                days: days,
+                sessions: sessions,
+                tasks: titles,
+                zone: zone,
+                today: today,
+                nowUtcMs: nowMs,
+              ),
+            ),
+            ?missedItem,
+          ],
+        );
+      case PlanLayout.weekGrid:
+        return _LayoutBody(
+          header: bar,
+          items: [
+            Padding(
+              padding: const EdgeInsets.only(top: Space.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: PlanTimeGrid(
+                      days: days,
+                      sessions: sessions,
+                      tasks: titles,
+                      zone: zone,
+                      today: today,
+                      nowUtcMs: nowMs,
+                    ),
+                  ),
+                  const SizedBox(width: Space.lg),
+                  SizedBox(
+                    width: _trayWidth,
+                    child: UnscheduledTray(
+                      work: unscheduledWork(open, sessions, nowUtcMs: nowMs),
+                      items: titles,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            ?missedItem,
+          ],
+        );
+      case PlanLayout.agenda:
+        throw StateError('handled above');
+    }
+  }
+}
+
+const _trayWidth = 200.0;
+
+/// The header and list items one layout contributes under the primary action.
+class _LayoutBody {
+  const _LayoutBody({this.header, this.items = const []});
+
+  final Widget? header;
+  final List<Widget> items;
 }
 
 /// The page's one primary action. While a plan is generating it shows inline
@@ -234,131 +467,6 @@ class _PlanButton extends StatelessWidget {
             ],
             Flexible(child: Text(label)),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One day of the agenda: its heading and its sessions.
-class _AgendaDayView extends StatelessWidget {
-  const _AgendaDayView({
-    required this.day,
-    required this.today,
-    required this.zone,
-    required this.tasks,
-  });
-
-  final AgendaDay day;
-  final CivilDate today;
-  final ZoneConverter zone;
-  final Map<String, TaskListItem> tasks;
-
-  String get _heading {
-    final date = formatCivilDate(day.date);
-    if (day.date == today) return 'Today, $date';
-    if (day.date == today.addDays(1)) return 'Tomorrow, $date';
-    return date;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: Space.lg, bottom: Space.xs),
-          child: Semantics(
-            header: true,
-            container: true,
-            child: Text(_heading, style: theme.textTheme.titleSmall),
-          ),
-        ),
-        for (final s in day.sessions) ...[
-          const Divider(height: 1),
-          _AgendaRow(session: s, zone: zone, item: tasks[s.taskId]),
-        ],
-      ],
-    );
-  }
-}
-
-class _AgendaRow extends StatelessWidget {
-  const _AgendaRow({
-    required this.session,
-    required this.zone,
-    required this.item,
-  });
-
-  final StudySession session;
-  final ZoneConverter zone;
-  final TaskListItem? item;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final start = zone.fromInstant(session.plannedStart.millisecondsSinceEpoch);
-    final end = zone.fromInstant(session.plannedEnd.millisecondsSinceEpoch);
-    final detail = [
-      '${PlanCopy.range(start, end)} · ${formatMinutes(session.plannedMinutes)}',
-      ?item?.subject?.name,
-    ].join(' · ');
-    // One node per session, read as the title, then date and time.
-    final label = [
-      item?.task.title ?? PlanCopy.unknownTask,
-      formatCivilDate(start.date),
-      '${PlanCopy.clock(start.minuteOfDay)} to ${PlanCopy.clock(end.minuteOfDay)}',
-      ?item?.subject?.name,
-      if (session.isPinned) PlanCopy.pinned.toLowerCase(),
-    ].join(', ');
-    void open() => Routes.openSession(context, session.id);
-    return Semantics(
-      container: true,
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      onTap: open,
-      child: InkWell(
-        onTap: open,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item?.task.title ?? PlanCopy.unknownTask,
-                style: theme.textTheme.bodyLarge,
-              ),
-              Text(
-                detail,
-                style: context.appText.numericSmall.copyWith(color: muted),
-              ),
-              if (session.isPinned)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isCupertinoPlatform(theme.platform)
-                          ? CupertinoIcons.pin
-                          : Icons.push_pin,
-                      size: 16,
-                      color: muted,
-                    ),
-                    const SizedBox(width: Space.xs),
-                    Flexible(
-                      child: Text(
-                        PlanCopy.pinned,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: muted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
         ),
       ),
     );

@@ -160,3 +160,9 @@
 - Design gate: the timer and "so far" show `0:11` for 11 minutes, which reads as seconds on a timer. Use an unambiguous form.
 - Proposal review reads the clock with `ref.read` in `build`, so the Remove gate does not update as time passes.
 - Not checked on a device: rail and drawer safe areas, drawer open/close at expanded width.
+
+## Follow-ups from the planner layouts (2026-12-22)
+
+- When the 7-day grid scrolls sideways (4+ overlap lanes at 1024 on Android) the hour axis scrolls out of sight. Pin it in a fixed column if the design gate finds it confusing.
+- Tray rows are information only; there is no task route inside the Plan tab.
+- Android 360 dp: the day strip scrolls about 8 dp (7 chips of 48 dp).

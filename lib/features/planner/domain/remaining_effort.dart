@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../core/domain/statuses.dart';
 import '../../sessions/domain/session_timing.dart';
 import '../../sessions/domain/study_session.dart';
+import '../../tasks/domain/task.dart';
 
 export '../../sessions/domain/session_timing.dart' show elapsedSeconds;
 
@@ -38,4 +39,82 @@ int remainingEffortMinutes({
     }
   }
   return math.max(0, estimatedMinutes - done);
+}
+
+/// Minutes of one task's [sessions] that still cover its effort at [nowUtcMs]
+/// (UX_FLOWS §3, the overdue banner): a running or paused session covers its
+/// planned minutes minus the whole minutes already studied (never below 0); a
+/// parked one covers what is left of it, whenever its end falls; a planned one
+/// covers its length only while it has not ended (a missed one is no plan);
+/// completed and skipped ones cover nothing.
+int plannedCoverMinutes(Iterable<StudySession> sessions, int nowUtcMs) {
+  var planned = 0;
+  for (final s in sessions) {
+    final left = math.max(
+      0,
+      s.plannedMinutes - elapsedSeconds(s, nowUtcMs) ~/ 60,
+    );
+    switch (s.status) {
+      case SessionStatus.active || SessionStatus.paused:
+        planned += left;
+      case SessionStatus.planned:
+        if (s.isParked || s.plannedEnd.millisecondsSinceEpoch >= nowUtcMs) {
+          planned += left;
+        }
+      case SessionStatus.completed || SessionStatus.skipped:
+        break;
+    }
+  }
+  return planned;
+}
+
+/// Effort of a task that nobody has planned: remaining effort
+/// ([remainingEffortMinutes]) above [plannedCoverMinutes], never below 0.
+/// [sessions] are the task's own. The overdue banner and the Plan tray both
+/// ask this one question.
+int uncoveredMinutes({
+  required int estimatedMinutes,
+  required Iterable<StudySession> sessions,
+  required int nowUtcMs,
+}) => math.max(
+  0,
+  remainingEffortMinutes(
+        estimatedMinutes: estimatedMinutes,
+        sessions: sessions,
+        nowUtcMs: nowUtcMs,
+      ) -
+      plannedCoverMinutes(sessions, nowUtcMs),
+);
+
+/// An open task with [minutes] of effort no session covers.
+final class UnscheduledWork {
+  const UnscheduledWork(this.task, this.minutes);
+
+  final Task task;
+  final int minutes;
+}
+
+/// The Plan tray: open tasks in [tasks] (their given order is kept) whose
+/// [uncoveredMinutes] is above zero. A completed task is never listed; a
+/// session of a task not in [tasks] (deleted) is ignored.
+List<UnscheduledWork> unscheduledWork(
+  Iterable<Task> tasks,
+  Iterable<StudySession> sessions, {
+  required int nowUtcMs,
+}) {
+  final byTask = <String, List<StudySession>>{};
+  for (final s in sessions) {
+    (byTask[s.taskId] ??= []).add(s);
+  }
+  return [
+    for (final t in tasks)
+      if (!t.isCompleted)
+        if (uncoveredMinutes(
+              estimatedMinutes: t.estimatedMinutes,
+              sessions: byTask[t.id] ?? const [],
+              nowUtcMs: nowUtcMs,
+            )
+            case final m when m > 0)
+          UnscheduledWork(t, m),
+  ];
 }

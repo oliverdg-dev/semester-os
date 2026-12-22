@@ -7,6 +7,7 @@ import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/time/clock_provider.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
+import 'package:semester_os/features/planner/presentation/plan_strip.dart';
 import 'package:semester_os/features/sessions/data/study_session_repository.dart';
 import 'package:semester_os/features/sessions/domain/study_session.dart';
 import 'package:semester_scheduler/semester_scheduler.dart' as sched;
@@ -206,7 +207,7 @@ void main() {
       // The tab now offers "Update plan" and lists the sessions ahead.
       expect(find.widgetWithText(FilledButton, PlanCopy.updatePlan), findsOne);
       expect(find.text(PlanCopy.noPlanHeadline), findsNothing);
-      expect(find.text(PlanCopy.upcomingHeader), findsOneWidget);
+      expect(find.byType(DayStrip), findsOneWidget);
       expect(find.text('Essay'), findsWidgets);
       expect(find.text('Reading'), findsWidgets);
     }, variant: bothPlatforms);

@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
+import 'package:semester_os/features/planner/presentation/plan_strip.dart';
 
 import '../../support/plan_harness.dart';
 import '../../support/plan_ui.dart';
@@ -135,7 +136,8 @@ void main() {
 
       final sessions = (await tester.runAsync(h.sessions.listAll))!;
       expect(sessions, isNotEmpty);
-      expect(find.text(PlanCopy.upcomingHeader), findsOneWidget);
+      // A phone shows the day strip over today's agenda.
+      expect(find.byType(DayStrip), findsOneWidget);
       expect(find.text(PlanCopy.noPlanHeadline), findsNothing);
       expect(
         find.widgetWithText(FilledButton, PlanCopy.updatePlan),

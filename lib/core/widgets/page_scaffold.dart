@@ -21,6 +21,7 @@ class PageScaffold extends StatelessWidget {
     this.dateLine,
     this.showSettings = true,
     this.addAction,
+    this.fullWidth = false,
   }) : header = null,
        itemCount = 0,
        itemBuilder = null;
@@ -37,6 +38,7 @@ class PageScaffold extends StatelessWidget {
     this.dateLine,
     this.showSettings = true,
     this.addAction,
+    this.fullWidth = false,
   }) : body = null;
 
   final String title;
@@ -52,6 +54,10 @@ class PageScaffold extends StatelessWidget {
   /// The page's "add" action (BD6): a "+" in the navigation bar on iOS, a FAB
   /// on Android.
   final PageAddAction? addAction;
+
+  /// True for content that needs the whole window width (the Plan's 7-day
+  /// grid): the body is not capped at the reading width.
+  final bool fullWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -77,10 +83,12 @@ class PageScaffold extends StatelessWidget {
             top: false,
             sliver: SliverPadding(
               padding: EdgeInsets.fromLTRB(gutter, 0, gutter, bottom),
-              sliver: SliverConstrainedCrossAxis(
-                maxExtent: Space.maxContentWidth,
-                sliver: SliverMainAxisGroup(slivers: _content(context)),
-              ),
+              sliver: fullWidth
+                  ? SliverMainAxisGroup(slivers: _content(context))
+                  : SliverConstrainedCrossAxis(
+                      maxExtent: Space.maxContentWidth,
+                      sliver: SliverMainAxisGroup(slivers: _content(context)),
+                    ),
             ),
           ),
         ],

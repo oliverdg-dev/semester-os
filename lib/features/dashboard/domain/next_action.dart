@@ -1,22 +1,15 @@
 import '../../../core/domain/statuses.dart';
-import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../sessions/domain/session_day.dart';
 import '../../sessions/domain/session_timing.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../tasks/domain/task.dart';
 
+export '../../sessions/domain/session_day.dart' show sessionDay;
+
 // What Today's next-action block says (UX_FLOWS §3). One pure function picks
 // the state, so the precedence is written down once and tested without a
 // widget. Pure Dart: "now" and the zone come in as arguments.
-
-/// The local day a session belongs to: the day it really started, else the day
-/// it was planned to start (ARCHITECTURE §7, Insights attribution). A session
-/// that runs past midnight therefore counts on the day it began.
-CivilDate sessionDay(StudySession session, ZoneConverter zone) => zone
-    .fromInstant(
-      (session.startedAt ?? session.plannedStart).millisecondsSinceEpoch,
-    )
-    .date;
 
 /// The state of the next-action block.
 sealed class NextAction {

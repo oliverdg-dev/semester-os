@@ -1,14 +1,15 @@
-import 'dart:math' as math;
-
 import '../../../core/config/app_limits.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
 import '../../planner/domain/remaining_effort.dart';
+import '../../sessions/domain/session_day.dart';
 import '../../sessions/domain/session_timing.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../tasks/domain/task.dart';
 import 'next_action.dart';
+
+export '../../sessions/domain/session_day.dart' show sessionsOnDay;
 
 // The parts of Today besides the next-action block: the day's sessions, the
 // progress line and which banner shows. Pure Dart.
@@ -25,61 +26,22 @@ List<Task> overdueNeedingPlan(
   required int nowUtcMs,
 }) {
   final all = sessions.toList();
-  bool needsPlan(Task t) {
-    final mine = [
-      for (final s in all)
-        if (s.taskId == t.id) s,
-    ];
-    var planned = 0;
-    for (final s in mine) {
-      final left = math.max(
-        0,
-        s.plannedMinutes - elapsedSeconds(s, nowUtcMs) ~/ 60,
-      );
-      switch (s.status) {
-        // Running or paused: what is left of its planned length.
-        case SessionStatus.active || SessionStatus.paused:
-          planned += left;
-        // Parked: what is left of it, whenever its end falls. A plain planned
-        // session counts only while it has not ended (a missed one is no plan).
-        case SessionStatus.planned:
-          if (s.isParked || s.plannedEnd.millisecondsSinceEpoch >= nowUtcMs) {
-            planned += left;
-          }
-        case SessionStatus.completed || SessionStatus.skipped:
-          break;
-      }
-    }
-    final remaining = remainingEffortMinutes(
-      estimatedMinutes: t.estimatedMinutes,
-      sessions: mine,
-      nowUtcMs: nowUtcMs,
-    );
-    return remaining > planned;
-  }
+  bool needsPlan(Task t) =>
+      uncoveredMinutes(
+        estimatedMinutes: t.estimatedMinutes,
+        sessions: [
+          for (final s in all)
+            if (s.taskId == t.id) s,
+        ],
+        nowUtcMs: nowUtcMs,
+      ) >
+      0;
 
   return [
     for (final t in overdue)
       if (needsPlan(t)) t,
   ];
 }
-
-/// Today's sessions in time order: those whose [sessionDay] is [today]
-/// (finished, skipped and missed ones included, so the day reads as a whole).
-List<StudySession> sessionsOnDay(
-  Iterable<StudySession> sessions,
-  CivilDate today,
-  ZoneConverter zone,
-) =>
-    [
-      for (final s in sessions)
-        if (sessionDay(s, zone) == today) s,
-    ]..sort((a, b) {
-      final byStart = (a.startedAt ?? a.plannedStart).compareTo(
-        b.startedAt ?? b.plannedStart,
-      );
-      return byStart != 0 ? byStart : a.id.compareTo(b.id);
-    });
 
 /// "1 h 40 m of 3 h studied today": minutes recorded on today's finished
 /// sessions against the minutes today's plan holds.

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/domain/statuses.dart';
-import 'package:semester_os/features/planner/presentation/plan_copy.dart';
+import 'package:semester_os/features/planner/presentation/plan_strip.dart';
 import 'package:semester_os/features/sessions/presentation/session_actions.dart';
 
 import '../../support/today_ui.dart';
@@ -193,7 +193,7 @@ void main() {
       expect(find.text('Plan tomorrow'), findsNothing);
       await tester.tap(find.text('Open Plan'));
       await tester.pumpAndSettle();
-      expect(find.text(PlanCopy.upcomingHeader), findsOneWidget);
+      expect(find.byType(DayStrip), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('nothing planned today and a session tomorrow: that session '

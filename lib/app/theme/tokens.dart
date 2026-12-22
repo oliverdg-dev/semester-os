@@ -156,6 +156,9 @@ abstract final class Space {
   static const double xxl = 32;
   static const double xxxl = 48;
 
+  /// Minimum height and width of an Android tap target (Material 48 dp).
+  static const double minTarget = 48;
+
   /// Page gutter for compact widths; medium and expanded use [xl].
   static const double gutterCompact = lg;
 
