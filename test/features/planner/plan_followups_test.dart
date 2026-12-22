@@ -316,7 +316,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await openMoved(tester, 1024);
       final block = tester.getRect(
-        find.bySemanticsLabel(RegExp('^Essay, Tue 13 Oct, 16:00')),
+        find.bySemanticsLabel(RegExp('^Essay, Wed 14 Oct, 10:05')),
       );
       final wed = tester.getRect(find.bySemanticsLabel('Wed 14 Oct'));
       final tue = tester.getRect(find.bySemanticsLabel('Tue 13 Oct'));

@@ -87,7 +87,7 @@ void main() {
       final h = todayHarness();
       await planned(tester, h);
       await pumpToday(tester, h, settle: true);
-      await tapAndSettle(tester, find.text('18:00–19:00'));
+      await tapAndSettle(tester, find.text('18:00\u2060–\u206019:00'));
       expect(find.text('Session'), findsOneWidget);
       expect(find.text('Essay'), findsWidgets);
     }, variant: bothPlatforms);

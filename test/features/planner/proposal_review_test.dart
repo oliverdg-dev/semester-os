@@ -760,15 +760,30 @@ void main() {
 
       expect(find.text('This week · 2 sessions'), findsOneWidget);
       await openWeek(tester, 'This week · 2 sessions');
-      expect(find.text('Fri 30 Oct, 18:00–19:00 · 1 h'), findsOneWidget);
-      expect(find.text('Sun 1 Nov, 18:00–19:00 · 1 h'), findsOneWidget);
+      expect(
+        find.text('Fri 30 Oct, 18:00\u2060–\u206019:00 · 1 h'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Sun 1 Nov, 18:00\u2060–\u206019:00 · 1 h'),
+        findsOneWidget,
+      );
 
       const newYear = 'Mon 28 Dec 2026 to Sun 3 Jan 2027 · 2 sessions';
       await scrollTo(tester, find.text(newYear));
       await openWeek(tester, newYear);
-      await scrollTo(tester, find.text('Fri 1 Jan, 09:00–10:00 · 1 h'));
-      expect(find.text('Thu 31 Dec, 23:30–00:30 · 1 h'), findsOneWidget);
-      expect(find.text('Fri 1 Jan, 09:00–10:00 · 1 h'), findsOneWidget);
+      await scrollTo(
+        tester,
+        find.text('Fri 1 Jan, 09:00\u2060–\u206010:00 · 1 h'),
+      );
+      expect(
+        find.text('Thu 31 Dec, 23:30\u2060–\u206000:30 · 1 h'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Fri 1 Jan, 09:00\u2060–\u206010:00 · 1 h'),
+        findsOneWidget,
+      );
     }, variant: bothPlatforms);
 
     testWidgets('a moved session says where it was, as words', (tester) async {

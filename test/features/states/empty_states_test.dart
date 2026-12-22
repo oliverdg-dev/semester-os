@@ -238,24 +238,30 @@ void main() {
     expect(find.text('Update plan'), findsNothing);
   }, variant: bothPlatforms);
 
-  testWidgets('the expanded tray says "Everything is planned." when it is', (
-    tester,
-  ) async {
-    final h = PlanHarness(now: '2026-10-12 01:00');
-    await tester.runAsync(() async {
-      await h.addDailyWindow(16 * 60, 20 * 60);
-      final task = await h.addTask('Essay', estimate: 120, date: '2026-10-16');
-      await h.addSession(task.id, '2026-10-14', 17, 0, minutes: 120);
-    });
-    await pumpApp(
-      tester,
-      width: 1024,
-      height: 768,
-      database: h.db,
-      clock: h.clock,
-      overrides: planOverrides(h),
-    );
-    await goToTab(tester, 'Plan');
-    expect(find.text('Everything is planned.'), findsOneWidget);
-  }, variant: bothPlatforms);
+  testWidgets(
+    'the expanded tray says "Nothing is waiting." when all is planned',
+    (tester) async {
+      final h = PlanHarness(now: '2026-10-12 01:00');
+      await tester.runAsync(() async {
+        await h.addDailyWindow(16 * 60, 20 * 60);
+        final task = await h.addTask(
+          'Essay',
+          estimate: 120,
+          date: '2026-10-16',
+        );
+        await h.addSession(task.id, '2026-10-14', 17, 0, minutes: 120);
+      });
+      await pumpApp(
+        tester,
+        width: 1024,
+        height: 768,
+        database: h.db,
+        clock: h.clock,
+        overrides: planOverrides(h),
+      );
+      await goToTab(tester, 'Plan');
+      expect(find.text('Nothing is waiting.'), findsOneWidget);
+    },
+    variant: bothPlatforms,
+  );
 }

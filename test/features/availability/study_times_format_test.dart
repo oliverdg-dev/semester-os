@@ -33,7 +33,7 @@ void main() {
     });
 
     test('a range uses an en dash, never an em dash', () {
-      expect(formatMinuteRange(18 * 60, 21 * 60), '18:00–21:00');
+      expect(formatMinuteRange(18 * 60, 21 * 60), '18:00\u2060–\u206021:00');
       expect(formatMinuteRange(0, 1440).contains('\u2014'), isFalse);
     });
 
@@ -65,9 +65,9 @@ void main() {
           (3, 12 * 60, 1440),
         ]);
         await openEditor(tester, h);
-        expect(find.text('18:00–21:00'), findsOneWidget);
-        expect(find.text('00:00–01:30'), findsOneWidget);
-        expect(find.text('12:00–24:00'), findsOneWidget);
+        expect(find.text('18:00\u2060–\u206021:00'), findsOneWidget);
+        expect(find.text('00:00\u2060–\u206001:30'), findsOneWidget);
+        expect(find.text('12:00\u2060–\u206024:00'), findsOneWidget);
         expect(find.textContaining('PM'), findsNothing);
         expect(find.textContaining('AM'), findsNothing);
       }, variant: bothPlatforms);

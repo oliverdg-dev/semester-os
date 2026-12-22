@@ -44,7 +44,11 @@ void main() {
       zone: zone,
       clock: clock,
     );
+    // Past the long-running line Today asks first, over its own buttons.
+    final keep = find.text('Keep studying');
+    if (keep.evaluate().isNotEmpty) await tapAndSettle(tester, keep);
     await tapAndSettle(tester, blockText('Open timer'));
+    expect(find.byType(SessionTimerScreen), findsOneWidget);
     return (h, id);
   }
 
@@ -510,9 +514,13 @@ void main() {
           final task = await seedEssay(tester, h, title: long);
           await runningSession(tester, h, task, minutesAgo: 75);
           await pumpToday(tester, h, width: w, height: hh);
-          await tester.ensureVisible(blockText('Open timer'));
+          // Two columns at medium width keep "Open timer" under More.
+          final medium = w >= 600 && w < 840;
+          final open = blockText(medium ? 'More' : 'Open timer');
+          await tester.ensureVisible(open);
           await settleUi(tester);
-          await tapAndSettle(tester, blockText('Open timer'));
+          await tapAndSettle(tester, open);
+          if (medium) await tapAndSettle(tester, find.text('Open timer'));
           expect(find.byType(SessionTimerScreen), findsOneWidget);
           expect(tester.takeException(), isNull);
           expectNoTruncation(tester);

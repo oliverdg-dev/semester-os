@@ -69,6 +69,8 @@ Future<void> openScreen(
     height: height,
     minutes: [at(6), at(8)],
   );
+  // Unmount before the database closes, so a failure reports instead of hanging.
+  addTearDown(() => tester.pumpWidget(const SizedBox()));
   switch (screen) {
     case Screen.empty || Screen.full:
       break;
@@ -84,10 +86,10 @@ Future<void> openScreen(
       await tapSave(tester);
       expect(find.text('Use 200 characters or fewer.'), findsOneWidget);
     case Screen.busyEdit:
-      await tapVisible(
-        tester,
-        find.bySemanticsLabel('Wed 14 Oct, 14:00–15:30, $_longNote, edit'),
-      );
+      // The row's date, not the row: with a long note at large text the row is
+      // taller than the window, so its middle is off screen.
+      await tapVisible(tester, find.text('Wed 14 Oct'));
+      expect(find.text('Delete busy time'), findsOneWidget);
   }
   expect(tester.takeException(), isNull, reason: _name(screen));
 }
@@ -174,7 +176,9 @@ void main() {
     ) async {
       await openScreen(tester, Screen.full, width: 360, height: 800);
       final name = tester.getTopLeft(find.text('Monday').first).dx;
-      final text = tester.getTopLeft(find.text('06:00–08:00').first).dx;
+      final text = tester
+          .getTopLeft(find.text('06:00\u2060–\u206008:00').first)
+          .dx;
       // Only the pill's own padding sits between them; a centred pill would
       // leave a gap of about a hundred.
       expect(text - name, lessThan(32));

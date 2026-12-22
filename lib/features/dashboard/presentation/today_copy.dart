@@ -70,6 +70,9 @@ abstract final class TodayCopy {
   /// The session planned after today, under "Today's plan is done".
   static String nextSession(String title, String when) => 'Next: $title, $when';
 
+  /// The time of a session that has already begun ("Started 19:54").
+  static String started(String when) => 'Started $when';
+
   static String studying(String task) => 'Studying $task';
   static String paused(String task) => 'Paused: $task';
   static String next(String task) => 'Next: $task';

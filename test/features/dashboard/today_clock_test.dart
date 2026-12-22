@@ -43,8 +43,8 @@ void main() {
       expect(find.text('18:00 · 1 h · Biology'), findsOneWidget);
       expect(find.text('No sessions planned yet'), findsNothing);
       expect(find.text("Today's sessions"), findsOneWidget);
-      expect(find.text('18:00–19:00'), findsOneWidget);
-      expect(find.text('19:00–20:00'), findsOneWidget);
+      expect(find.text('18:00\u2060–\u206019:00'), findsOneWidget);
+      expect(find.text('19:00\u2060–\u206020:00'), findsOneWidget);
       expect(find.text('Planned'), findsNWidgets(2));
     }, variant: bothPlatforms);
 
@@ -171,7 +171,11 @@ void main() {
         overrides: [timeZoneProbeProvider.overrideWithValue((_) => reading)],
       );
       expect(find.text('Wednesday 14 October'), findsOneWidget);
-      expect(find.text('22:00–22:50'), findsNothing, reason: 'yesterday');
+      expect(
+        find.text('22:00\u2060–\u206022:50'),
+        findsNothing,
+        reason: 'yesterday',
+      );
       expect(find.textContaining('studied today'), findsNothing);
 
       zone.current = newYork();
@@ -181,7 +185,7 @@ void main() {
       await tester.pump();
       expect(find.text('Tuesday 13 October'), findsOneWidget);
       // The instant is the same; its local clock is New York's.
-      expect(find.text('10:00–10:50'), findsOneWidget);
+      expect(find.text('10:00\u2060–\u206010:50'), findsOneWidget);
       expect(find.text('50 m studied today'), findsWidgets);
     }, variant: bothPlatforms);
 
@@ -194,7 +198,7 @@ void main() {
       await pumpToday(tester, h, settle: true);
       expect(find.text('Sunday 1 November'), findsOneWidget);
       expect(find.text('Next: Essay'), findsOneWidget);
-      expect(find.text('18:00–19:00'), findsOneWidget);
+      expect(find.text('18:00\u2060–\u206019:00'), findsOneWidget);
 
       // 23:30 EST is still Sunday; 00:00:30 is Monday.
       h.advance(const Duration(hours: 11, minutes: 30)); // 04:30Z Nov 2
@@ -216,7 +220,7 @@ void main() {
       await seed(tester, () => h.addSession(task, '2026-03-08', 18, 0));
       await pumpToday(tester, h, settle: true);
       expect(find.text('Sunday 8 March'), findsOneWidget);
-      expect(find.text('18:00–19:00'), findsOneWidget);
+      expect(find.text('18:00\u2060–\u206019:00'), findsOneWidget);
     }, variant: bothPlatforms);
   });
 

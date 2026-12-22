@@ -51,12 +51,13 @@ void main() {
       dates: ['2026-10-14'],
       minutes: [at(14), at(15, 30)],
     );
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await openAddBusy(tester);
     await fillAndSave(tester, dateShown: 'Mon 12 Oct', note: '  Dentist ');
 
     expect(find.text('Busy time added'), findsOneWidget);
     expect(find.text('Wed 14 Oct'), findsOneWidget);
-    expect(find.text('14:00–15:30'), findsOneWidget);
+    expect(find.text('14:00\u2060–\u206015:30'), findsOneWidget);
     expect(find.text('Dentist'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Wed 14 Oct, 14:00–15:30, Dentist, edit'),
@@ -70,6 +71,7 @@ void main() {
   testWidgets('the form opens on today, 09:00 to 10:00', (tester) async {
     final h = newHarness();
     await openEditor(tester, h);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await openAddBusy(tester);
     expect(pickerValue('Date', 'Mon 12 Oct'), findsOneWidget);
     expect(pickerValue('Start', '09:00'), findsOneWidget);
@@ -86,6 +88,7 @@ void main() {
       dates: ['2026-10-15'],
       minutes: [at(11), at(12)],
     );
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await openAddBusy(tester);
     await tapSave(tester);
     await letSnackBarExpire(tester);
@@ -124,6 +127,7 @@ void main() {
     final h = newHarness();
     final script = ScriptedDates(['2026-09-01']);
     await openEditor(tester, h, script: script);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await openAddBusy(tester);
     await tapRow(tester, 'Date, Mon 12 Oct');
     await tapSave(tester);
@@ -140,6 +144,7 @@ void main() {
       dates: ['2027-03-14', '2026-11-01'],
       minutes: [at(2, 30), at(3, 30), at(2, 30), at(3, 30)],
     );
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await openAddBusy(tester);
     await fillAndSave(tester, dateShown: 'Mon 12 Oct');
     await letSnackBarExpire(tester);
@@ -148,7 +153,7 @@ void main() {
 
     expect(find.text('Sun 1 Nov'), findsOneWidget, reason: 'fall back, 2026');
     expect(find.text('Sun 14 Mar 2027'), findsOneWidget, reason: 'spring');
-    expect(find.text('02:30–03:30'), findsNWidgets(2));
+    expect(find.text('02:30\u2060–\u206003:30'), findsNWidgets(2));
     expect(await storedBusy(tester, h), [
       ('2026-11-01', at(2, 30), at(3, 30), null),
       ('2027-03-14', at(2, 30), at(3, 30), null),
@@ -165,6 +170,7 @@ void main() {
       dates: ['2027-01-01', '2026-12-31'],
       minutes: [at(0), at(1), at(23), 0],
     );
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await openAddBusy(tester);
     await fillAndSave(tester, dateShown: 'Mon 12 Oct');
     await letSnackBarExpire(tester);
@@ -173,7 +179,7 @@ void main() {
 
     expect(find.text('Thu 31 Dec'), findsOneWidget);
     expect(find.text('Fri 1 Jan 2027'), findsOneWidget);
-    expect(find.text('23:00–24:00'), findsOneWidget);
+    expect(find.text('23:00\u2060–\u206024:00'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Thu 31 Dec')).dy,
       lessThan(tester.getTopLeft(find.text('Fri 1 Jan 2027')).dy),
@@ -188,6 +194,7 @@ void main() {
       'keeps the text', (tester) async {
     final h = newHarness();
     await openEditor(tester, h);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await openAddBusy(tester);
     await typeInto(tester, 0, 'n' * 201);
     await tapSave(tester);
@@ -210,6 +217,7 @@ void main() {
   ) async {
     final h = newHarness();
     await openEditor(tester, h, minutes: [at(15), at(14)]);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await openAddBusy(tester);
     await tapRow(tester, 'Start, 09:00');
     await tapRow(tester, 'End, 10:00');
@@ -225,6 +233,7 @@ void main() {
     final h = newHarness();
     await seedWindows(tester, h, [(DateTime.monday, at(18), at(21))]);
     await openEditor(tester, h, minutes: [at(17), at(22), at(18), at(19)]);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await openAddBusy(tester);
     await fillAndSave(tester, dateShown: 'Mon 12 Oct');
     await letSnackBarExpire(tester);

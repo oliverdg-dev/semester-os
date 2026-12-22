@@ -54,15 +54,15 @@ void main() {
       for (final day in StudyTimesDays.all) {
         expect(addChip(day), findsOneWidget, reason: day);
       }
-      expect(find.text('08:00–09:30'), findsOneWidget);
-      expect(find.text('18:00–21:00'), findsOneWidget);
-      expect(find.text('10:00–24:00'), findsOneWidget);
+      expect(find.text('08:00\u2060–\u206009:30'), findsOneWidget);
+      expect(find.text('18:00\u2060–\u206021:00'), findsOneWidget);
+      expect(find.text('10:00\u2060–\u206024:00'), findsOneWidget);
       expect(studyChip('Monday', '08:00', '09:30'), findsOneWidget);
       expect(studyChip('Monday', '18:00', '21:00'), findsOneWidget);
       expect(studyChip('Saturday', '10:00', '24:00'), findsOneWidget);
       // Within a day the earlier range comes first (it may wrap to a new line).
-      final early = tester.getTopLeft(find.text('08:00–09:30'));
-      final late = tester.getTopLeft(find.text('18:00–21:00'));
+      final early = tester.getTopLeft(find.text('08:00\u2060–\u206009:30'));
+      final late = tester.getTopLeft(find.text('18:00\u2060–\u206021:00'));
       expect(
         early.dy < late.dy || (early.dy == late.dy && early.dx < late.dx),
         isTrue,
@@ -146,7 +146,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Delete study time?'), findsOneWidget);
       expect(
-        find.text('Monday, 18:00–21:00. You can undo this.'),
+        find.text('Monday, 18:00\u2060–\u206021:00. You can undo this.'),
         findsOneWidget,
       );
       expect(await storedWindows(tester, h), isNotEmpty, reason: 'not yet');

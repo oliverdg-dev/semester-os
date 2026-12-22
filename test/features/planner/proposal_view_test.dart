@@ -177,8 +177,8 @@ void main() {
         expect(week.start, CivilDate.parse('2026-10-26'));
         expect(week.end, CivilDate.parse('2026-11-01'));
         expect(week.items.map((i) => PlanCopy.when(i)), [
-          'Fri 30 Oct, 18:00–19:00 · 1 h',
-          'Sun 1 Nov, 18:00–19:00 · 1 h',
+          'Fri 30 Oct, 18:00\u2060–\u206019:00 · 1 h',
+          'Sun 1 Nov, 18:00\u2060–\u206019:00 · 1 h',
         ]);
       },
     );
@@ -232,9 +232,9 @@ void main() {
       final first = view.weeks.first;
       expect(first.end, CivilDate.parse('2027-01-03'));
       expect(first.items.map(PlanCopy.when), [
-        'Tue 29 Dec, 18:00–19:00 · 1 h',
-        'Thu 31 Dec, 23:30–00:30 · 1 h',
-        'Fri 1 Jan, 09:00–10:00 · 1 h',
+        'Tue 29 Dec, 18:00\u2060–\u206019:00 · 1 h',
+        'Thu 31 Dec, 23:30\u2060–\u206000:30 · 1 h',
+        'Fri 1 Jan, 09:00\u2060–\u206010:00 · 1 h',
       ]);
       expect(view.weekSpan, 2);
     });

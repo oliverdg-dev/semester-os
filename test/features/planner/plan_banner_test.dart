@@ -19,6 +19,10 @@ Finder banner() => find.byType(AttentionBanner);
 Finder updatePlanButton() =>
     find.widgetWithText(OutlinedButton, PlanCopy.updatePlan);
 
+/// The same button while no plan exists.
+Finder generatePlanButton() =>
+    find.widgetWithText(OutlinedButton, PlanCopy.generatePlan);
+
 PlanHarness mondayMorning() => PlanHarness(now: '2026-10-12 01:00');
 
 Future<List<Map<String, Object?>>> sessionRows(
@@ -84,7 +88,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(banner(), findsOneWidget);
 
-      await tester.tap(updatePlanButton());
+      await tester.tap(generatePlanButton());
       await tester.pumpAndSettle();
       final accept = find.widgetWithText(FilledButton, PlanCopy.accept);
       await tester.ensureVisible(accept);
@@ -113,7 +117,7 @@ void main() {
         () => containerOf(tester).read(sessionServiceProvider).skip(skipMe.id),
       );
       await tester.pumpAndSettle();
-      await tester.tap(updatePlanButton());
+      await tester.tap(generatePlanButton());
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text(PlanCopy.reject));
       await tester.pumpAndSettle();
@@ -206,7 +210,7 @@ void main() {
       await tester.runAsync(() => h.addTask('Lab report', estimate: 60));
       await tester.pumpAndSettle();
 
-      await tester.tap(updatePlanButton());
+      await tester.tap(generatePlanButton());
       await tester.pumpAndSettle();
 
       expect(find.text('Review plan'), findsOneWidget);

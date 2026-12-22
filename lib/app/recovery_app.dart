@@ -142,7 +142,7 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
                     if (widget.canRestore)
                       SettingsTile(
                         title: 'Restore from a backup',
-                        subtitle: 'Use the backup saved on this phone.',
+                        subtitle: 'Use the backup saved on this device.',
                         icon: Icons.restore,
                         iosIcon: CupertinoIcons.arrow_counterclockwise,
                         isAction: true,

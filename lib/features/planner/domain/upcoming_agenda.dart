@@ -1,9 +1,10 @@
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../sessions/domain/session_day.dart';
 import '../../sessions/domain/study_session.dart';
 import 'plan_attention.dart';
 
-/// The sessions that start on one local day.
+/// The sessions of one local day ([sessionDay]).
 final class AgendaDay {
   const AgendaDay(this.date, this.sessions);
 
@@ -12,8 +13,8 @@ final class AgendaDay {
 }
 
 /// What is still ahead: planned, active and paused sessions that have not
-/// ended by [nowUtcMs], grouped by the local day they start on (in [zone]),
-/// days and sessions in time order. Finished, skipped and missed sessions are
+/// ended by [nowUtcMs], grouped by their [sessionDay] (in [zone]), days and
+/// sessions in [sessionSpan] order. Finished, skipped and missed sessions are
 /// history and are left out. Pure.
 List<AgendaDay> upcomingAgenda(
   Iterable<StudySession> sessions, {
@@ -23,11 +24,10 @@ List<AgendaDay> upcomingAgenda(
   final ahead = [
     for (final s in sessions)
       if (isInPlan(s, nowUtcMs)) s,
-  ]..sort((a, b) => a.plannedStart.compareTo(b.plannedStart));
+  ]..sort(compareSessionStarts);
   final days = <CivilDate, List<StudySession>>{};
   for (final s in ahead) {
-    final date = zone.fromInstant(s.plannedStart.millisecondsSinceEpoch).date;
-    (days[date] ??= []).add(s);
+    (days[sessionDay(s, zone)] ??= []).add(s);
   }
   return [for (final e in days.entries) AgendaDay(e.key, e.value)];
 }

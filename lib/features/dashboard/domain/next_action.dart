@@ -160,9 +160,10 @@ NextAction chooseNextAction({
     return WelcomeBackNext(missed.length, openTasks.first);
   }
 
-  bool laterDay(StudySession s) => sessionDay(s, zone) != today;
-  if (upcoming.isNotEmpty && !laterDay(upcoming.first)) {
-    return UpcomingNext(upcoming.first);
+  // Not only the first: a parked session planned first can belong to an earlier
+  // day (it sits where it began) and must not hide what is still planned today.
+  for (final s in upcoming) {
+    if (sessionDay(s, zone) == today) return UpcomingNext(s);
   }
 
   final doneToday = all.any(

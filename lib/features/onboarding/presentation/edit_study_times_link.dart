@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
+import '../../../core/time/civil_format.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../application/onboarding_providers.dart';
 import '../domain/onboarding.dart';
@@ -42,6 +43,7 @@ class EditStudyTimesLink extends ConsumerWidget {
         children: [
           Text(
             OnboardingCopy.skippedNote,
+            semanticsLabel: spokenText(OnboardingCopy.skippedNote),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

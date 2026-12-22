@@ -62,7 +62,11 @@ class PlanAttentionBanner extends ConsumerWidget {
         message: planned
             ? PlanCopy.attentionMessage
             : PlanCopy.firstPlanMessage,
-        actionLabel: withAction ? PlanCopy.updatePlan : null,
+        actionLabel: !withAction
+            ? null
+            : planned
+            ? PlanCopy.updatePlan
+            : PlanCopy.generatePlan,
         onAction: withAction
             ? () => startPlanning(
                 GoRouter.of(context),

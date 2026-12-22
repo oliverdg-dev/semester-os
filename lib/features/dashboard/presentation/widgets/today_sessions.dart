@@ -6,6 +6,7 @@ import '../../../../app/theme/tokens.dart';
 import '../../../../core/time/civil_format.dart';
 import '../../../../core/time/zone_converter.dart';
 import '../../../../core/widgets/subject_swatch.dart';
+import '../../../sessions/domain/session_day.dart';
 import '../../../sessions/domain/study_session.dart';
 import '../../../sessions/presentation/session_status.dart';
 import '../../../subjects/domain/subject.dart';
@@ -100,9 +101,10 @@ class _SessionTile extends StatelessWidget {
   final ZoneConverter zone;
   final int nowUtcMs;
 
-  String _clock(DateTime at) => formatMinuteOfDay(
-    zone.fromInstant(at.millisecondsSinceEpoch).minuteOfDay,
-  );
+  int _minute(DateTime at) =>
+      zone.fromInstant(at.millisecondsSinceEpoch).minuteOfDay;
+
+  String _clock(DateTime at) => formatMinuteOfDay(_minute(at));
 
   @override
   Widget build(BuildContext context) {
@@ -110,10 +112,10 @@ class _SessionTile extends StatelessWidget {
     final ios = isCupertinoPlatform(theme.platform);
     final muted = theme.colorScheme.onSurfaceVariant;
     final status = TodaySectionsCopy.status(session, nowUtcMs);
-    final range =
-        '${_clock(session.plannedStart)}–${_clock(session.plannedEnd)}';
+    final span = sessionSpan(session);
+    final range = formatMinuteRange(_minute(span.start), _minute(span.end));
     final spoken =
-        '${_clock(session.plannedStart)} to ${_clock(session.plannedEnd)}, '
+        '${_clock(span.start)} to ${_clock(span.end)}, '
         '$title${subject == null ? '' : ', ${subject!.name}'}, $status';
     void open() => Routes.openSession(context, session.id);
     return Semantics(

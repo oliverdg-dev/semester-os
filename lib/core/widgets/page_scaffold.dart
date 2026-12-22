@@ -254,7 +254,14 @@ class DetailScaffold extends StatelessWidget {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(title), actions: actions),
+      appBar: AppBar(
+        title: Text(title),
+        // With no Back button the title starts at the content's margin.
+        titleSpacing: ModalRoute.of(context)?.canPop ?? false
+            ? null
+            : pageGutter(context),
+        actions: actions,
+      ),
       body: body,
       bottomNavigationBar: bottomBar,
     );

@@ -344,10 +344,15 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
     );
   }
 
+  /// The planned slot, never [sessionSpan]: the engine judges conflicts on it
+  /// (SCHEDULING_ALGORITHM §5), also for a parked session, so a begun one says
+  /// "Planned for" to keep it apart from when it began.
   String _sessionWhen(StudySession s, ZoneConverter zone) {
     final start = zone.fromInstant(s.plannedStart.millisecondsSinceEpoch);
     final end = zone.fromInstant(s.plannedEnd.millisecondsSinceEpoch);
-    return '${formatCivilDate(start.date)}, ${PlanCopy.range(start, end)}';
+    final when =
+        '${formatCivilDate(start.date)}, ${PlanCopy.range(start, end)}';
+    return s.startedAt == null ? when : PlanCopy.plannedFor(when);
   }
 
   CivilDate? _latestOpenDeadline(Map<String, TaskListItem> tasks) {
@@ -603,6 +608,7 @@ class _WarningRow extends StatelessWidget {
                 if (detail != null)
                   Text(
                     detail!,
+                    semanticsLabel: spokenText(detail!),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -721,6 +727,7 @@ class _SessionRowState extends State<_SessionRow> {
             ),
           Text(
             when,
+            semanticsLabel: spokenText(when),
             style: context.appText.numericSmall.copyWith(color: muted),
           ),
           if (item.movedFrom != null)
@@ -732,7 +739,7 @@ class _SessionRowState extends State<_SessionRow> {
             Semantics(
               button: true,
               expanded: _why,
-              label: '${PlanCopy.whyHere} $title, $when',
+              label: '${PlanCopy.whyHere} $title, ${spokenText(when)}',
               onTap: () => setState(() => _why = !_why),
               excludeSemantics: true,
               child: Align(

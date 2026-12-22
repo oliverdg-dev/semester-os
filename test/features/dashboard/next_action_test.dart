@@ -81,6 +81,83 @@ NextAction _choose(
 );
 
 void main() {
+  group(
+    'a session still planned today beats one filed under an earlier day',
+    () {
+      /// An instant of October 2026 in Manila.
+      DateTime at(int day, int hour, [int minute = 0]) =>
+          DateTime.utc(2026, 10, day, hour - 8, minute);
+      int minutesFromNow(DateTime t) => t.difference(_t0).inMinutes;
+
+      StudySession planned(String id, DateTime slot, {DateTime? started}) =>
+          _session(
+            id,
+            fromNow: minutesFromNow(slot),
+            startedAt: started,
+            accumulated: started == null ? 0 : 600,
+          );
+
+      final noon = at(13, 12).millisecondsSinceEpoch;
+      final doneToday = _session(
+        'done',
+        fromNow: minutesFromNow(at(13, 8)),
+        status: SessionStatus.completed,
+        startedAt: at(13, 8),
+        actual: 50,
+      );
+      final parked = planned('parked', at(13, 16), started: at(12, 21));
+      final evening = planned('evening', at(13, 18));
+
+      String? next(NextAction a) => a is UpcomingNext ? a.session.id : null;
+
+      test('parked planned first: the one planned today is next', () {
+        final a = _choose([parked, evening, doneToday], now: noon);
+        expect(next(a), 'evening');
+      });
+
+      test('parked only: it is still the next one, never lost', () {
+        expect(next(_choose([parked], now: noon)), 'parked');
+      });
+
+      test('several parked from earlier days are all passed over', () {
+        final another = planned('parked2', at(13, 17), started: at(11, 20));
+        final a = _choose([parked, another, evening, doneToday], now: noon);
+        expect(next(a), 'evening');
+      });
+
+      test('parked from today counts as today and leads by its slot', () {
+        final fromToday = planned('today', at(13, 16), started: at(13, 9));
+        expect(next(_choose([fromToday, evening], now: noon)), 'today');
+      });
+
+      test('none left today: the day is done, the first ahead is named', () {
+        final tomorrow = planned('tomorrow', at(14, 9));
+        final a = _choose([parked, tomorrow, doneToday], now: noon);
+        expect(a, isA<AllDoneNext>());
+        expect((a as AllDoneNext).next?.id, 'parked');
+      });
+
+      test('across midnight: late tonight is today, just after is not', () {
+        final late = at(13, 23).millisecondsSinceEpoch;
+        final overnight = planned(
+          'overnight',
+          at(13, 23, 30),
+          started: at(12, 23, 50),
+        );
+        final tonight = planned('tonight', at(13, 23, 50));
+        final after = planned('after', at(14, 0, 15));
+        expect(
+          next(_choose([overnight, tonight, after, doneToday], now: late)),
+          'tonight',
+        );
+        expect(
+          _choose([overnight, after, doneToday], now: late),
+          isA<AllDoneNext>(),
+        );
+      });
+    },
+  );
+
   group('one state each', () {
     test('active session', () {
       final s = _session(

@@ -13,6 +13,13 @@ abstract final class PlanCopy {
   static const noPlanHeadline = 'No plan yet';
   static const noPlanMessage =
       'Add a deadline and your study times, then generate a plan.';
+
+  /// The same state with study times already set.
+  static const noPlanNeedsTaskMessage = 'Add a deadline, then generate a plan.';
+
+  /// The same state with an open task (study times exist, or it would read
+  /// "When can you study?").
+  static const noPlanReadyMessage = 'Your work is ready to plan.';
   static const noStudyTimesHeadline = 'When can you study?';
   static const noStudyTimesMessage = 'Your plan needs at least one study time.';
   static const setStudyTimes = 'Set study times';
@@ -24,7 +31,7 @@ abstract final class PlanCopy {
   static const todayMarker = 'Today';
   static const missedHeader = 'Missed';
   static const trayHeader = firstPlanTitle;
-  static const trayEmpty = 'Everything is planned.';
+  static const trayEmpty = 'Nothing is waiting.';
   static const dayStripLabel = 'Days';
 
   /// "Missed · 3 sessions".
@@ -102,8 +109,8 @@ abstract final class PlanCopy {
   static const attentionMessage =
       'Your sessions stay where they are until you accept a new plan.';
 
-  /// The banner while no plan exists (UX_FLOWS §6). The message fits both
-  /// Today's "Update plan" and the Plan tab's "Generate plan".
+  /// The banner while no plan exists (UX_FLOWS §6); its action is "Generate
+  /// plan", as on the Plan tab.
   static const firstPlanTitle = 'Not planned yet';
   static const firstPlanMessage =
       'Make a plan to fit your work into your study times.';
@@ -183,12 +190,15 @@ abstract final class PlanCopy {
 
   /// "18:00–19:00".
   static String range(CivilDateTime start, CivilDateTime end) =>
-      '${clock(start.minuteOfDay)}–${clock(end.minuteOfDay)}';
+      formatMinuteRange(start.minuteOfDay, end.minuteOfDay);
 
   /// "Tue 13 Oct, 18:00–19:00 · 1 h".
   static String when(ReviewItem item) =>
       '${formatCivilDate(item.start.date)}, ${range(item.start, item.end)}'
       ' · ${formatMinutes(item.minutes)}';
+
+  /// The slot of a session that has already begun, on a conflict row.
+  static String plannedFor(String when) => 'Planned for $when';
 
   /// "Moved from Mon 12 Oct, 18:00".
   static String movedFrom(CivilDateTime from) =>

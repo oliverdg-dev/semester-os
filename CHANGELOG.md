@@ -13,6 +13,7 @@
 - First run: a short setup for study times, session length, daily limit and theme, ending in quick add; Skip sets weekday evenings and offers "Edit study times" on Today.
 - Every screen now has a clear empty, loading and error state with Retry, and an end-to-end test of the first week with restarts.
 - Design fixes from the Phase 4 critique: honest wording before the first plan, today's total counts the running session, a one-row session bar (hidden on Today), Skip under "More", planned minutes and clearer day bars on Plan, a time grid that opens at the first session, and clearer setup and review screens for screen readers.
+- Fixes from walking the app on an iPad, a foldable and an Android phone: a started session shows when it really began, Today no longer says the plan is done while a session is still ahead, truthful first-plan wording, "this device" instead of "this phone", and time ranges that stay on one line.
 
 ### Phase 3: Scheduling engine
 - Engine API (inputs, structured outputs, no ids, no user-facing text), time-zone-aware slot expansion with DST rules, effort to schedule, planning horizon and scoring with deterministic tie-breaks. Allocation (busy time, breaks, daily limit, splitting, exam revision window), pinned sessions with structured conflicts, whole-term capacity warnings and "Why here?" reasons; 200 tasks over 16 weeks plan in about 60 ms.

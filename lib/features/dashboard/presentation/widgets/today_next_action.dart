@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../app/theme/tokens.dart';
 import '../../../../core/time/civil_format.dart';
 import '../../../../core/time/civil_time.dart';
 import '../../../../core/time/zone_converter.dart';
 import '../../../../core/widgets/clock_builder.dart';
 import '../../../planner/presentation/plan_actions.dart';
+import '../../../sessions/domain/session_day.dart';
 import '../../../sessions/domain/session_timing.dart';
 import '../../../sessions/domain/study_session.dart';
 import '../../../sessions/presentation/session_actions.dart';
@@ -48,13 +50,17 @@ class TodayNextAction extends ConsumerWidget {
 
   String? _subject(StudySession s) => tasks[s.taskId]?.subject?.name;
 
-  /// "18:00", "Tomorrow 18:00" or "Wed 14 Oct 18:00".
+  /// "18:00", "Tomorrow 18:00" or "Wed 14 Oct 18:00". A session that has begun
+  /// (parked) says so, with when it did: "Started Mon 12 Oct 19:54".
   String _when(StudySession s) {
-    final at = zone.fromInstant(s.plannedStart.millisecondsSinceEpoch);
+    final at = zone.fromInstant(sessionSpan(s).start.millisecondsSinceEpoch);
     final clock = formatMinuteOfDay(at.minuteOfDay);
-    if (at.date == today) return clock;
-    if (at.date == today.addDays(1)) return 'Tomorrow $clock';
-    return '${formatCivilDate(at.date)} $clock';
+    final when = at.date == today
+        ? clock
+        : at.date == today.addDays(1)
+        ? 'Tomorrow $clock'
+        : '${formatCivilDate(at.date)} $clock';
+    return s.startedAt == null ? when : TodayCopy.started(when);
   }
 
   @override
@@ -67,6 +73,10 @@ class TodayNextAction extends ConsumerWidget {
     void plan() =>
         startPlanning(GoRouter.of(context), ProviderScope.containerOf(context));
 
+    // The two-column layout of a medium window is too narrow for three buttons.
+    final narrowColumn =
+        WidthClass.ofSize(MediaQuery.sizeOf(context)) == WidthClass.medium;
+
     return switch (action) {
       ActiveNext(:final session) => NextActionBlock(
         headline: TodayCopy.studying(_title(session)),
@@ -77,7 +87,12 @@ class TodayNextAction extends ConsumerWidget {
         primary: button(SessionCopy.pause, () => actions.pause(session.id)),
         secondary: [
           button(SessionCopy.complete, () => actions.complete(session)),
-          button(SessionCopy.openTimer, openTimer),
+          narrowColumn
+              ? button(
+                  SessionCopy.more,
+                  () => actions.more(session, openTimer: openTimer),
+                )
+              : button(SessionCopy.openTimer, openTimer),
         ],
       ),
       PausedNext(:final session) => NextActionBlock(

@@ -367,7 +367,7 @@ class _BusyRow extends StatelessWidget {
     final date = StudyTimesCopy.busyDate(busy.date, today);
     final range = formatMinuteRange(busy.startMinute, busy.endMinute);
     final note = busy.note;
-    final spoken = [date, range, ?note, 'edit'].join(', ');
+    final spoken = [date, spokenText(range), ?note, 'edit'].join(', ');
     if (isCupertinoPlatform(Theme.of(context).platform)) {
       return GroupedRow(
         title: date,

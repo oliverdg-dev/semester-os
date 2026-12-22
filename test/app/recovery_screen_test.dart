@@ -199,7 +199,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        "Couldn't finish. Your files are still on this phone. Error code SEM-DB-005",
+        "Couldn't finish. Your files are still on this device. Error code SEM-DB-005",
       ),
       findsOneWidget,
     );

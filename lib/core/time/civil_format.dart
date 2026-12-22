@@ -36,9 +36,15 @@ String formatMinuteOfDay(int minute) =>
     '${(minute ~/ 60).toString().padLeft(2, '0')}:'
     '${(minute % 60).toString().padLeft(2, '0')}';
 
-/// "18:00–21:00" (an en dash).
+/// Word joiner: no line break beside it, nothing drawn or spoken.
+const _joiner = '\u2060';
+
+/// "18:00–21:00" (an en dash), held on one line.
 String formatMinuteRange(int start, int end) =>
-    '${formatMinuteOfDay(start)}–${formatMinuteOfDay(end)}';
+    '${formatMinuteOfDay(start)}$_joiner–$_joiner${formatMinuteOfDay(end)}';
+
+/// [text] without the joiners of [formatMinuteRange], for a spoken label.
+String spokenText(String text) => text.replaceAll(_joiner, '');
 
 /// A running time as a clock: "4:07", "12:34", "1:02:03" (seconds, never
 /// negative). Shown with tabular figures.

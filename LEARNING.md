@@ -81,3 +81,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-22: A `const` child that reads the clock through a provider does not rebuild when the parent's clock ticks. Pass "now" in as a parameter, and test by stepping the clock past the moment, not by one minute.
 - 2026-12-22: `Scrollable.ensureVisible` scrolls every ancestor, so it can push the page header away. Assert that the header is still hit-testable, not only that the target is visible.
 - 2026-12-22: A wait loop on `pgrep -f <script>` matches its own command line and never ends. Wait on a PID or run in the foreground.
+- 2026-12-22: Two sort keys for one list (sorted by planned start, filtered by the day it began) made "first" hide the right item. Filter first, then take the first.
+- 2026-12-22: `test/flutter_test_config.dart` makes a tap that misses its target fail the test. Do not turn it off; scroll the target into view instead.
+- 2026-12-22: Walk each flow on a tablet and a foldable, not only a phone: false copy ("this phone") and a wrong clock time passed 3500 tests and two QA rounds.

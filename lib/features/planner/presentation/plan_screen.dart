@@ -134,10 +134,12 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final hasPlan = agenda.isNotEmpty;
     // Study times matter once there is work to plan; with no tasks either,
     // "No plan yet" says what to add first.
-    final noStudyTimes =
-        windows.hasValue &&
-        !windows.requireValue.any((w) => w.isEnabled) &&
-        (tasks.value ?? const <TaskListItem>[]).any((i) => !i.task.isCompleted);
+    final hasStudyTimes =
+        windows.hasValue && windows.requireValue.any((w) => w.isEnabled);
+    final hasOpenTask = (tasks.value ?? const <TaskListItem>[]).any(
+      (i) => !i.task.isCompleted,
+    );
+    final noStudyTimes = windows.hasValue && !hasStudyTimes && hasOpenTask;
     final titles = {
       for (final i in tasks.value ?? const <TaskListItem>[]) i.task.id: i,
     };
@@ -182,9 +184,13 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!hasPlan)
-            const EmptyState(
+            EmptyState(
               headline: PlanCopy.noPlanHeadline,
-              message: PlanCopy.noPlanMessage,
+              message: hasOpenTask
+                  ? PlanCopy.noPlanReadyMessage
+                  : hasStudyTimes
+                  ? PlanCopy.noPlanNeedsTaskMessage
+                  : PlanCopy.noPlanMessage,
             ),
           Padding(
             padding: const EdgeInsets.only(top: Space.lg),

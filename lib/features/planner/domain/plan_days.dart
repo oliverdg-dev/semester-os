@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../sessions/domain/session_day.dart';
 import '../../sessions/domain/session_timing.dart';
 import '../../sessions/domain/study_session.dart';
 
@@ -62,10 +63,9 @@ List<DaySlice> daySlices(
   final dayEnd = zone.toInstant(CivilDateTime(date.addDays(1), 0));
   final out = <DaySlice>[];
   for (final s in sessions) {
-    // A session that began is drawn from when it began (the day Today and the
-    // agenda file it under, [sessionDay]); one that did not, as planned.
-    final start = (s.startedAt ?? s.plannedStart).millisecondsSinceEpoch;
-    final end = start + s.plannedEnd.difference(s.plannedStart).inMilliseconds;
+    final span = sessionSpan(s);
+    final start = span.start.millisecondsSinceEpoch;
+    final end = span.end.millisecondsSinceEpoch;
     if (end <= dayStart || start >= dayEnd) continue;
     final from = math.max(start, dayStart);
     final to = math.min(end, dayEnd);

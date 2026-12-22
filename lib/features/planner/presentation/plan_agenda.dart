@@ -7,6 +7,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/time/civil_format.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../sessions/domain/session_day.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../sessions/presentation/session_status.dart';
 import '../../tasks/domain/task.dart';
@@ -119,8 +120,9 @@ class PlanSessionRow extends StatelessWidget {
     final theme = Theme.of(context);
     final ios = isCupertinoPlatform(theme.platform);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final start = zone.fromInstant(session.plannedStart.millisecondsSinceEpoch);
-    final end = zone.fromInstant(session.plannedEnd.millisecondsSinceEpoch);
+    final span = sessionSpan(session);
+    final start = zone.fromInstant(span.start.millisecondsSinceEpoch);
+    final end = zone.fromInstant(span.end.millisecondsSinceEpoch);
     final status = sessionStatusLabel(session, nowUtcMs);
     final title = item?.task.title ?? PlanCopy.unknownTask;
     final detail = [

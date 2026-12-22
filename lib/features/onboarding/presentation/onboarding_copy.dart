@@ -1,4 +1,5 @@
 import '../../../core/domain/statuses.dart';
+import '../../../core/time/civil_format.dart';
 
 /// Copy of first-run onboarding (UX_FLOWS §2).
 abstract final class OnboardingCopy {
@@ -7,7 +8,7 @@ abstract final class OnboardingCopy {
   static const welcomeHeadline = 'Welcome to SemesterOS';
   static const welcomeBody =
       'SemesterOS plans your study time around your deadlines. Everything '
-      'stays on this phone.';
+      'stays on this device.';
   static const getStarted = 'Get started';
   static const skip = 'Skip for now';
 
@@ -51,8 +52,9 @@ abstract final class OnboardingCopy {
   static const themeDark = 'Dark';
 
   // Today, after Skip.
-  static const skippedNote =
-      'Study times are set to Monday to Friday, 18:00–21:00.';
+  static final skippedNote =
+      'Study times are set to Monday to Friday, '
+      '${formatMinuteRange(18 * 60, 21 * 60)}.';
   static const editStudyTimes = 'Edit study times';
 
   static String theme(ThemePreference t) => switch (t) {

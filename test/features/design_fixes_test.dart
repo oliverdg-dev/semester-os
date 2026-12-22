@@ -120,7 +120,7 @@ void main() {
       expect(find.text(PlanCopy.attentionTitle), findsNothing);
       expect(find.textContaining('stay where they are'), findsNothing);
       expect(
-        find.widgetWithText(OutlinedButton, 'Update plan'),
+        find.widgetWithText(OutlinedButton, 'Generate plan'),
         findsOneWidget,
       );
     }, variant: bothPlatforms);

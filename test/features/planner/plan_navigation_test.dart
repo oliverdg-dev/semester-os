@@ -63,7 +63,7 @@ void main() {
         await asyncDb(tester, () => h.addTask('Lab report', estimate: 60));
         final before = await asyncDb(tester, () => fullDump(h.db));
         await tester.tap(
-          find.widgetWithText(OutlinedButton, PlanCopy.updatePlan),
+          find.widgetWithText(OutlinedButton, PlanCopy.generatePlan),
         );
         await tester.pumpAndSettle();
 

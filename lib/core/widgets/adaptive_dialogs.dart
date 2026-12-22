@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../time/civil_format.dart';
 
 /// Dialogs, sheets and pickers that follow the platform (BD6, DESIGN_SYSTEM
 /// §9, §13): iOS gets alerts and action sheets, Android Material dialogs and
@@ -51,7 +52,9 @@ Future<bool> showConfirmDialog(
           context: context,
           builder: (context) => CupertinoAlertDialog(
             title: Text(title),
-            content: message == null ? null : Text(message),
+            content: message == null
+                ? null
+                : Text(message, semanticsLabel: spokenText(message)),
             actions: [
               CupertinoDialogAction(
                 onPressed: () => Navigator.of(context).pop(false),
@@ -70,7 +73,9 @@ Future<bool> showConfirmDialog(
           context: context,
           builder: (context) => AlertDialog(
             title: Text(title),
-            content: message == null ? null : Text(message),
+            content: message == null
+                ? null
+                : Text(message, semanticsLabel: spokenText(message)),
             scrollable: true,
             actions: [
               TextButton(

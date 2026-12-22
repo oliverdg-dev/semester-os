@@ -9,6 +9,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/time/civil_format.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../sessions/domain/session_day.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../sessions/presentation/session_status.dart';
 import '../../tasks/domain/task.dart';
@@ -329,8 +330,9 @@ class _Block extends StatelessWidget {
     final ios = isCupertinoPlatform(theme.platform);
     final s = slice.session;
     final status = sessionStatusLabel(s, nowUtcMs);
-    final start = zone.fromInstant(s.plannedStart.millisecondsSinceEpoch);
-    final end = zone.fromInstant(s.plannedEnd.millisecondsSinceEpoch);
+    final span = sessionSpan(s);
+    final start = zone.fromInstant(span.start.millisecondsSinceEpoch);
+    final end = zone.fromInstant(span.end.millisecondsSinceEpoch);
     final title = item?.task.title ?? PlanCopy.unknownTask;
     final fill = switch (status) {
       'Active' || 'Paused' => scheme.primaryContainer,
@@ -348,16 +350,8 @@ class _Block extends StatelessWidget {
     // Clock of the part as drawn: a part that continues past midnight ends at
     // 24:00, one that continues from yesterday starts at 00:00.
     final partStart = formatMinuteOfDay(slice.startMinute);
-    final partEnd = slice.continuesToNext
-        ? formatMinuteOfDay(1440)
-        : formatMinuteOfDay(
-            zone
-                .fromInstant(
-                  (s.startedAt ?? s.plannedStart).millisecondsSinceEpoch +
-                      s.plannedEnd.difference(s.plannedStart).inMilliseconds,
-                )
-                .minuteOfDay,
-          );
+    final partEnd = slice.continuesToNext ? 1440 : end.minuteOfDay;
+    final partRange = formatMinuteRange(slice.startMinute, partEnd);
     void open() => Routes.openSession(context, s.id);
     return Semantics(
       container: true,
@@ -424,7 +418,7 @@ class _Block extends StatelessWidget {
                                           AlignmentDirectional.centerStart,
                                       child: Text(
                                         box.maxWidth > 96
-                                            ? '$partStart–$partEnd'
+                                            ? partRange
                                             : partStart,
                                         style: context.appText.numericSmall,
                                       ),

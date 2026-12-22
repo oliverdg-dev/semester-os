@@ -22,16 +22,18 @@ import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/task.dart';
 import '../application/session_providers.dart';
 import '../domain/session_allows.dart';
+import '../domain/session_day.dart';
 import '../domain/session_timing.dart';
 import '../domain/study_session.dart';
 import 'session_actions.dart';
 import 'session_copy.dart';
 
 /// "Tue 13 Oct, 16:00 to 17:00" in the student's zone (a session that crosses
-/// midnight names both days).
+/// midnight names both days), by [sessionSpan].
 String sessionWhen(StudySession s, ZoneConverter zone) {
-  final start = zone.fromInstant(s.plannedStart.millisecondsSinceEpoch);
-  final end = zone.fromInstant(s.plannedEnd.millisecondsSinceEpoch);
+  final span = sessionSpan(s);
+  final start = zone.fromInstant(span.start.millisecondsSinceEpoch);
+  final end = zone.fromInstant(span.end.millisecondsSinceEpoch);
   final endText = end.date == start.date
       ? formatMinuteOfDay(end.minuteOfDay)
       : '${formatCivilDate(end.date)} ${formatMinuteOfDay(end.minuteOfDay)}';

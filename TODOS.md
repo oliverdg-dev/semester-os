@@ -169,7 +169,6 @@
 
 - Backup phase: the validator must accept 0 and negative values for `settings.onboardingCompletedAt` (0 = started, negative = skipped) and the round-trip test must include them; a restored 0 shows onboarding again.
 - Onboarding flow tests: add the unmount teardown so a failing test reports at once instead of hanging.
-- Pre-existing missed taps: `study_times_layout_test.dart` busyEdit at 852x393 and two taps in `session_timer_test.dart` land outside the window, so those tests check layout without opening the target.
 - `read_scan.dart`: strip block comments, and do not cut a `//` inside an SQL string.
 - Before the gate resolves the app shows a bare themed page for a few milliseconds. The docs define no launch screen, so this is the chosen state (pinned by `test/features/states/launch_state_test.dart`); a real launch screen comes with Phase 9's launch assets.
 - Settings > Reminders and Backup rows, the Notices page, term overload and the weekly review have no loading, empty or error states yet because the screens do not exist; add them with their phases (DESIGN_SYSTEM §11 lists what each needs).
@@ -182,6 +181,11 @@
 
 ## Follow-ups from the Phase 4 design fixes (2026-12-22)
 
-- `session_timer_test.dart` `openTimer`: in the long-session case the "Still studying" dialog already covers Today, so "Open timer" is never hit and the later "it closed" check passes without testing anything. Reach the timer another way.
 - When a session in the visible days crosses midnight, the time grid opens at 00:00 and later sessions start below the fold (documented behaviour). Revisit if the design gate finds it confusing.
 - Grid test names in `design_fixes_test.dart` print hours as "8:0".
+
+## Follow-ups from the Phase 4 device walk (2026-12-22)
+
+- Owner decision: a parked session still reserves its original slot (ARCHITECTURE §7) but no screen shows it, so Edit time can report an overlap for a time that looks empty. Either name the session that holds the slot, or release the slot when a session is parked (engine and placement change).
+- At 600 dp with the rail, the running and paused blocks on Today still wrap even with "More".
+- Time ranges are held together with U+2060; it is stripped from spoken labels in tests, not yet checked with VoiceOver or TalkBack on a device.

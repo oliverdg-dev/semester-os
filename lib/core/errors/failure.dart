@@ -71,7 +71,7 @@ final class DatabaseRecoveryFailure extends Failure {
   String get code => 'SEM-DB-005';
   @override
   String get userMessage =>
-      "Couldn't finish. Your files are still on this phone.";
+      "Couldn't finish. Your files are still on this device.";
 }
 
 /// A repository refused a value (empty or too long text, a number out of
