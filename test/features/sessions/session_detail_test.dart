@@ -49,7 +49,7 @@ void main() {
       'Pin',
       'Unpin',
       'Edit time',
-      'Skip',
+      'More',
       'Remove session',
     ])
       if (find
@@ -128,7 +128,7 @@ void main() {
         'Start now',
         'Pin',
         'Edit time',
-        'Skip',
+        'More',
         'Remove session',
       ]);
     }, variant: bothPlatforms);
@@ -149,7 +149,7 @@ void main() {
       expect(actionsShown(), [
         'Start now',
         'Edit time',
-        'Skip',
+        'More',
         'Remove session',
       ]);
     }, variant: bothPlatforms);
@@ -186,7 +186,7 @@ void main() {
       await open(tester, h, id);
       expect(find.text('Paused'), findsWidgets);
       expect(find.text('10 m'), findsWidgets, reason: 'studied so far');
-      expect(actionsShown(), ['Resume', 'Complete', 'Open timer', 'Skip']);
+      expect(actionsShown(), ['Resume', 'Complete', 'Open timer', 'More']);
     }, variant: bothPlatforms);
 
     testWidgets('active: Pause, Complete, Open timer, Skip; no way to remove '
@@ -196,7 +196,7 @@ void main() {
       final id = await runningSession(tester, h, task);
       await open(tester, h, id);
       expect(find.text('Active'), findsWidgets);
-      expect(actionsShown(), ['Pause', 'Complete', 'Open timer', 'Skip']);
+      expect(actionsShown(), ['Pause', 'Complete', 'Open timer', 'More']);
     }, variant: bothPlatforms);
 
     testWidgets('paused: Resume, Complete, Open timer, Skip', (tester) async {
@@ -206,7 +206,7 @@ void main() {
       await open(tester, h, id);
       expect(find.text('Paused'), findsWidgets);
       expect(find.text('12 m'), findsWidgets);
-      expect(actionsShown(), ['Resume', 'Complete', 'Open timer', 'Skip']);
+      expect(actionsShown(), ['Resume', 'Complete', 'Open timer', 'More']);
     }, variant: bothPlatforms);
 
     for (final status in [SessionStatus.completed, SessionStatus.skipped]) {
@@ -319,7 +319,9 @@ void main() {
       expect(find.text('Session'), findsNothing, reason: 'back on Today');
       final reasons = appContainer(tester).read(planAttentionProvider).reasons;
       expect(reasons.map((r) => r.kind), [AttentionKind.sessionRemoved]);
-      expect(find.text('Your plan needs attention'), findsOneWidget);
+      // It was the only session: there is no plan left to speak of.
+      expect(find.text('Not planned yet'), findsOneWidget);
+      expect(find.text('Your plan needs attention'), findsNothing);
       expect(find.text('No sessions today.'), findsOneWidget);
     }, variant: bothPlatforms);
 
@@ -382,7 +384,8 @@ void main() {
       final h = todayHarness();
       final id = await planned(tester, h);
       await open(tester, h, id);
-      await tapAndSettle(tester, action('Skip'));
+      await tapAndSettle(tester, action('More'));
+      await tapAndSettle(tester, find.text('Skip').last);
       await tapAndSettle(tester, find.text('Skip session'));
       expect(await statusOf(tester, h, id), SessionStatus.skipped);
       final reasons = appContainer(tester).read(planAttentionProvider).reasons;

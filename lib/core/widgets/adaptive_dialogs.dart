@@ -146,7 +146,15 @@ Future<T?> showActionList<T>(
     return showCupertinoModalPopup<T>(
       context: context,
       builder: (context) => CupertinoActionSheet(
-        title: title == null ? null : Text(title),
+        // The sheet's own grey for a title is under 4.5:1 on its surface.
+        title: title == null
+            ? null
+            : Text(
+                title,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
         message: message == null ? null : Text(message),
         actions: [
           for (final a in actions)

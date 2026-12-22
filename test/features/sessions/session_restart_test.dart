@@ -57,15 +57,18 @@ void main() {
     await pumpToday(tester, h);
     await until(tester, find.text('Start now'));
     await tester.tap(find.text('Start now'));
+    // Today hides the bar; look for it from the Plan tab.
+    await until(tester, blockText('Pause'));
+    await goToTab(tester, 'Plan');
     await until(tester, barText('Pause'));
     await kill(tester, h);
 
     h = await open(tester, '2026-10-13 07:20');
     await pumpToday(tester, h);
-    await until(tester, barText('Pause'));
+    await until(tester, blockText('Pause'));
     await goToTab(tester, 'Insights');
     expect(barShown(tester), isTrue);
-    expect(barText('20:00 of 1 h'), findsOneWidget);
+    expect(barText('20 m of 1 h'), findsOneWidget);
     await tester.tap(miniBar);
     await settleUi(tester);
     await until(tester, find.text('Study timer'));
@@ -82,6 +85,9 @@ void main() {
     await pumpToday(tester, h);
     await until(tester, find.text('Start now'));
     await tester.tap(find.text('Start now'));
+    // Today hides the bar; look for it from the Plan tab.
+    await until(tester, blockText('Pause'));
+    await goToTab(tester, 'Plan');
     await until(tester, barText('Pause'));
     h.advance(const Duration(minutes: 4));
     await tester.pump(const Duration(seconds: 1));
@@ -93,18 +99,18 @@ void main() {
 
     h = await open(tester, '2026-10-13 09:00');
     await pumpToday(tester, h);
-    await until(tester, barText('Resume'));
+    await until(tester, blockText('Resume'));
     await goToTab(tester, 'Tasks');
-    expect(barText('4:00 so far'), findsOneWidget);
+    expect(barText('4 m so far'), findsOneWidget);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
     await tester.pump(const Duration(seconds: 30));
-    expect(barText('4:00 so far'), findsOneWidget, reason: 'paused: no growth');
+    expect(barText('4 m so far'), findsOneWidget, reason: 'paused: no growth');
     await tester.tap(barText('Resume'));
     await until(tester, barText('Pause'));
     h.advance(const Duration(minutes: 1));
-    await until(tester, barText('5:00 of 1 h'));
+    await until(tester, barText('5 m of 1 h'));
     await kill(tester, h);
   }, variant: bothPlatforms);
 }

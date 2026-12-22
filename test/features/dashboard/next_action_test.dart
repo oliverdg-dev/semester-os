@@ -568,10 +568,11 @@ void main() {
       expect(wake, DateTime.utc(2026, 10, 12, 16).millisecondsSinceEpoch);
     });
 
-    test('one millisecond after the next planned session ends', () {
+    test('at the next planned end, then one millisecond after it', () {
       final s = _session('n', fromNow: 60, minutes: 50);
       final wake = nextWakeUtcMs([s], nowUtcMs: _now, zone: _zone);
-      expect(wake, s.plannedEnd.millisecondsSinceEpoch + 1);
+      expect(wake, s.plannedEnd.millisecondsSinceEpoch);
+      expect(nextWakeUtcMs([s], nowUtcMs: wake, zone: _zone), wake + 1);
     });
 
     test('one millisecond after a parked session passes its planned end', () {
@@ -603,8 +604,15 @@ void main() {
         startedAt: _t0,
       );
       final wake = nextWakeUtcMs([s], nowUtcMs: _now, zone: _zone);
+      // The studied total moves on the next whole minute.
+      expect(wake, _now + 60 * 1000);
       // 50 + 60 minutes and one second after the segment began.
-      expect(wake, _now + (110 * 60 + 1) * 1000);
+      final late = nextWakeUtcMs(
+        [s],
+        nowUtcMs: _now + 110 * 60 * 1000,
+        zone: _zone,
+      );
+      expect(late, _now + (110 * 60 + 1) * 1000);
     });
   });
 

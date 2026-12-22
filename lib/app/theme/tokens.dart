@@ -148,6 +148,9 @@ class AppPalette {
 
 /// 4-pt spacing scale (DESIGN_SYSTEM §4).
 abstract final class Space {
+  /// A line's width: the gap around a grid block.
+  static const double hairline = 1;
+  static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 8;
   static const double md = 12;

@@ -23,7 +23,7 @@ abstract final class PlanCopy {
   static const todayButton = 'Today';
   static const todayMarker = 'Today';
   static const missedHeader = 'Missed';
-  static const trayHeader = 'Not scheduled';
+  static const trayHeader = firstPlanTitle;
   static const trayEmpty = 'Everything is planned.';
   static const dayStripLabel = 'Days';
 
@@ -38,9 +38,12 @@ abstract final class PlanCopy {
   static String notPlanned(int minutes) =>
       '${formatMinutes(minutes)} not planned';
 
-  /// "Mon 12 Oct – Sun 18 Oct".
+  /// "Mon 12 Oct to Sun 18 Oct" (DESIGN_SYSTEM §3: dates join with "to").
   static String rangeTitle(CivilDate first, CivilDate last) =>
-      '${formatCivilDate(first)} – ${formatCivilDate(last)}';
+      '${formatCivilDate(first)} to ${formatCivilDate(last)}';
+
+  /// "1 h 40 m planned", beside the heading of the day chosen in the strip.
+  static String planned(int minutes) => '${formatMinutes(minutes)} planned';
 
   static String previous(int days) =>
       days == 7 ? 'Previous week' : 'Previous $days days';
@@ -98,6 +101,12 @@ abstract final class PlanCopy {
   static const attentionTitle = 'Your plan needs attention';
   static const attentionMessage =
       'Your sessions stay where they are until you accept a new plan.';
+
+  /// The banner while no plan exists (UX_FLOWS §6). The message fits both
+  /// Today's "Update plan" and the Plan tab's "Generate plan".
+  static const firstPlanTitle = 'Not planned yet';
+  static const firstPlanMessage =
+      'Make a plan to fit your work into your study times.';
 
   static const reviewTitle = 'Review plan';
   static const accept = 'Accept';
@@ -186,7 +195,7 @@ abstract final class PlanCopy {
       'Moved from ${formatCivilDate(from.date)}, ${clock(from.minuteOfDay)}';
 
   /// The heading of a week group: "This week · 9 sessions", "Next week",
-  /// "Mon 26 Oct – Sun 1 Nov". A week in another year than [today] (or that
+  /// "Mon 26 Oct to Sun 1 Nov". A week in another year than [today] (or that
   /// spans two years) carries its years.
   static String weekLabel(ReviewWeek week, CivilDate today, int weekStartDay) {
     final thisWeek = weekStartOf(today, weekStartDay);
@@ -196,7 +205,7 @@ abstract final class PlanCopy {
         week.start.year != week.end.year || week.start.year != today.year;
     String day(CivilDate d) =>
         years ? '${formatCivilDate(d)} ${d.year}' : formatCivilDate(d);
-    return '${day(week.start)} – ${day(week.end)}';
+    return '${day(week.start)} to ${day(week.end)}';
   }
 
   /// "This week · 9 sessions", "Next week · 2 removed".

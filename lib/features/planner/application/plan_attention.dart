@@ -4,13 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/time/clock_provider.dart';
 import '../../../core/time/recompute_service.dart';
-import '../../../core/time/zone_converter.dart';
 import '../../availability/domain/availability.dart';
 import '../../sessions/domain/session_timing.dart';
 import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/task.dart';
 import '../domain/plan_attention.dart';
-import '../domain/upcoming_agenda.dart';
 import 'plan_providers.dart';
 
 /// Where the missed-session trigger starts counting (the instant after which a
@@ -145,18 +143,14 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     }
   }
 
-  /// Study times and busy times only matter to a plan that exists (sessions
-  /// still ahead, as the Plan screen lists them): with none, there is nothing
-  /// to bring up to date and the first plan will use them.
+  /// Study times and busy times only matter to a plan that exists
+  /// ([planExists]): with none, there is nothing to bring up to date and the
+  /// first plan will use them.
   Future<void> _raiseIfPlan(AttentionKind kind) async {
     final sessions = await ref.read(studySessionRepositoryProvider).listAll();
     if (!ref.mounted) return;
-    final ahead = upcomingAgenda(
-      sessions,
-      nowUtcMs: ref.read(clockProvider).now().millisecondsSinceEpoch,
-      zone: ref.read(zoneConverterProvider),
-    );
-    if (ahead.isNotEmpty) raise(kind);
+    final now = ref.read(clockProvider).now().millisecondsSinceEpoch;
+    if (planExists(sessions, now)) raise(kind);
   }
 
   bool _equal(Set<String> a, Set<String> b) =>

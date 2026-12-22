@@ -94,10 +94,10 @@ void main() {
       );
       await pumpToday(tester, h);
       expect(find.text('Studying Essay'), findsOneWidget);
-      expect(find.text('5:00 of 1 h · Biology'), findsOneWidget);
+      expect(find.text('5 m of 1 h · Biology'), findsOneWidget);
       expectOnePrimary(tester, 'Pause');
       expect(blockWidget(TextButton, 'Complete'), findsOneWidget);
-      expect(blockText('Skip'), findsNothing);
+      expect(blockText('More'), findsNothing);
     }, variant: bothPlatforms);
 
     testWidgets('session paused: Paused, elapsed so far, Resume primary, '
@@ -118,10 +118,10 @@ void main() {
       );
       await pumpToday(tester, h, settle: true);
       expect(find.text('Paused: Essay'), findsOneWidget);
-      expect(find.text('12:34 so far · Biology'), findsOneWidget);
+      expect(find.text('12 m so far · Biology'), findsOneWidget);
       expectOnePrimary(tester, 'Resume');
       expect(blockWidget(TextButton, 'Complete'), findsOneWidget);
-      expect(blockWidget(TextButton, 'Skip'), findsOneWidget);
+      expect(blockWidget(TextButton, 'More'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('one session slipped by and nothing upcoming: Re-plan', (

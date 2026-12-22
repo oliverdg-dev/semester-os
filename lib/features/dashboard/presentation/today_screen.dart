@@ -243,7 +243,7 @@ class _TodayBody extends ConsumerWidget {
       actions: actions,
     );
     final bannerView = switch (banner) {
-      TodayBanner.planAttention => const PlanAttentionBanner(),
+      TodayBanner.planAttention => PlanAttentionBanner(nowUtcMs: nowMs),
       TodayBanner.overdue => Padding(
         padding: const EdgeInsets.only(top: Space.lg),
         child: AttentionBanner(

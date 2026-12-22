@@ -175,7 +175,7 @@ void main() {
         ),
       );
       final spy = await _pump(tester, h);
-      await tapAndSettle(tester, blockText('Skip'));
+      await openSkip(tester);
       await tester.tap(saveButton('Skip session'));
       await tester.tap(saveButton('Skip session'), warnIfMissed: false);
       await settleUi(tester);
@@ -295,7 +295,7 @@ void main() {
       );
       final spy = await _pump(tester, h);
       spy.failSkip = true;
-      await tapAndSettle(tester, blockText('Skip'));
+      await openSkip(tester);
       await typeMinutes(tester, '12');
       await tapAndSettle(tester, saveButton('Skip session'));
       expect(find.text(message), findsOneWidget);
@@ -315,7 +315,7 @@ void main() {
       await _pump(tester, h, settle: false);
       await seed(tester, () => h.tasks.complete(task));
       expect(find.text('Studying Essay'), findsOneWidget);
-      expect(find.text('10:00 of 1 h · Biology'), findsOneWidget);
+      expect(find.text('10 m of 1 h · Biology'), findsOneWidget);
       expect(find.text('Add your first deadline'), findsNothing);
       await tapAndSettle(tester, blockText('Complete'));
       expect(fieldText(tester), '10');
@@ -383,13 +383,16 @@ void main() {
       await _pump(tester, h);
       for (final (button, sheet) in [
         ('Complete', 'How long did you study?'),
-        ('Skip', 'Skip this session?'),
+        ('More', 'Skip this session?'),
       ]) {
         final before = find.text(long).evaluate().length;
         final target = blockWidget(TextButton, button);
         await tester.ensureVisible(target);
         await settleUi(tester);
         await tapAndSettle(tester, target);
+        if (button == 'More') {
+          await tapAndSettle(tester, find.text('Skip').last);
+        }
         expect(find.text(sheet), findsWidgets);
         expect(
           find.text(long).evaluate().length,

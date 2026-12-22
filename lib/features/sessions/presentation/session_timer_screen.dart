@@ -200,16 +200,30 @@ class _TimerBody extends ConsumerWidget {
                 // The digits change every second and are hidden from screen
                 // readers; the label beside them changes by whole minutes.
                 ExcludeSemantics(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      formatClock(seconds),
-                      style: context.appText.timer,
-                      maxLines: 1,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          formatClock(seconds),
+                          style: context.appText.timer,
+                          maxLines: 1,
+                        ),
+                      ),
+                      Text(
+                        seconds < Duration.secondsPerHour
+                            ? SessionCopy.clockMinutes
+                            : SessionCopy.clockHours,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(height: Space.sm),
                 Semantics(
                   container: true,
                   label: SessionCopy.spokenProgress(
@@ -252,8 +266,8 @@ class _TimerBody extends ConsumerWidget {
                       child: const Text(SessionCopy.complete),
                     ),
                     TextButton(
-                      onPressed: busy ? null : () => actions.skip(session),
-                      child: const Text(SessionCopy.skip),
+                      onPressed: busy ? null : () => actions.more(session),
+                      child: const Text(SessionCopy.more),
                     ),
                   ],
                 ),

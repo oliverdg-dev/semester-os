@@ -1,4 +1,6 @@
+import '../../../core/domain/statuses.dart';
 import '../../availability/domain/availability.dart';
+import '../../sessions/domain/study_session.dart';
 import '../../tasks/domain/task.dart';
 
 /// Why "Your plan needs attention" shows (UX_FLOWS §6 "Triggers",
@@ -98,6 +100,19 @@ bool _sameReasons(List<AttentionReason> a, List<AttentionReason> b) {
   }
   return true;
 }
+
+/// Whether [s] is part of the plan at [nowUtcMs]: running, paused or parked
+/// (even past its planned end), or planned and not yet ended.
+bool isInPlan(StudySession s, int nowUtcMs) =>
+    s.status == SessionStatus.active ||
+    s.status == SessionStatus.paused ||
+    (s.status == SessionStatus.planned &&
+        (s.isParked || s.plannedEnd.millisecondsSinceEpoch > nowUtcMs));
+
+/// Whether there is a plan at all. The one definition the Plan screen, the
+/// banner and the study-time triggers share.
+bool planExists(Iterable<StudySession> sessions, int nowUtcMs) =>
+    sessions.any((s) => isInPlan(s, nowUtcMs));
 
 /// Where a service reports a trigger. The notifier behind the banner
 /// implements it; tests pass a recording fake.

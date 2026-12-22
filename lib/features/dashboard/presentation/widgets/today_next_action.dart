@@ -90,8 +90,12 @@ class TodayNextAction extends ConsumerWidget {
         primary: button(SessionCopy.resume, () => actions.resume(session)),
         secondary: [
           button(SessionCopy.complete, () => actions.complete(session)),
-          button(SessionCopy.skip, () => actions.skip(session)),
-          button(SessionCopy.openTimer, openTimer),
+          // "Open timer" is inside More here: three buttons would wrap on a
+          // phone.
+          button(
+            SessionCopy.more,
+            () => actions.more(session, openTimer: openTimer),
+          ),
         ],
       ),
       UpcomingNext(:final session) => NextActionBlock(
@@ -176,10 +180,9 @@ class _Numeric extends StatelessWidget {
   );
 }
 
-/// "12:34 of 50 m · Biology" while running (one timer, a tick a second),
-/// "12:34 so far · Biology" paused (no timer at all). A screen reader hears the
-/// whole minutes only, so it is not told every second: the ticking text is
-/// hidden from it and the label changes once a minute.
+/// "12 m of 50 m · Biology" while running (one timer), "12 m so far · Biology"
+/// paused (no timer at all). Whole minutes: a clock form would read as seconds
+/// beside a timer.
 class _ElapsedLine extends StatelessWidget {
   const _ElapsedLine({
     required this.session,
@@ -204,14 +207,8 @@ class _ElapsedLine extends StatelessWidget {
         final planned = formatMinutes(session.plannedMinutes);
         final tail = subject == null ? '' : ' · $subject';
         final minutes = formatMinutes(seconds ~/ 60);
-        return Semantics(
-          label: paused ? '$minutes so far$tail' : '$minutes of $planned$tail',
-          excludeSemantics: true,
-          child: _Numeric(
-            paused
-                ? '${TodayCopy.soFar(seconds)}$tail'
-                : '${formatClock(seconds)} of $planned$tail',
-          ),
+        return _Numeric(
+          paused ? '$minutes so far$tail' : '$minutes of $planned$tail',
         );
       },
     );

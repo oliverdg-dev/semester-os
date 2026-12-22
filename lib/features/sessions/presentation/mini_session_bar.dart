@@ -12,18 +12,17 @@ import 'session_copy.dart';
 import 'working_session_builder.dart';
 
 /// The mini session bar (UX_FLOWS §7, DESIGN_SYSTEM §7): above the navigation
-/// on every screen while a session is running or paused, or parked past its
-/// end (which reads as paused). The task, the studied time in tabular figures,
-/// Pause or Resume and Complete; a tap on the task opens the timer. It shows
-/// nothing when no session is in progress, so it takes no room then.
+/// while a session is running or paused, or parked past its end (which reads
+/// as paused), on every screen but Today and the timer. One row: a status
+/// icon, the task, the studied minutes and Pause or Resume; a tap on the task
+/// opens the timer. It shows nothing when no session is in progress, so it
+/// takes no room then.
 ///
 /// It reads the same session as Today's next-action block ([workingSession])
 /// and lives in the shell, so it survives navigation; after a restart it is
 /// right because the session comes from the database. A screen reader hears
 /// whole minutes, not every second.
 class MiniSessionBar extends ConsumerWidget {
-  static const double _wideBar = 600;
-  static const double _largeText = 1.2;
   static const double _maxHeightShare = 0.35;
 
   const MiniSessionBar({super.key, required this.onOpen});
@@ -46,18 +45,11 @@ class MiniSessionBar extends ConsumerWidget {
         final ios = isCupertinoPlatform(theme.platform);
         final scheme = theme.colorScheme;
         final actions = SessionActions(context, ref, (_) => working.title);
-        final line = running
-            ? '${formatClock(seconds)} of $planned'
-            : '${formatClock(seconds)} so far';
+        final studied = formatMinutes(seconds ~/ 60);
+        final line = running ? '$studied of $planned' : '$studied so far';
         final spoken =
             '${running ? SessionCopy.studying : SessionCopy.paused} '
-            '${working.title}, ${formatMinutes(seconds ~/ 60)}'
-            '${running ? ' of $planned' : ' so far'}';
-        // The buttons sit under the task on a narrow window or at a large text
-        // size, so a long title keeps the whole width and wraps there.
-        final stacked =
-            MediaQuery.sizeOf(context).width < _wideBar ||
-            MediaQuery.textScalerOf(context).scale(1) > _largeText;
+            '${working.title}, $line';
         final info = Semantics(
           container: true,
           button: true,
@@ -110,23 +102,14 @@ class MiniSessionBar extends ConsumerWidget {
             ),
           ),
         );
-        final buttons = [
-          TextButton(
-            onPressed: busy
-                ? null
-                : () => running
-                      ? actions.pause(session.id)
-                      : actions.resume(session),
-            child: Text(running ? SessionCopy.pause : SessionCopy.resume),
-          ),
-          TextButton(
-            onPressed: busy ? null : () => actions.complete(session),
-            child: const Text(SessionCopy.complete),
-          ),
-        ];
-        // A long title (or a large text size) never pushes the page away: the
-        // bar stops at a share of the window and its task text scrolls.
-        final scrollingInfo = SingleChildScrollView(child: info);
+        final button = TextButton(
+          onPressed: busy
+              ? null
+              : () => running
+                    ? actions.pause(session.id)
+                    : actions.resume(session),
+          child: Text(running ? SessionCopy.pause : SessionCopy.resume),
+        );
         return Material(
           color: scheme.surfaceContainerHigh,
           shape: Border(
@@ -136,30 +119,16 @@ class MiniSessionBar extends ConsumerWidget {
             constraints: BoxConstraints(
               maxHeight: MediaQuery.sizeOf(context).height * _maxHeightShare,
             ),
-            child: stacked
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Flexible(child: scrollingInfo),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.sm,
-                        ),
-                        child: Wrap(
-                          alignment: WrapAlignment.end,
-                          children: buttons,
-                        ),
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: scrollingInfo),
-                      ...buttons,
-                      const SizedBox(width: Space.xs),
-                    ],
-                  ),
+            // A long title (or a large text size) never pushes the page away:
+            // the bar stops at a share of the window and its task text
+            // scrolls.
+            child: Row(
+              children: [
+                Expanded(child: SingleChildScrollView(child: info)),
+                button,
+                const SizedBox(width: Space.xs),
+              ],
+            ),
           ),
         );
       },

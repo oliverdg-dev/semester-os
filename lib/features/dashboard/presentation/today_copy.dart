@@ -75,7 +75,6 @@ abstract final class TodayCopy {
   static String next(String task) => 'Next: $task';
   static String studiedToday(int minutes) =>
       '${formatMinutes(minutes)} studied today';
-  static String soFar(int seconds) => '${formatClock(seconds)} so far';
 
   static String overdueTitle(int n) =>
       n == 1 ? '1 task is overdue' : '$n tasks are overdue';

@@ -147,22 +147,27 @@ List<LanedSlice> assignLanes(
 int maxLanes(List<LanedSlice> slices) =>
     slices.fold(1, (m, s) => math.max(m, s.lanes));
 
-/// The hours a time grid shows: 08:00 to 20:00 at least, widened to hold every
-/// slice (as drawn, [minVisibleMinutes] at least). Whole hours, 0 to 24.
+/// The hours a time grid shows, whole hours from 0 to 24. It starts at the hour
+/// of the earliest slice (22:00 at the latest, so two hours show; 08:00 with no
+/// slice), so the first session is in view without scrolling the page's header
+/// away. It ends at 20:00 or six hours after the start, whichever is later,
+/// widened to hold every slice (as drawn, [minVisibleMinutes] at least), and
+/// never past 24:00.
 ({int startHour, int endHour}) gridHourRange(
   Iterable<DaySlice> slices, {
   required int minVisibleMinutes,
   int defaultStartHour = 8,
   int defaultEndHour = 20,
 }) {
-  var start = defaultStartHour;
+  var first = 24;
   var end = defaultEndHour;
   for (final s in slices) {
-    start = math.min(start, s.startMinute ~/ 60);
+    first = math.min(first, s.startMinute ~/ 60);
     final last = s.startMinute + math.max(s.minutes, minVisibleMinutes);
     end = math.max(end, (last + 59) ~/ 60);
   }
-  return (startHour: start, endHour: math.min(24, end));
+  final start = first == 24 ? defaultStartHour : math.min(first, 22);
+  return (startHour: start, endHour: math.min(24, math.max(end, start + 6)));
 }
 
 /// The missed history (UX_FLOWS §3, "Welcome back"): every session of an open

@@ -144,6 +144,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final today = zone.fromInstant(now.millisecondsSinceEpoch).date;
     final generate = ref.read(proposalReviewProvider.notifier).generate;
 
+    var hidesFirstPlan = false;
     final Widget state;
     if (failed != null) {
       state = ErrorState(
@@ -168,6 +169,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         },
       );
     } else if (!hasPlan && noStudyTimes) {
+      hidesFirstPlan = true;
       state = EmptyState(
         headline: PlanCopy.noStudyTimesHeadline,
         message: PlanCopy.noStudyTimesMessage,
@@ -175,6 +177,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         onAction: () => context.pushNamed(Routes.studyTimesHere(context)),
       );
     } else {
+      hidesFirstPlan = !hasPlan;
       state = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -229,7 +232,12 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PlanAttentionBanner(withAction: false, topGap: Space.sm),
+          PlanAttentionBanner(
+            nowUtcMs: nowMs,
+            withAction: false,
+            topGap: Space.sm,
+            firstPlan: !hidesFirstPlan,
+          ),
           state,
           if (hasPlan && failed == null && layout == PlanLayout.agenda)
             Padding(
@@ -328,6 +336,12 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
 
     switch (layout) {
       case PlanLayout.dayStrip:
+        int planned(CivilDate d) => todayProgress(
+          sessions,
+          today: d,
+          zone: zone,
+          nowUtcMs: nowMs,
+        ).plannedMinutes;
         return _LayoutBody(
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -343,12 +357,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                   for (final d in days)
                     d: DayLoad(
                       sessions: sessionsOnDay(sessions, d, zone).length,
-                      plannedMinutes: todayProgress(
-                        sessions,
-                        today: d,
-                        zone: zone,
-                        nowUtcMs: nowMs,
-                      ).plannedMinutes,
+                      plannedMinutes: planned(d),
                     ),
                 },
               ),
@@ -363,6 +372,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               nowUtcMs: nowMs,
               tasks: titles,
               emptyText: PlanCopy.nothingPlannedDay,
+              plannedMinutes: planned(focus),
             ),
             ?missedItem,
           ],

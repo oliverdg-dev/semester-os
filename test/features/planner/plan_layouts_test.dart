@@ -136,7 +136,8 @@ void main() {
         testWidgets('${w}x$h at text $scale', (tester) async {
           await open(tester, width: w, height: h, scale: scale, late: true);
           expect(tester.takeException(), isNull);
-          expectNoTruncation(tester);
+          // Grid block titles are one line with an ellipsis by design.
+          expectNoTruncation(tester, ellipsized: {'Essay', 'Reading'});
           // The primary action, the banner slot and the header stay.
           expect(
             find.widgetWithText(FilledButton, PlanCopy.updatePlan),
@@ -198,18 +199,18 @@ void main() {
       tester,
     ) async {
       await open(tester, width: 360, height: 800);
-      expect(find.text('Mon 12 Oct – Sun 18 Oct'), findsOneWidget);
+      expect(find.text('Mon 12 Oct to Sun 18 Oct'), findsOneWidget);
       expect(todayButton, findsNothing);
       await tester.tap(find.byTooltip('Next week'));
       await tester.pumpAndSettle();
-      expect(find.text('Mon 19 Oct – Sun 25 Oct'), findsOneWidget);
+      expect(find.text('Mon 19 Oct to Sun 25 Oct'), findsOneWidget);
       expect(find.text('Mon 19 Oct'), findsOneWidget);
       await tester.tap(todayButton);
       await tester.pumpAndSettle();
-      expect(find.text('Mon 12 Oct – Sun 18 Oct'), findsOneWidget);
+      expect(find.text('Mon 12 Oct to Sun 18 Oct'), findsOneWidget);
       await tester.tap(find.byTooltip('Previous week'));
       await tester.pumpAndSettle();
-      expect(find.text('Mon 5 Oct – Sun 11 Oct'), findsOneWidget);
+      expect(find.text('Mon 5 Oct to Sun 11 Oct'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('the week starts on the day Planning defaults says', (
@@ -224,7 +225,7 @@ void main() {
         );
       });
       await pumpPlan(tester, h, width: 360, height: 800);
-      expect(find.text('Sun 11 Oct – Sat 17 Oct'), findsOneWidget);
+      expect(find.text('Sun 11 Oct to Sat 17 Oct'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('the chosen day survives a visit to another tab', (
@@ -312,20 +313,21 @@ void main() {
   group('medium and expanded grids', () {
     testWidgets('3 days from the chosen day; Next moves by 3', (tester) async {
       await open(tester, width: 700, height: 900);
-      expect(find.text('Mon 12 Oct – Wed 14 Oct'), findsOneWidget);
+      expect(find.text('Mon 12 Oct to Wed 14 Oct'), findsOneWidget);
       await tester.tap(find.byTooltip('Next 3 days'));
       await tester.pumpAndSettle();
-      expect(find.text('Thu 15 Oct – Sat 17 Oct'), findsOneWidget);
+      expect(find.text('Thu 15 Oct to Sat 17 Oct'), findsOneWidget);
       expect(find.text(PlanCopy.nothingPlannedRange), findsOneWidget);
       await tester.tap(todayButton);
       await tester.pumpAndSettle();
-      expect(find.text('Mon 12 Oct – Wed 14 Oct'), findsOneWidget);
+      expect(find.text('Mon 12 Oct to Wed 14 Oct'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('7 days from the week start, with the tray', (tester) async {
       await open(tester, width: 1024, height: 900);
-      expect(find.text('Mon 12 Oct – Sun 18 Oct'), findsOneWidget);
-      expect(find.text(PlanCopy.trayHeader), findsOneWidget);
+      expect(find.text('Mon 12 Oct to Sun 18 Oct'), findsOneWidget);
+      expect(find.text('Not planned yet'), findsOneWidget);
+      expect(find.text("Doesn't fit"), findsNothing);
       // Lab has no session; Essay and Reading are covered.
       expect(find.text('Lab'), findsOneWidget);
       expect(find.text('1 h 30 m not planned'), findsOneWidget);
@@ -370,7 +372,7 @@ void main() {
         );
       });
       await pumpPlan(tester, h, width: 1024, height: 900);
-      expect(find.text('Wed 7 Oct – Tue 13 Oct'), findsOneWidget);
+      expect(find.text('Wed 7 Oct to Tue 13 Oct'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('empty days of the week are columns with nothing in them', (
@@ -543,10 +545,10 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp('^Wed 14 Oct')));
       await tester.pumpAndSettle();
       for (final (w, text) in [
-        (700.0, 'Wed 14 Oct – Fri 16 Oct'),
-        (1024.0, 'Mon 12 Oct – Sun 18 Oct'),
-        (700.0, 'Wed 14 Oct – Fri 16 Oct'),
-        (360.0, 'Mon 12 Oct – Sun 18 Oct'),
+        (700.0, 'Wed 14 Oct to Fri 16 Oct'),
+        (1024.0, 'Mon 12 Oct to Sun 18 Oct'),
+        (700.0, 'Wed 14 Oct to Fri 16 Oct'),
+        (360.0, 'Mon 12 Oct to Sun 18 Oct'),
       ]) {
         tester.view.physicalSize = Size(w, 900);
         await tester.pumpAndSettle();

@@ -220,6 +220,10 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
         c.tasks[key]?.task.title ?? PlanCopy.unknownTask;
     final ios = isCupertinoPlatform(Theme.of(context).platform);
     final capacity = context.semantic.capacity;
+    // One "Add study time" per section, whatever the number of rows.
+    final wantsStudyTime =
+        view.doesntFit.isNotEmpty ||
+        view.capacityWarnings.any((w) => w is sched.TermOverload);
     final attention = context.semantic.attention;
     IconData warn() =>
         ios ? CupertinoIcons.exclamationmark_triangle : Icons.warning_amber;
@@ -239,8 +243,6 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
                   item,
                   deadline: c.tasks[item.taskKey]?.task.deadline.date,
                 ),
-                actionLabel: PlanCopy.addStudyTime,
-                onAction: _addStudyTime,
               ),
             for (final w in view.capacityWarnings)
               _WarningRow(
@@ -252,10 +254,13 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
                 detail: w is sched.OverloadedDay
                     ? formatCivilDate(PlanCopy.civil(w.date))
                     : null,
-                actionLabel: w is sched.TermOverload
-                    ? PlanCopy.addStudyTime
-                    : null,
-                onAction: w is sched.TermOverload ? _addStudyTime : null,
+              ),
+            if (wantsStudyTime)
+              _RowFrame(
+                child: TextButton(
+                  onPressed: _addStudyTime,
+                  child: const Text(PlanCopy.addStudyTime),
+                ),
               ),
           ],
         ),
@@ -511,12 +516,7 @@ class _RowGroup extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: Space.xs),
               child: Semantics(
                 header: true,
-                child: Text(
-                  header!,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
+                child: Text(header!, style: theme.textTheme.titleSmall),
               ),
             ),
           for (var i = 0; i < children.length; i++) ...[
@@ -597,10 +597,9 @@ class _WarningRow extends StatelessWidget {
               children: [
                 if (title != null)
                   Text(title!, style: theme.textTheme.bodyLarge),
-                Text(
-                  label,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: color),
-                ),
+                // Neutral words: tinted text reads as a link. The icon
+                // carries the level.
+                Text(label, style: theme.textTheme.bodyMedium),
                 if (detail != null)
                   Text(
                     detail!,

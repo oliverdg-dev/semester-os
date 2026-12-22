@@ -30,7 +30,7 @@ void main() {
 
       await tapAndSettle(tester, find.text('Start now'));
       expect(find.text('Studying Essay'), findsOneWidget);
-      expect(find.text('0:00 of 1 h · Biology'), findsOneWidget);
+      expect(find.text('0 m of 1 h · Biology'), findsOneWidget);
       var s = await stored(tester, h, session.id);
       expect(s.status, SessionStatus.active);
       expect(s.startedAt, h.now);
@@ -38,11 +38,11 @@ void main() {
       expect(taskRow!.status, TaskStatus.inProgress);
 
       await elapse(tester, h, const Duration(minutes: 2));
-      expect(find.text('2:00 of 1 h · Biology'), findsOneWidget);
+      expect(find.text('2 m of 1 h · Biology'), findsOneWidget);
 
       await tapAndSettle(tester, blockText('Pause'));
       expect(find.text('Paused: Essay'), findsOneWidget);
-      expect(find.text('2:00 so far · Biology'), findsOneWidget);
+      expect(find.text('2 m so far · Biology'), findsOneWidget);
       s = await stored(tester, h, session.id);
       expect(s.status, SessionStatus.paused);
       expect(s.accumulatedSeconds, 120);
@@ -50,13 +50,13 @@ void main() {
       // A paused session does not run: ten minutes later it still reads 2:00.
       h.advance(const Duration(minutes: 10));
       await tester.pump(const Duration(minutes: 10));
-      expect(find.text('2:00 so far · Biology'), findsOneWidget);
+      expect(find.text('2 m so far · Biology'), findsOneWidget);
 
       await tapAndSettle(tester, blockText('Resume'));
       expect(find.text('Studying Essay'), findsOneWidget);
-      expect(find.text('2:00 of 1 h · Biology'), findsOneWidget);
+      expect(find.text('2 m of 1 h · Biology'), findsOneWidget);
       await elapse(tester, h, const Duration(seconds: 30));
-      expect(find.text('2:30 of 1 h · Biology'), findsOneWidget);
+      expect(find.text('2 m of 1 h · Biology'), findsOneWidget);
 
       await tapAndSettle(tester, blockText('Complete'));
       expect(find.text('How long did you study?'), findsWidgets);
@@ -226,7 +226,7 @@ void main() {
       expect(find.text('Your plan needs attention'), findsNothing);
       final before = await stored(tester, h, other);
 
-      await tapAndSettle(tester, blockText('Skip'));
+      await openSkip(tester);
       expect(find.text('Skip this session?'), findsWidgets);
       expect(find.text("Didn't start"), findsOneWidget);
       expect(find.text('Studied some'), findsOneWidget);
@@ -247,7 +247,7 @@ void main() {
     testWidgets('"Studied some" asks for minutes, prefilled with what ran; '
         'they count as studied', (tester) async {
       final (h, id, _) = await paused(tester, studiedSeconds: 600);
-      await tapAndSettle(tester, blockText('Skip'));
+      await openSkip(tester);
       // Ten minutes ran, so "Studied some" is the default with 10.
       expect(fieldText(tester), '10');
       await typeMinutes(tester, '20');
@@ -261,7 +261,7 @@ void main() {
       tester,
     ) async {
       final (h, id, _) = await paused(tester, studiedSeconds: 600);
-      await tapAndSettle(tester, blockText('Skip'));
+      await openSkip(tester);
       for (final bad in ['0', '1441', '']) {
         await typeMinutes(tester, bad);
         await tapAndSettle(tester, saveButton('Skip session'));
@@ -281,7 +281,7 @@ void main() {
       'switching to "Didn\'t start" hides the field and skips with 0',
       (tester) async {
         final (h, id, _) = await paused(tester, studiedSeconds: 600);
-        await tapAndSettle(tester, blockText('Skip'));
+        await openSkip(tester);
         await tapAndSettle(tester, find.text("Didn't start"));
         expect(find.byType(EditableText), findsNothing);
         await tapAndSettle(tester, saveButton('Skip session'));
@@ -292,7 +292,7 @@ void main() {
 
     testWidgets('Cancel leaves the session paused', (tester) async {
       final (h, id, _) = await paused(tester);
-      await tapAndSettle(tester, blockText('Skip'));
+      await openSkip(tester);
       await tapAndSettle(tester, find.text('Cancel').last);
       expect((await stored(tester, h, id)).status, SessionStatus.paused);
       expect(find.text('Your plan needs attention'), findsNothing);
@@ -422,15 +422,15 @@ void main() {
       ) async {
         await open(tester);
         expect(find.text('Paused: Essay'), findsOneWidget);
-        expect(find.text('10:00 so far · Biology'), findsOneWidget);
+        expect(find.text('10 m so far · Biology'), findsOneWidget);
         expect(blockWidget(FilledButton, 'Resume'), findsOneWidget);
         expect(blockWidget(TextButton, 'Complete'), findsOneWidget);
-        expect(blockWidget(TextButton, 'Skip'), findsOneWidget);
+        expect(blockWidget(TextButton, 'More'), findsOneWidget);
         // The row and the progress line agree with the block.
         expect(find.text('Paused'), findsOneWidget);
         expect(find.text('Missed'), findsNothing);
         expect(find.text('A session slipped by'), findsNothing);
-        expect(find.text('0 m of 1 h studied today'), findsOneWidget);
+        expect(find.text('10 m of 1 h studied today'), findsOneWidget);
       }, variant: bothPlatforms);
 
       testWidgets('Resume continues it: active, the studied time kept', (
@@ -439,12 +439,12 @@ void main() {
         final (h, id) = await open(tester);
         await tapAndSettle(tester, blockText('Resume'));
         expect(find.text('Studying Essay'), findsOneWidget);
-        expect(find.text('10:00 of 1 h · Biology'), findsOneWidget);
+        expect(find.text('10 m of 1 h · Biology'), findsOneWidget);
         final s = await stored(tester, h, id);
         expect(s.status, SessionStatus.active);
         expect(s.accumulatedSeconds, 600);
         await elapse(tester, h, const Duration(seconds: 30));
-        expect(find.text('10:30 of 1 h · Biology'), findsOneWidget);
+        expect(find.text('10 m of 1 h · Biology'), findsOneWidget);
       }, variant: bothPlatforms);
 
       testWidgets('Complete records the studied minutes, prefilled', (
@@ -463,12 +463,13 @@ void main() {
       testWidgets('Skip records "Studied some", prefilled, and raises the '
           'banner', (tester) async {
         final (h, id) = await open(tester);
-        await tapAndSettle(tester, blockText('Skip'));
+        await openSkip(tester);
         expect(fieldText(tester), '10');
         await tapAndSettle(tester, saveButton('Skip session'));
         final s = await stored(tester, h, id);
         expect((s.status, s.actualMinutes), (SessionStatus.skipped, 10));
-        expect(find.text('Your plan needs attention'), findsOneWidget);
+        // Nothing is left planned: the banner asks for a plan.
+        expect(find.text('Not planned yet'), findsOneWidget);
       }, variant: bothPlatforms);
 
       testWidgets('with two missed sessions beside it: still the paused block, '

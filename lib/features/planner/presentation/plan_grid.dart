@@ -66,7 +66,18 @@ class PlanTimeGrid extends StatelessWidget {
       for (final day in perDay)
         for (final l in day) l.slice,
     ], minVisibleMinutes: _minVisibleMinutes);
-    final height = (range.endHour - range.startHour) * _hourHeight;
+    // A block drawn past 24:00 (a late short one) gets the room below it, so it
+    // keeps its tap height at its own time.
+    var lastMinute = range.endHour * 60;
+    for (final day in perDay) {
+      for (final l in day) {
+        lastMinute = math.max(
+          lastMinute,
+          l.slice.startMinute + _minVisibleMinutes,
+        );
+      }
+    }
+    final height = (lastMinute - range.startHour * 60) * _hourHeight / 60;
     final flex = [for (final day in perDay) maxLanes(day)];
     final empty = perDay.every((d) => d.isEmpty);
     final lanes = flex.fold(0, (a, b) => a + b);
@@ -109,7 +120,6 @@ class PlanTimeGrid extends StatelessWidget {
                       flex: flex[i],
                       child: _DayColumn(
                         startHour: range.startHour,
-                        endHour: range.endHour,
                         highlight: days[i] == today,
                         slices: perDay[i],
                         tasks: tasks,
@@ -219,7 +229,6 @@ class _HourAxis extends StatelessWidget {
 class _DayColumn extends StatelessWidget {
   const _DayColumn({
     required this.startHour,
-    required this.endHour,
     required this.highlight,
     required this.slices,
     required this.tasks,
@@ -228,7 +237,6 @@ class _DayColumn extends StatelessWidget {
   });
 
   final int startHour;
-  final int endHour;
   final bool highlight;
   final List<LanedSlice> slices;
   final Map<String, TaskListItem> tasks;
@@ -238,7 +246,6 @@ class _DayColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bottom = (endHour - startHour) * _hourHeight;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: highlight ? scheme.surfaceContainerHighest : null,
@@ -247,10 +254,7 @@ class _DayColumn extends StatelessWidget {
         ),
       ),
       child: CustomPaint(
-        painter: _HourLines(
-          hours: endHour - startHour,
-          color: scheme.outlineVariant,
-        ),
+        painter: _HourLines(color: scheme.outlineVariant),
         child: LayoutBuilder(
           builder: (context, box) => Stack(
             children: [
@@ -262,7 +266,7 @@ class _DayColumn extends StatelessWidget {
                     math.max(l.slice.minutes, _minVisibleMinutes) *
                         _hourHeight /
                         60,
-                    bottom - top,
+                    box.maxHeight - top,
                   );
                   final w = box.maxWidth / l.lanes;
                   return Positioned(
@@ -287,9 +291,8 @@ class _DayColumn extends StatelessWidget {
 }
 
 class _HourLines extends CustomPainter {
-  const _HourLines({required this.hours, required this.color});
+  const _HourLines({required this.color});
 
-  final int hours;
   final Color color;
 
   @override
@@ -297,15 +300,13 @@ class _HourLines extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..strokeWidth = 0.5;
-    for (var h = 0; h < hours; h++) {
-      final y = h * _hourHeight;
+    for (var y = 0.0; y < size.height; y += _hourHeight) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
   }
 
   @override
-  bool shouldRepaint(_HourLines old) =>
-      old.hours != hours || old.color != color;
+  bool shouldRepaint(_HourLines old) => old.color != color;
 }
 
 class _Block extends StatelessWidget {
@@ -372,7 +373,7 @@ class _Block extends StatelessWidget {
       ),
       onTap: open,
       child: Padding(
-        padding: const EdgeInsets.all(1),
+        padding: const EdgeInsets.all(Space.hairline),
         child: Material(
           color: fill,
           shape: RoundedRectangleBorder(
@@ -385,7 +386,10 @@ class _Block extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(width: 4, child: ColoredBox(color: stripe)),
+                SizedBox(
+                  width: Space.xs,
+                  child: ColoredBox(color: stripe),
+                ),
                 Expanded(
                   child: ClipRect(
                     child: OverflowBox(
@@ -409,7 +413,7 @@ class _Block extends StatelessWidget {
                                       size: 14,
                                       color: scheme.onSurface,
                                     ),
-                                    const SizedBox(width: 2),
+                                    const SizedBox(width: Space.xxs),
                                   ],
                                   Flexible(
                                     // A narrow block shrinks the clock to fit
@@ -428,7 +432,15 @@ class _Block extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              Text(title, style: theme.textTheme.bodySmall),
+                              // One line, cut with an ellipsis: a narrow column
+                              // would otherwise break a word in two.
+                              Text(
+                                title,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
                             ],
                           ),
                         ),

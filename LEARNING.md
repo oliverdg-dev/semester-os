@@ -78,3 +78,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-22: A widget test can pass while its tap lands outside the window (Flutter only prints "Warning: A call to tap()"). Treat that warning as a failure when reading test output.
 - 2026-12-22: A flag stored as "shown while the data equals the default" comes back when the user restores the default. End such states with an explicit mark written in the same transaction as the change.
 - 2026-12-22: `flutter test integration_test -d <simulator>` replaces the installed app (same bundle id) and the app was gone afterwards, with its data. Never run device tests on the simulator that holds the owner's or demo data; use a dedicated device.
+- 2026-12-22: A `const` child that reads the clock through a provider does not rebuild when the parent's clock ticks. Pass "now" in as a parameter, and test by stepping the clock past the moment, not by one minute.
+- 2026-12-22: `Scrollable.ensureVisible` scrolls every ancestor, so it can push the page header away. Assert that the header is still hit-testable, not only that the target is visible.
+- 2026-12-22: A wait loop on `pgrep -f <script>` matches its own command line and never ends. Wait on a PID or run in the foreground.

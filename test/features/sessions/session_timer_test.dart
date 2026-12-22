@@ -72,7 +72,7 @@ void main() {
       expect(find.text('Studying'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Pause'), findsOneWidget);
       expect(find.widgetWithText(OutlinedButton, 'Complete'), findsOneWidget);
-      expect(find.widgetWithText(TextButton, 'Skip'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'More'), findsOneWidget);
       expect(barShown(tester), isFalse, reason: 'hidden on the timer');
     }, variant: bothPlatforms);
 
@@ -95,7 +95,8 @@ void main() {
       final task = await seedEssay(tester, h);
       await pausedSession(tester, h, task);
       await pumpToday(tester, h, settle: true);
-      await tapAndSettle(tester, blockText('Open timer'));
+      await tapAndSettle(tester, blockText('More'));
+      await tapAndSettle(tester, find.text('Open timer'));
       expect(clockText(tester), '12:34');
       expect(find.text('Paused'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Resume'), findsOneWidget);
@@ -110,7 +111,8 @@ void main() {
       final task = await seedEssay(tester, h);
       final id = await parkedSession(tester, h, task);
       await pumpToday(tester, h, settle: true);
-      await tapAndSettle(tester, blockText('Open timer'));
+      await tapAndSettle(tester, blockText('More'));
+      await tapAndSettle(tester, find.text('Open timer'));
       expect(clockText(tester), '10:00');
       expect(find.text('Paused'), findsOneWidget);
       await tapAndSettle(tester, find.text('Resume'));
@@ -250,6 +252,7 @@ void main() {
       tester,
     ) async {
       final (h, id) = await openTimer(tester);
+      await tapAndSettle(tester, find.text('More'));
       await tapAndSettle(tester, find.text('Skip'));
       await tapAndSettle(tester, find.text('Skip session'));
       expect(await statusOf(tester, h, id), SessionStatus.skipped);

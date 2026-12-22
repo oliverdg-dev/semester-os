@@ -119,6 +119,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(PlanCopy.reject));
       await tester.pumpAndSettle();
+      // Skipping the only session left no plan: Plan says so in its empty
+      // state, Today keeps the banner.
+      expect(banner(), findsNothing);
+      await goToTab(tester, 'Today');
       expect(banner(), findsOneWidget);
     }, variant: bothPlatforms);
 
@@ -171,23 +175,21 @@ void main() {
     testWidgets('on Plan the banner has no button of its own: one primary '
         'action sits under it', (tester) async {
       final h = mondayMorning();
-      await seedStudent(tester, h);
+      final ids = await seedStudent(tester, h);
+      await tester.runAsync(() => h.addSession(ids.essay, '2026-10-13', 18, 0));
       await pumpPlan(tester, h, openPlanTab: false);
       await tester.runAsync(() => h.addTask('Lab report', estimate: 60));
       await tester.pumpAndSettle();
       await goToTab(tester, 'Plan');
       expect(banner(), findsOneWidget);
       expect(updatePlanButton(), findsNothing);
-      expect(
-        find.widgetWithText(FilledButton, PlanCopy.generatePlan),
-        findsOne,
-      );
+      expect(find.widgetWithText(FilledButton, PlanCopy.updatePlan), findsOne);
       expect(
         tester.getBottomLeft(banner()).dy,
         lessThan(
           tester
               .getTopLeft(
-                find.widgetWithText(FilledButton, PlanCopy.generatePlan),
+                find.widgetWithText(FilledButton, PlanCopy.updatePlan),
               )
               .dy,
         ),

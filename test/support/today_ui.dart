@@ -184,6 +184,12 @@ Finder blockText(String label) => find.descendant(
   matching: find.text(label),
 );
 
+/// Today's "More" then "Skip": the way to the Skip sheet.
+Future<void> openSkip(WidgetTester tester) async {
+  await tapAndSettle(tester, blockText('More'));
+  await tapAndSettle(tester, find.text('Skip').last);
+}
+
 /// A button of [type] with [label] inside the next-action block.
 Finder blockWidget(Type type, String label) => find.descendant(
   of: find.byType(NextActionBlock),

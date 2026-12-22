@@ -127,14 +127,47 @@ class SessionActions {
   });
 
   /// Skips [session] after the Skip sheet ("Didn't start" or "Studied some").
-  Future<void> skip(StudySession session) => _exclusive(() async {
-    await showSkipSheet(
-      context,
-      taskTitle: titles(session.taskId),
-      studiedPrefill: defaultActualMinutes(_elapsed(session)),
-      onSave: (minutes) => _service.skip(session.id, studiedMinutes: minutes),
-    );
-  });
+  Future<void> skip(StudySession session) =>
+      _exclusive(() => _skipSheet(session));
+
+  /// The "More" action of a session block: Skip, one step away and marked
+  /// destructive, then the Skip sheet; with [openTimer], "Open timer" above it.
+  /// A second tap on More opens nothing.
+  Future<void> more(StudySession session, {VoidCallback? openTimer}) =>
+      _exclusive(() async {
+        final skip = await showActionList<bool>(
+          context,
+          title: SessionCopy.moreTitle,
+          actions: [
+            if (openTimer != null)
+              const AdaptiveAction(
+                label: SessionCopy.openTimer,
+                value: false,
+                icon: Icons.timer_outlined,
+              ),
+            const AdaptiveAction(
+              label: SessionCopy.skip,
+              value: true,
+              isDestructive: true,
+              icon: Icons.skip_next_outlined,
+            ),
+          ],
+          cancelLabel: SessionCopy.cancel,
+        );
+        if (skip == null || !context.mounted) return;
+        if (skip) {
+          await _skipSheet(session);
+        } else {
+          openTimer!();
+        }
+      });
+
+  Future<void> _skipSheet(StudySession session) => showSkipSheet(
+    context,
+    taskTitle: titles(session.taskId),
+    studiedPrefill: defaultActualMinutes(_elapsed(session)),
+    onSave: (minutes) => _service.skip(session.id, studiedMinutes: minutes),
+  );
 
   /// Pins or unpins a planned session (UX_FLOWS §6).
   Future<void> togglePin(StudySession session) =>

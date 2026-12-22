@@ -156,8 +156,6 @@
 
 ## Follow-ups from the session batch (2026-12-22)
 
-- Design gate: on Today the mini bar repeats Resume and Complete right below the same buttons, and its stacked layout is tall on phones. Hide it on Today or make it one row.
-- Design gate: the timer and "so far" show `0:11` for 11 minutes, which reads as seconds on a timer. Use an unambiguous form.
 - Proposal review reads the clock with `ref.read` in `build`, so the Remove gate does not update as time passes.
 - Not checked on a device: rail and drawer safe areas, drawer open/close at expanded width.
 
@@ -178,8 +176,12 @@
 
 ## Follow-ups from states and journey (2026-12-22)
 
-- Device (iPhone 15): onboarding study-time preset checkboxes are exposed to VoiceOver as not enabled ("dimmed") although they work.
-- Device: after the first task with no plan, Today's banner says "Your sessions stay where they are until you accept a new plan." although no sessions exist. Use first-plan wording.
-- `flutter test integration_test -d <device>` installs the test build over the app and the run uninstalled it on the iPhone 15 simulator, deleting its data. Run device journeys only on a dedicated simulator; say so in `tool/test_integration.sh` and refresh its stale "lands in Phase 4" message.
+- Onboarding study-time presets: now exposed as enabled checkboxes (widget-tested 2026-12-22); confirm with VoiceOver on a device.
 - A stream that fails after delivering data keeps the last data and only logs; consider a visible stale notice.
 - The journey does not cover a parked ("pause and switch") session across a restart.
+
+## Follow-ups from the Phase 4 design fixes (2026-12-22)
+
+- `session_timer_test.dart` `openTimer`: in the long-session case the "Still studying" dialog already covers Today, so "Open timer" is never hit and the later "it closed" check passes without testing anything. Reach the timer another way.
+- When a session in the visible days crosses midnight, the time grid opens at 00:00 and later sessions start below the fold (documented behaviour). Revisit if the design gate finds it confusing.
+- Grid test names in `design_fixes_test.dart` print hours as "8:0".

@@ -248,7 +248,11 @@ bool switchValue(WidgetTester tester, String label) {
 /// its text. Paragraphs of the navigation bars (their titles are clamped by
 /// the platform) are skipped. Text that wraps is fine; text that is lost is
 /// not.
-void expectNoTruncation(WidgetTester tester, {String? reason}) {
+void expectNoTruncation(
+  WidgetTester tester, {
+  String? reason,
+  Set<String> ellipsized = const {},
+}) {
   final cut = <String>[];
   void visit(Element element) {
     final widget = element.widget;
@@ -266,7 +270,9 @@ void expectNoTruncation(WidgetTester tester, {String? reason}) {
           render.overflow == TextOverflow.ellipsis &&
           !render.softWrap &&
           render.getMaxIntrinsicWidth(double.infinity) > render.size.width + 1;
-      if (render.didExceedMaxLines || clipped) {
+      if ((render.didExceedMaxLines || clipped) &&
+          !(render.overflow == TextOverflow.ellipsis &&
+              ellipsized.contains(render.text.toPlainText()))) {
         cut.add(render.text.toPlainText());
       }
     }

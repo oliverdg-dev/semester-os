@@ -285,10 +285,12 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
           // Tasks has its own add action (which is quick add too), and a
           // pushed page (Settings, a form) is not a place to start a new task.
           showCompactQuickAdd: Routes.quickAddRoots.contains(state.uri.path),
-          // On every tab and pushed page while a session is in progress; the
-          // timer itself needs no second copy of it. It opens the timer in the
-          // tab that is showing.
-          sessionBar: Routes.isTimerPath(state.uri.path)
+          // On every tab and pushed page while a session is in progress, except
+          // where the same actions are already on screen: Today's next-action
+          // block and the timer. It opens the timer in the tab that is showing.
+          sessionBar:
+              state.uri.path == '/${Routes.today}' ||
+                  Routes.isTimerPath(state.uri.path)
               ? null
               : MiniSessionBar(
                   onOpen: () => GoRouter.of(context).pushNamed<void>(

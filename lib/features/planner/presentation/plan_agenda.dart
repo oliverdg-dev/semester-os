@@ -24,6 +24,7 @@ class PlanAgendaDay extends StatelessWidget {
     required this.nowUtcMs,
     required this.tasks,
     this.emptyText,
+    this.plannedMinutes = 0,
   });
 
   final CivilDate date;
@@ -33,6 +34,10 @@ class PlanAgendaDay extends StatelessWidget {
   final int nowUtcMs;
   final Map<String, TaskListItem> tasks;
   final String? emptyText;
+
+  /// The day's planned minutes beside the heading (the day chosen in the strip,
+  /// whose bar alone gives no number); none when 0.
+  final int plannedMinutes;
 
   String get _heading {
     final text = formatCivilDate(date);
@@ -49,10 +54,23 @@ class PlanAgendaDay extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: Space.lg, bottom: Space.xs),
-          child: Semantics(
-            header: true,
-            container: true,
-            child: Text(_heading, style: theme.textTheme.titleSmall),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: Space.md,
+            children: [
+              Semantics(
+                header: true,
+                container: true,
+                child: Text(_heading, style: theme.textTheme.titleSmall),
+              ),
+              if (plannedMinutes > 0)
+                Text(
+                  PlanCopy.planned(plannedMinutes),
+                  style: context.appText.numericSmall.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
           ),
         ),
         if (sessions.isEmpty && emptyText != null)

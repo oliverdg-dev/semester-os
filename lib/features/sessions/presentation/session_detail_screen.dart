@@ -9,6 +9,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_format.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../../core/widgets/adaptive_dialogs.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/clock_builder.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -46,6 +47,9 @@ String sessionWhen(StudySession s, ZoneConverter zone) {
 /// - Parked (studied in part, switched away): Resume, Complete, Skip.
 /// - Running or paused: Pause or Resume, Complete, Skip, Open timer.
 /// - Completed and skipped: what was studied, nothing to change.
+///
+/// One filled button leads; Pin, Edit time and Open timer are rows; Skip is
+/// under More; Remove session sits apart at the bottom.
 ///
 /// Every action goes through [SessionActions], so it is single-flight and
 /// reports a failure with its code. The screen closes by itself when the
@@ -174,87 +178,63 @@ class _DetailBody extends ConsumerWidget {
     };
 
     VoidCallback? run(VoidCallback f) => busy ? null : f;
-    Widget action(
-      String label,
-      IconData icon,
-      IconData iosIcon,
-      VoidCallback f,
-    ) => InlineActionButton(
-      label: label,
-      icon: icon,
-      iosIcon: iosIcon,
-      onPressed: run(f),
-    );
-
     final branchIndex = StatefulNavigationShell.of(context).currentIndex;
     final branch = Routes.branches[branchIndex];
 
+    // One filled action for the state, at most one outlined beside it, and
+    // Skip one step away under More.
+    final (String, VoidCallback)? primary = allows.pause
+        ? (SessionCopy.pause, () => actions.pause(session.id))
+        : allows.resume || (allows.start && session.isParked)
+        ? (SessionCopy.resume, () => actions.resume(session))
+        : allows.start
+        ? (SessionCopy.startNow, () => actions.resume(session))
+        : null;
     final buttons = [
-      if (allows.start)
-        action(
-          session.isParked ? SessionCopy.resume : SessionCopy.startNow,
-          Icons.play_arrow,
-          CupertinoIcons.play_fill,
-          () => actions.resume(session),
-        ),
-      if (allows.pause)
-        action(
-          SessionCopy.pause,
-          Icons.pause,
-          CupertinoIcons.pause_fill,
-          () => actions.pause(session.id),
-        ),
-      if (allows.resume)
-        action(
-          SessionCopy.resume,
-          Icons.play_arrow,
-          CupertinoIcons.play_fill,
-          () => actions.resume(session),
-        ),
+      if (primary != null)
+        FilledButton(onPressed: run(primary.$2), child: Text(primary.$1)),
       if (allows.complete)
-        action(
-          SessionCopy.complete,
-          Icons.check,
-          CupertinoIcons.checkmark,
-          () => actions.complete(session),
-        ),
-      if (inProgress)
-        action(
-          SessionCopy.openTimer,
-          Icons.timer_outlined,
-          CupertinoIcons.timer,
-          () => context.pushNamed<void>(Routes.timer(branch)),
-        ),
-      if (allows.pin)
-        action(
-          session.isPinned ? SessionCopy.unpin : SessionCopy.pin,
-          session.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
-          session.isPinned ? CupertinoIcons.pin_fill : CupertinoIcons.pin,
-          () => actions.togglePin(session),
-        ),
-      if (allows.editTime)
-        action(
-          SessionCopy.editTime,
-          Icons.edit_calendar_outlined,
-          CupertinoIcons.calendar,
-          () => context.pushNamed<void>(
-            Routes.sessionEdit(branch),
-            pathParameters: {'id': session.id},
-          ),
+        OutlinedButton(
+          onPressed: run(() => actions.complete(session)),
+          child: const Text(SessionCopy.complete),
         ),
       if (allows.skip)
-        action(
-          SessionCopy.skip,
-          Icons.skip_next_outlined,
-          CupertinoIcons.forward_end,
-          () => actions.skip(session),
+        TextButton(
+          onPressed: run(() => actions.more(session)),
+          child: const Text(SessionCopy.more),
         ),
-      if (allows.remove)
-        action(
-          SessionCopy.removeSession,
-          Icons.delete_outline,
-          CupertinoIcons.delete,
-          () => actions.remove(session, when: when),
+    ];
+
+    final rows = [
+      if (inProgress)
+        _ActionRow(
+          label: SessionCopy.openTimer,
+          icon: Icons.timer_outlined,
+          iosIcon: CupertinoIcons.timer,
+          opens: true,
+          onTap: run(() => context.pushNamed<void>(Routes.timer(branch))),
+        ),
+      if (allows.pin)
+        _ActionRow(
+          label: session.isPinned ? SessionCopy.unpin : SessionCopy.pin,
+          icon: session.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+          iosIcon: session.isPinned
+              ? CupertinoIcons.pin_fill
+              : CupertinoIcons.pin,
+          onTap: run(() => actions.togglePin(session)),
+        ),
+      if (allows.editTime)
+        _ActionRow(
+          label: SessionCopy.editTime,
+          icon: Icons.edit_calendar_outlined,
+          iosIcon: CupertinoIcons.calendar,
+          opens: true,
+          onTap: run(
+            () => context.pushNamed<void>(
+              Routes.sessionEdit(branch),
+              pathParameters: {'id': session.id},
+            ),
+          ),
         ),
     ];
 
@@ -297,8 +277,88 @@ class _DetailBody extends ConsumerWidget {
               ),
           ],
         ),
-        if (buttons.isNotEmpty) FormSection(children: buttons),
+        if (buttons.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              ios ? pageGutter(context) : 0,
+              ios ? Space.lg : 0,
+              ios ? pageGutter(context) : 0,
+              0,
+            ),
+            child: Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: buttons,
+            ),
+          ),
+        if (rows.isNotEmpty) FormSection(children: rows),
+        // Set apart from everything else, at the bottom.
+        if (allows.remove)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xl),
+            child: FormSection(
+              children: [
+                _ActionRow(
+                  label: SessionCopy.removeSession,
+                  icon: Icons.delete_outline,
+                  iosIcon: CupertinoIcons.delete,
+                  destructive: true,
+                  onTap: run(() => actions.remove(session, when: when)),
+                ),
+              ],
+            ),
+          ),
       ],
+    );
+  }
+}
+
+/// A tappable row: a grouped row on iOS, a list tile on Android. [opens] marks
+/// one that leads to another screen.
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    required this.label,
+    required this.icon,
+    required this.iosIcon,
+    required this.onTap,
+    this.opens = false,
+    this.destructive = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData iosIcon;
+  final VoidCallback? onTap;
+  final bool opens;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final danger = destructive ? destructiveColor(context) : null;
+    if (isCupertinoPlatform(theme.platform)) {
+      return GroupedRow(
+        title: label,
+        tinted: !opens,
+        tint: danger,
+        chevron: opens,
+        leading: Icon(
+          iosIcon,
+          size: 20,
+          color: danger ?? theme.colorScheme.primary,
+        ),
+        onTap: onTap,
+      );
+    }
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon),
+      title: Text(label),
+      trailing: opens ? const Icon(Icons.chevron_right) : null,
+      iconColor: danger,
+      textColor: danger,
+      enabled: onTap != null,
+      onTap: onTap,
     );
   }
 }

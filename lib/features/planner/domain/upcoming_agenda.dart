@@ -1,7 +1,7 @@
-import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
 import '../../sessions/domain/study_session.dart';
+import 'plan_attention.dart';
 
 /// The sessions that start on one local day.
 final class AgendaDay {
@@ -22,11 +22,7 @@ List<AgendaDay> upcomingAgenda(
 }) {
   final ahead = [
     for (final s in sessions)
-      if ((s.status == SessionStatus.planned ||
-              s.status == SessionStatus.active ||
-              s.status == SessionStatus.paused) &&
-          s.plannedEnd.millisecondsSinceEpoch > nowUtcMs)
-        s,
+      if (isInPlan(s, nowUtcMs)) s,
   ]..sort((a, b) => a.plannedStart.compareTo(b.plannedStart));
   final days = <CivilDate, List<StudySession>>{};
   for (final s in ahead) {

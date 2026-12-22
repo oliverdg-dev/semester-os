@@ -260,12 +260,28 @@ void main() {
       );
     }
 
-    testWidgets('on no-fit, no-study-time and term-overload rows, not on '
-        'planned-later', (tester) async {
+    testWidgets('once for the "Doesn\'t fit" section, whatever its rows, not '
+        'for planned-later', (tester) async {
       await review(tester, newHarness());
-      expect(find.text('Add study time'), findsNWidgets(3));
+      expect(find.text('Add study time'), findsOneWidget);
       expect(find.text('No study times set'), findsOneWidget);
       expect(find.text("Doesn't fit before its deadline"), findsOneWidget);
+    }, variant: bothPlatforms);
+
+    testWidgets('a term overload alone offers it too', (tester) async {
+      final h = newHarness();
+      final ids = await seedStudent(tester, h);
+      await pumpPlan(tester, h, height: 1200);
+      await presentProposal(
+        tester,
+        handmadeProposal(
+          zone: h.zone,
+          generatedAtUtcMs: h.now.millisecondsSinceEpoch,
+          added: [(ids.essay, h.ms('2026-10-13', 16), 60)],
+          warnings: const [sched.TermOverload(120)],
+        ),
+      );
+      expect(find.text('Add study time'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('it opens the editor on top of the review; a change builds '

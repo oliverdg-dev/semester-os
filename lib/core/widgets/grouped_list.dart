@@ -121,6 +121,7 @@ class GroupedRow extends StatelessWidget {
     this.trailing,
     this.chevron = false,
     this.tinted = false,
+    this.tint,
     this.onTap,
     this.error,
     this.semanticLabel,
@@ -142,6 +143,7 @@ class GroupedRow extends StatelessWidget {
        trailing = null,
        chevron = false,
        tinted = false,
+       tint = null,
        error = null,
        semanticLabel = null;
 
@@ -159,6 +161,9 @@ class GroupedRow extends StatelessWidget {
 
   /// An action row ("Add milestone"): the title in the tint color.
   final bool tinted;
+
+  /// Overrides the title colour (a destructive action).
+  final Color? tint;
   final VoidCallback? onTap;
   final Widget? child;
 
@@ -182,7 +187,7 @@ class GroupedRow extends StatelessWidget {
       body = child!;
     } else {
       final titleStyle = text.iosBody.copyWith(
-        color: tinted ? scheme.primary : scheme.onSurface,
+        color: tint ?? (tinted ? scheme.primary : scheme.onSurface),
       );
       body = LayoutBuilder(
         builder: (context, constraints) => Row(

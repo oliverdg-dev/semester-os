@@ -165,6 +165,7 @@ class CheckRow extends StatelessWidget {
     final text = context.appText;
     return Semantics(
       container: true,
+      enabled: true,
       label: '$label, $subtitle',
       checked: checked,
       onTap: () => onChanged(!checked),

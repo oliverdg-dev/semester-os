@@ -250,11 +250,11 @@ void main() {
       final today = CivilDate.parse('2026-12-07');
       expect(
         PlanCopy.weekLabel(view.weeks.first, today, DateTime.monday),
-        'Mon 28 Dec 2026 – Sun 3 Jan 2027',
+        'Mon 28 Dec 2026 to Sun 3 Jan 2027',
       );
       expect(
         PlanCopy.weekLabel(view.weeks.last, today, DateTime.monday),
-        'Mon 11 Jan 2027 – Sun 17 Jan 2027',
+        'Mon 11 Jan 2027 to Sun 17 Jan 2027',
       );
     });
 
@@ -279,7 +279,7 @@ void main() {
           [
             'This week · 1 session',
             'Next week · 1 session',
-            'Mon 26 Oct – Sun 1 Nov · 1 session',
+            'Mon 26 Oct to Sun 1 Nov · 1 session',
           ],
         );
       },

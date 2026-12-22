@@ -522,7 +522,7 @@ void main() {
       expect(section, lessThan(group));
     }, variant: bothPlatforms);
 
-    testWidgets('capacity warnings use the indigo ink, never red', (
+    testWidgets('capacity warnings: neutral words, indigo icon, never red', (
       tester,
     ) async {
       final h = mondayMorning();
@@ -535,8 +535,12 @@ void main() {
       final style = tester
           .widget<Text>(find.text("Doesn't fit before its deadline"))
           .style!;
-      expect(style.color, context.semantic.capacity);
-      expect(style.color, isNot(Theme.of(context).colorScheme.error));
+      // Tinted words read as a link; the icon carries the level.
+      expect(style.color, Theme.of(context).textTheme.bodyMedium!.color);
+      expect(
+        tester.widgetList<Icon>(find.byType(Icon)).map((i) => i.color),
+        contains(context.semantic.capacity),
+      );
     }, variant: bothPlatforms);
 
     testWidgets('a pinned session outside the study times is a conflict '
@@ -725,7 +729,7 @@ void main() {
       expect(find.textContaining(' sessions'), findsWidgets);
       expect(find.text('This week · 5 sessions'), findsOneWidget);
       expect(find.text('Next week · 5 sessions'), findsOneWidget);
-      expect(find.text('Mon 19 Oct – Sun 25 Oct'), findsNothing);
+      expect(find.text('Mon 19 Oct to Sun 25 Oct'), findsNothing);
       expect(find.text(PlanCopy.whyHere), findsNothing);
       expect(find.text('Essay'), findsNothing);
 
@@ -759,7 +763,7 @@ void main() {
       expect(find.text('Fri 30 Oct, 18:00–19:00 · 1 h'), findsOneWidget);
       expect(find.text('Sun 1 Nov, 18:00–19:00 · 1 h'), findsOneWidget);
 
-      const newYear = 'Mon 28 Dec 2026 – Sun 3 Jan 2027 · 2 sessions';
+      const newYear = 'Mon 28 Dec 2026 to Sun 3 Jan 2027 · 2 sessions';
       await scrollTo(tester, find.text(newYear));
       await openWeek(tester, newYear);
       await scrollTo(tester, find.text('Fri 1 Jan, 09:00–10:00 · 1 h'));

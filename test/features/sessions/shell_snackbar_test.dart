@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/widgets/adaptive_shell.dart';
 import 'package:semester_os/core/widgets/undo_snackbar.dart';
-import 'package:semester_os/features/dashboard/presentation/today_screen.dart';
+import 'package:semester_os/features/planner/presentation/plan_screen.dart';
 
 import '../../support/session_ui.dart';
 import '../../support/today_ui.dart';
@@ -31,6 +31,8 @@ void main() {
             final task = await seedEssay(tester, h);
             if (session) await runningSession(tester, h, task);
             await pumpToday(tester, h, width: w, height: hh);
+            // Today hides the bar; the Plan tab carries it.
+            await goToTab(tester, 'Plan');
             final page = find
                 .descendant(
                   of: find.byType(SnackBarReflow),
@@ -41,7 +43,7 @@ void main() {
 
             final origin = from == 'the shell'
                 ? find.byType(AdaptiveShell)
-                : find.byType(TodayScreen);
+                : find.byType(PlanScreen);
             showConfirmationSnackBar(tester.element(origin), 'Saved');
             await settleUi(tester);
 

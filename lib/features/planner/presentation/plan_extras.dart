@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/time/zone_converter.dart';
@@ -35,6 +37,15 @@ class UnscheduledTray extends StatelessWidget {
             child: Text(PlanCopy.trayHeader, style: theme.textTheme.titleSmall),
           ),
           const SizedBox(height: Space.xs),
+          if (work.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () =>
+                    context.pushNamed(Routes.studyTimesHere(context)),
+                child: const Text(PlanCopy.addStudyTime),
+              ),
+            ),
           if (work.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.md),

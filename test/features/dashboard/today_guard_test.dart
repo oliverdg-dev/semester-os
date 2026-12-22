@@ -164,7 +164,7 @@ void main() {
       await runningSession(tester, h, task, minutesAgo: 3);
       await pumpToday(tester, h);
       expect(find.text('Studying Essay'), findsOneWidget);
-      expect(find.text('3:00 of 1 h · Biology'), findsOneWidget);
+      expect(find.text('3 m of 1 h · Biology'), findsOneWidget);
       expect(find.text('Still studying Essay?'), findsNothing);
     }, variant: bothPlatforms);
 
@@ -187,7 +187,7 @@ void main() {
       );
       await pumpToday(tester, h, settle: true);
       expect(find.text('Paused: Essay'), findsOneWidget);
-      expect(find.text('4:00 so far · Biology'), findsOneWidget);
+      expect(find.text('4 m so far · Biology'), findsOneWidget);
       expect(find.textContaining('Still studying'), findsNothing);
     }, variant: bothPlatforms);
 
@@ -218,10 +218,10 @@ void main() {
       final task = await seedEssay(tester, h);
       await runningSession(tester, h, task, minutesAgo: 5);
       await pumpToday(tester, h);
-      expect(find.text('5:00 of 1 h · Biology'), findsOneWidget);
+      expect(find.text('5 m of 1 h · Biology'), findsOneWidget);
       h.advance(const Duration(minutes: -10));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('0:00 of 1 h · Biology'), findsOneWidget);
+      expect(find.text('0 m of 1 h · Biology'), findsOneWidget);
       expect(find.text('Still studying Essay?'), findsNothing);
     }, variant: bothPlatforms);
   });

@@ -380,7 +380,7 @@ class _Journey {
     final beforeKill = await dump();
     await restart(downtime: const Duration(minutes: 30));
     await until(find.text('Paused: Essay'));
-    expect(find.textContaining('12:00 so far'), findsWidgets);
+    expect(find.textContaining('12 m so far'), findsWidgets);
     expect(await dump(), beforeKill, reason: 'nothing changed by a restart');
     s = await session("s.id = '$firstId'");
     expect((s['status'], s['accumulated_seconds']), ('paused', 720));
@@ -493,6 +493,8 @@ class _Journey {
     final skipId = replanned.first['id']! as String;
     await tap(blockWidget(TextButton, 'Details'));
     await until(find.text('Session'));
+    await tap(find.text('More').last);
+    await until(find.text('Skip'));
     await tap(find.text('Skip').last);
     await until(find.text('Skip this session?'));
     await tap(find.text("Didn't start"));

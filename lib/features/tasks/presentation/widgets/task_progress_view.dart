@@ -58,6 +58,7 @@ class TaskProgressView extends StatelessWidget {
           // One announcement for the bar and its numbers.
           Semantics(
             label: TaskProgressCopy.spoken(progress),
+            value: '${(progress.fraction * 100).round()} percent',
             excludeSemantics: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

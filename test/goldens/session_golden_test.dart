@@ -42,7 +42,7 @@ void main() {
         final task = await seedEssay(tester, h);
         await runningSession(tester, h, task);
         await pumpToday(tester, h, width: width, height: height);
-        await openTimerFromBar(tester);
+        await tapAndSettle(tester, blockText('Open timer'));
         await shot(tester, 'session_timer_active');
       });
 
@@ -52,7 +52,8 @@ void main() {
         final task = await seedEssay(tester, h);
         await pausedSession(tester, h, task);
         await pumpToday(tester, h, width: width, height: height);
-        await openTimerFromBar(tester);
+        await tapAndSettle(tester, blockText('More'));
+        await tapAndSettle(tester, find.text('Open timer'));
         await shot(tester, 'session_timer_paused');
       });
 

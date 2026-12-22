@@ -119,7 +119,7 @@ void main() {
         );
       });
       await pumpPlan(tester, h, width: 360, height: 800);
-      // The daily limit is 240 minutes and the bar is 24 dp wide.
+      // The daily limit is 240 minutes and the bar is 24 x 8 dp.
       for (final (chip, minutes) in [
         ('Tue 13 Oct', 100),
         ('Wed 14 Oct', 20),
@@ -127,7 +127,7 @@ void main() {
         ('Thu 15 Oct', 0),
       ]) {
         final b = bar(tester, chip);
-        expect(b.fill.height, 4, reason: '$chip has a visible fill');
+        expect(b.fill.height, 8, reason: '$chip has a visible fill');
         expect(b.fill.width, closeTo(24 * minutes / 240, 0.01), reason: chip);
       }
       handle.dispose();

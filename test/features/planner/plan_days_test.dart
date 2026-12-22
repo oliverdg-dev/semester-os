@@ -377,10 +377,22 @@ void main() {
     });
     test('a short session is counted at its drawn length', () {
       // 19:50 for 15 minutes is drawn 45 minutes: to 20:35, so 21:00.
-      expect(gridHourRange(slices([(1190, 1205)]), minVisibleMinutes: 45), (
-        startHour: 8,
-        endHour: 21,
-      ));
+      expect(
+        gridHourRange(
+          slices([(480, 540), (1190, 1205)]),
+          minVisibleMinutes: 45,
+        ),
+        (startHour: 8, endHour: 21),
+      );
+    });
+    test('the hours start at the first session, six where the day allows, two at least', () {
+      ({int startHour, int endHour}) of(int from) =>
+          gridHourRange(slices([(from, from + 30)]), minVisibleMinutes: 45);
+      expect(of(9 * 60 + 30), (startHour: 9, endHour: 20));
+      expect(of(18 * 60), (startHour: 18, endHour: 24));
+      expect(of(19 * 60), (startHour: 19, endHour: 24));
+      expect(of(23 * 60), (startHour: 22, endHour: 24));
+      expect(of(23 * 60 + 29), (startHour: 22, endHour: 24));
     });
     test('it never passes 24:00', () {
       expect(

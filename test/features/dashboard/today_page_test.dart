@@ -371,7 +371,7 @@ void main() {
       expect(await run(const Duration(seconds: 30)), inInclusiveRange(25, 40));
       await goToTab(tester, 'Today');
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('5:30 of 1 h · Biology'), findsOneWidget, reason: '$h');
+      expect(find.text('5 m of 1 h · Biology'), findsOneWidget, reason: '$h');
     });
 
     testWidgets('app in the background: the timer stops, and catches up on '
@@ -386,7 +386,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('5:30 of 1 h · Biology'), findsOneWidget, reason: '$h');
+      expect(find.text('5 m of 1 h · Biology'), findsOneWidget, reason: '$h');
     });
   });
 }

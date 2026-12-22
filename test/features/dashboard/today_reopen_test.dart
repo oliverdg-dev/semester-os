@@ -81,13 +81,13 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(blockText('Pause'));
     await until(tester, find.text('Paused: Essay'));
-    expect(find.text('4:00 so far · Biology'), findsOneWidget);
+    expect(find.text('4 m so far · Biology'), findsOneWidget);
     await kill(tester, h);
 
     h = await open(tester, '2026-10-13 09:00');
     await pumpToday(tester, h);
     await until(tester, find.text('Paused: Essay'));
-    expect(find.text('4:00 so far · Biology'), findsOneWidget);
+    expect(find.text('4 m so far · Biology'), findsOneWidget);
     expect(find.textContaining('Still studying'), findsNothing);
     await kill(tester, h);
   }, variant: bothPlatforms);
@@ -99,7 +99,7 @@ void main() {
     await pumpToday(tester, h);
     await until(tester, find.text('Studying Essay'));
     await settleUi(tester);
-    expect(find.text('1:59:00 of 1 h · Biology'), findsOneWidget);
+    expect(find.text('1 h 59 m of 1 h · Biology'), findsOneWidget);
     expect(find.text('Still studying Essay?'), findsNothing);
     await kill(tester, h);
   }, variant: bothPlatforms);

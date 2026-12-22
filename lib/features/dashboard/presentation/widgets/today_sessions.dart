@@ -203,6 +203,7 @@ class TodayProgressView extends StatelessWidget {
     final text = TodaySectionsCopy.progress(studiedMinutes, plannedMinutes);
     return Semantics(
       label: text,
+      value: plannedMinutes > 0 ? '${(fraction * 100).round()} percent' : null,
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

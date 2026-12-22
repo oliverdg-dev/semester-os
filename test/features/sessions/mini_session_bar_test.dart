@@ -4,25 +4,39 @@ import 'package:semester_os/app/router.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/widgets/undo_snackbar.dart';
 
+import '../../support/plan_harness.dart';
 import '../../support/session_ui.dart';
 import '../../support/today_ui.dart';
 import '../../support/ui_helpers.dart';
 
-/// The mini session bar (UX_FLOWS §7): above the navigation on every tab and
-/// pushed page while a session runs or is paused, hidden on the timer.
+/// The mini session bar (UX_FLOWS §7): above the navigation while a session
+/// runs or is paused, on every tab and pushed page but Today and the timer.
+/// One row with one Pause or Resume button.
 void main() {
+  /// Today hides the bar, so most cases look at it from the Plan tab.
+  Future<void> open(
+    WidgetTester tester,
+    PlanHarness h, {
+    double width = 400,
+    double height = 900,
+  }) async {
+    await pumpToday(tester, h, width: width, height: height);
+    await goToTab(tester, 'Plan');
+  }
+
   group('appears and disappears with the session', () {
     testWidgets('no session: the bar takes no room and shows nothing', (
       tester,
     ) async {
       final h = todayHarness();
       await seedEssay(tester, h);
-      await pumpToday(tester, h, settle: true);
+      await open(tester, h);
       expect(barShown(tester), isFalse);
       expect(tester.getSize(miniBar).height, 0);
     }, variant: bothPlatforms);
 
-    testWidgets('Start now shows it; Complete removes it', (tester) async {
+    testWidgets('Start now shows it away from Today; Complete on the timer '
+        'removes it', (tester) async {
       final h = todayHarness();
       final task = await seedEssay(tester, h);
       final id = (await seed(
@@ -33,36 +47,36 @@ void main() {
       expect(barShown(tester), isFalse);
 
       await tapAndSettle(tester, find.text('Start now'));
-      expect(barShown(tester), isTrue);
-      expect(
-        find.descendant(of: miniBar, matching: find.text('Essay')),
-        findsOneWidget,
-      );
+      expect(miniBar, findsNothing, reason: 'Today offers the actions itself');
       expect(await statusOf(tester, h, id), SessionStatus.active);
+      await goToTab(tester, 'Plan');
+      expect(barText('Essay'), findsOneWidget);
+      expect(barText('Complete'), findsNothing);
 
-      await tapAndSettle(tester, barText('Complete'));
+      await openTimerFromBar(tester);
+      await tapAndSettle(tester, find.text('Complete'));
       await tapAndSettle(tester, saveButton());
       expect(await statusOf(tester, h, id), SessionStatus.completed);
       expect(barShown(tester), isFalse);
     }, variant: bothPlatforms);
 
-    testWidgets('running: "5:00 of 1 h", ticks; paused: "so far", frozen', (
-      tester,
-    ) async {
+    testWidgets('running: "5 m of 1 h", counts minutes; paused: "so far", '
+        'frozen; one button', (tester) async {
       final h = todayHarness();
       final task = await seedEssay(tester, h);
       final id = await runningSession(tester, h, task);
-      await pumpToday(tester, h);
-      expect(barText('5:00 of 1 h'), findsOneWidget);
-      await elapse(tester, h, const Duration(seconds: 3));
-      expect(barText('5:03 of 1 h'), findsOneWidget);
+      await open(tester, h);
+      expect(barText('5 m of 1 h'), findsOneWidget);
+      expect(inBar(find.byType(TextButton)), findsOneWidget);
+      await elapse(tester, h, const Duration(minutes: 1));
+      expect(barText('6 m of 1 h'), findsOneWidget);
 
       await tapAndSettle(tester, barText('Pause'));
       expect(await statusOf(tester, h, id), SessionStatus.paused);
-      expect(barText('5:03 so far'), findsOneWidget);
-      expect(barText('Resume'), findsOneWidget);
+      expect(barText('6 m so far'), findsOneWidget);
+      expect(inBar(find.byType(TextButton)), findsOneWidget);
       await elapse(tester, h, const Duration(minutes: 5));
-      expect(barText('5:03 so far'), findsOneWidget, reason: 'paused: frozen');
+      expect(barText('6 m so far'), findsOneWidget, reason: 'paused: frozen');
 
       await tapAndSettle(tester, barText('Resume'));
       expect(await statusOf(tester, h, id), SessionStatus.active);
@@ -75,9 +89,9 @@ void main() {
       final h = todayHarness();
       final task = await seedEssay(tester, h);
       final id = await parkedSession(tester, h, task);
-      await pumpToday(tester, h, settle: true);
+      await open(tester, h);
       expect(barShown(tester), isTrue);
-      expect(barText('10:00 so far'), findsOneWidget);
+      expect(barText('10 m so far'), findsOneWidget);
       expect(barText('Resume'), findsOneWidget);
       await tapAndSettle(tester, barText('Resume'));
       expect(await statusOf(tester, h, id), SessionStatus.active);
@@ -88,7 +102,7 @@ void main() {
       final h = todayHarness();
       final task = await seedEssay(tester, h);
       await parkedSession(tester, h, task, endedMinutesAgo: -2);
-      await pumpToday(tester, h);
+      await open(tester, h);
       expect(barShown(tester), isFalse);
       await runClock(tester, h, const Duration(minutes: 2, seconds: 1));
       expect(barShown(tester), isTrue);
@@ -96,7 +110,21 @@ void main() {
   });
 
   group('every tab and pushed page', () {
-    for (final tab in ['Today', 'Plan', 'Tasks', 'Insights']) {
+    testWidgets('hidden on Today, shown on a page pushed from Today', (
+      tester,
+    ) async {
+      final h = todayHarness();
+      final task = await seedEssay(tester, h);
+      await runningSession(tester, h, task);
+      await pumpToday(tester, h);
+      expect(miniBar, findsNothing);
+      await pushRoute(tester, Routes.settings(Routes.today));
+      expect(barShown(tester), isTrue);
+      await systemBack(tester);
+      expect(miniBar, findsNothing);
+    }, variant: bothPlatforms);
+
+    for (final tab in ['Plan', 'Tasks', 'Insights']) {
       testWidgets('on $tab', (tester) async {
         final h = todayHarness();
         final task = await seedEssay(tester, h);
@@ -151,7 +179,7 @@ void main() {
       final h = todayHarness();
       final task = await seedEssay(tester, h);
       await runningSession(tester, h, task, minutesAgo: 5);
-      await pumpToday(tester, h);
+      await open(tester, h);
       final handle = tester.ensureSemantics();
       String label() => tester
           .getSemantics(find.bySemanticsLabel(RegExp('^Studying Essay, ')))
@@ -165,11 +193,27 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('Pause is reachable and works from the screen reader', (
+      tester,
+    ) async {
+      final h = todayHarness();
+      final task = await seedEssay(tester, h);
+      final id = await runningSession(tester, h, task);
+      await open(tester, h);
+      final handle = tester.ensureSemantics();
+      final node = tester.getSemantics(barText('Pause'));
+      expect(node, isSemantics(label: 'Pause', hasTapAction: true));
+      tester.semantics.tap(find.semantics.byLabel('Pause'));
+      await settleUi(tester);
+      expect(await statusOf(tester, h, id), SessionStatus.paused);
+      handle.dispose();
+    }, variant: bothPlatforms);
+
     testWidgets('tap targets, labels and contrast', (tester) async {
       final h = todayHarness();
       final task = await seedEssay(tester, h);
       await runningSession(tester, h, task);
-      await pumpToday(tester, h);
+      await open(tester, h);
       final handle = tester.ensureSemantics();
       await expectLater(
         tester,
@@ -189,7 +233,7 @@ void main() {
         final h = todayHarness();
         final task = await seedEssay(tester, h);
         final id = await runningSession(tester, h, task);
-        await pumpToday(tester, h, width: w, height: hh);
+        await open(tester, h, width: w, height: hh);
         showConfirmationSnackBar(
           tester.element(find.byType(SnackBarReflow).first),
           'Saved',
@@ -227,9 +271,11 @@ void main() {
           final h = todayHarness();
           final task = await seedEssay(tester, h, title: long);
           await runningSession(tester, h, task);
-          await pumpToday(tester, h, width: w, height: hh);
+          await open(tester, h, width: w, height: hh);
           expect(tester.takeException(), isNull);
-          expectNoTruncation(tester);
+          // A Plan grid block ellipsizes its title by design.
+          expectNoTruncation(tester, ellipsized: {long});
+          expect(inBar(find.byType(TextButton)), findsOneWidget);
           final bar = tester.getRect(miniBar);
           expect(bar.height, greaterThan(40));
           expect(

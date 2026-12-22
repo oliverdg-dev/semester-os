@@ -43,8 +43,8 @@ List<Task> overdueNeedingPlan(
   ];
 }
 
-/// "1 h 40 m of 3 h studied today": minutes recorded on today's finished
-/// sessions against the minutes today's plan holds.
+/// "1 h 40 m of 3 h studied today": minutes studied on today's sessions
+/// against the minutes today's plan holds.
 final class TodayProgress {
   const TodayProgress({
     required this.studiedMinutes,
@@ -52,7 +52,8 @@ final class TodayProgress {
   });
 
   /// Minutes recorded on completed and skipped sessions (a skip with "Studied
-  /// some" counts what was studied). A running session counts once finished.
+  /// some" counts what was studied), plus the whole minutes run so far by a
+  /// running, paused or parked one.
   final int studiedMinutes;
 
   /// Planned minutes of today's planned sessions: ad-hoc sessions, skipped
@@ -84,7 +85,11 @@ TodayProgress todayProgress(
     final finished =
         s.status == SessionStatus.completed ||
         s.status == SessionStatus.skipped;
-    if (finished) studied += s.actualMinutes ?? 0;
+    if (finished) {
+      studied += s.actualMinutes ?? 0;
+    } else if (s.isLive || s.isParked) {
+      studied += elapsedSeconds(s, nowUtcMs) ~/ 60;
+    }
     if (!s.isAdHoc &&
         s.status != SessionStatus.skipped &&
         !isMissed(s, nowUtcMs)) {
@@ -116,8 +121,8 @@ enum TodayBanner { planAttention, termOverload, overdue, backupReminder }
 }
 
 /// The instant Today next needs to look again, as UTC epoch milliseconds: the
-/// next local midnight, the end of the next planned session (when it becomes
-/// missed) or the moment a running session crosses the long-running guard,
+/// next local midnight, the end of the next planned session (and just after it,
+/// when it becomes missed) or the moment a running session crosses the long-running guard,
 /// whichever is first. Between those instants nothing on Today changes without
 /// a database change.
 int nextWakeUtcMs(
@@ -132,14 +137,24 @@ int nextWakeUtcMs(
   }
 
   final missed = nextMissedAtUtcMs(sessions, nowUtcMs);
-  // A session is missed strictly after its end, so wake one millisecond later.
-  if (missed != null) consider(missed + 1);
+  // The plan ends at the end itself (the banner's wording), and the session is
+  // missed strictly after it.
+  if (missed != null) {
+    consider(missed);
+    consider(missed + 1);
+  }
   // A parked session reads as paused from just after its end.
   final parked = nextParkedPastEndUtcMs(sessions, nowUtcMs);
   if (parked != null) consider(parked);
   for (final s in sessions) {
     final segment = s.segmentStartedAt;
     if (s.status != SessionStatus.active || segment == null) continue;
+    // The studied total moves on each whole minute run.
+    final nextMinute = (elapsedSeconds(s, nowUtcMs) ~/ 60 + 1) * 60;
+    consider(
+      segment.millisecondsSinceEpoch +
+          (nextMinute - s.accumulatedSeconds) * 1000,
+    );
     final limitSeconds =
         (s.plannedMinutes + AppLimits.longSessionGuardMinutes) * 60;
     // The guard applies when the segment is strictly longer than the limit.

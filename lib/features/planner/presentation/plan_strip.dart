@@ -192,8 +192,6 @@ class _DayChip extends StatelessWidget {
   final int dailyLimitMinutes;
   final VoidCallback onTap;
 
-  static const _bar = 24.0;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -240,11 +238,11 @@ class _DayChip extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isToday ? scheme.primary : Colors.transparent,
-                      width: 2,
+                      width: Space.xxs,
                     ),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(2),
+                    padding: const EdgeInsets.all(Space.xxs),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -270,8 +268,8 @@ class _DayChip extends StatelessWidget {
                 const SizedBox(height: Space.xs),
                 ExcludeSemantics(
                   child: SizedBox(
-                    width: _bar,
-                    height: 4,
+                    width: Space.xl,
+                    height: Space.sm,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: scheme.surfaceContainerHighest,

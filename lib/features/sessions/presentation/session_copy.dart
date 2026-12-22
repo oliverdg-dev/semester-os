@@ -8,6 +8,10 @@ abstract final class SessionCopy {
   static const resume = 'Resume';
   static const complete = 'Complete';
   static const skip = 'Skip';
+
+  /// The button that holds the quieter, destructive actions (Skip).
+  static const more = 'More';
+  static const moreTitle = 'This session';
   static const save = 'Save';
   static const cancel = 'Cancel';
 
@@ -55,6 +59,10 @@ abstract final class SessionCopy {
   static const plannedTimeReached = 'Planned time reached';
   static const noSessionHeadline = 'No session is running';
   static const noSessionMessage = 'Start one from Today or the Plan.';
+
+  /// What the large clock counts in, under its digits.
+  static const clockMinutes = 'Minutes and seconds studied';
+  static const clockHours = 'Hours, minutes and seconds studied';
 
   /// "50 m planned", under the running clock.
   static String plannedLine(String planned) => '$planned planned';
