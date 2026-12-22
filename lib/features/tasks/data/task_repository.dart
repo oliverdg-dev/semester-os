@@ -319,19 +319,24 @@ class TaskRepository {
   Future<TaskDeletionImpact> deletionImpact(String id) async {
     final s = _db.studySessions;
     final count = s.id.count();
-    // Every live session counts toward "n study sessions"; only completed and
-    // skipped ones carry tracked minutes.
+    // Every live session counts toward "n study sessions". The time is all
+    // that was studied: recorded minutes of completed and skipped sessions,
+    // and the whole studied minutes of parked, active and paused ones.
     final minutes = s.actualMinutes.sum(
       filter: s.status.isIn(['completed', 'skipped']),
     );
+    final unfinished =
+        (s.accumulatedSeconds / const Constant(Duration.secondsPerMinute)).sum(
+          filter: s.status.isNotIn(['completed', 'skipped']),
+        );
     final query = _db.selectOnly(s)
-      ..addColumns([count, minutes])
+      ..addColumns([count, minutes, unfinished])
       ..where(s.taskId.equals(id) & s.deletedAt.isNull());
     final row = await query.getSingle();
     final live = await liveSessionTaskIds(_db, [id]);
     return TaskDeletionImpact(
       sessionCount: row.read(count)!,
-      trackedMinutes: row.read(minutes) ?? 0,
+      trackedMinutes: (row.read(minutes) ?? 0) + (row.read(unfinished) ?? 0),
       hasLiveSession: live.isNotEmpty,
     );
   }

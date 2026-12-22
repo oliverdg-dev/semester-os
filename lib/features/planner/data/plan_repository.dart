@@ -73,10 +73,11 @@ class PlanRepository {
   ///    [Proposal.startGraceMs] (the engine's start rounding, 5 minutes), nor the start
   ///    of any live planned session that begins inside the horizon at or after
   ///    `generatedAt`, else [PlanTimePassedFailure] (SEM-PLAN-002);
-  /// 3. unpinned, non-ad-hoc planned sessions that begin at or after
-  ///    `generatedAt` inside the horizon are soft-deleted (pinned, active,
-  ///    paused, completed and skipped sessions, and sessions that began before
-  ///    `generatedAt`, are never touched);
+  /// 3. sessions the plan may replace ([StudySession.planMayReplace]) that
+  ///    begin at or after `generatedAt` inside the horizon are soft-deleted
+  ///    (pinned, ad-hoc, begun, active, paused, completed and skipped
+  ///    sessions, and sessions planned before `generatedAt`, are never
+  ///    touched);
   /// 4. the proposed sessions are inserted as planned, unpinned sessions with
   ///    new ids.
   ///
@@ -101,7 +102,7 @@ class PlanRepository {
 
     final replaced = [
       for (final s in planned)
-        if (!s.isPinned && !s.isAdHoc) s.id,
+        if (s.planMayReplace) s.id,
     ];
     await sessions.softDeleteInTransaction(replaced, now);
 

@@ -95,6 +95,25 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
     }
   }
 
+  /// Opens a begun session's detail (Resume, Complete, Skip) on top of the
+  /// review: it cannot be unpinned or removed. When it changed meanwhile the
+  /// proposal is built again.
+  Future<void> _openSession(String sessionId) async {
+    Object? read() {
+      for (final s in ref.read(studySessionsProvider).value ?? const []) {
+        if (s.id == sessionId) {
+          return (s.status, s.startedAt, s.accumulatedSeconds);
+        }
+      }
+      return null;
+    }
+
+    final before = read();
+    await Routes.openSession(context, sessionId);
+    if (!mounted || read() == before) return;
+    await ref.read(proposalReviewProvider.notifier).generate();
+  }
+
   /// Opens the study-times editor on top of the review. Back returns here;
   /// when study times or busy times changed meanwhile the proposal no longer
   /// matches them, so it is built again (as after Unpin).
@@ -297,6 +316,14 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
       _ => '',
     };
     final session = c.sessions[key];
+    final allows = session == null
+        ? const SessionAllows()
+        : SessionAllows.of(
+            session,
+            ref.read(clockProvider).now().millisecondsSinceEpoch,
+          );
+    final unpin = warning is sched.PinnedConflict && allows.pin;
+    final begun = session?.isParked ?? false;
     final item = session == null ? null : c.tasks[session.taskId];
     final zone = ref.read(zoneConverterProvider);
     final icon = switch (warning) {
@@ -316,18 +343,23 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
       title: item?.task.title ?? PlanCopy.unknownTask,
       label: PlanCopy.conflictLabel(warning),
       detail: session == null ? null : _sessionWhen(session, zone),
-      actionLabel: warning is sched.PinnedConflict ? PlanCopy.unpin : null,
-      onAction: warning is sched.PinnedConflict && !_unpinning.contains(key)
+      actionLabel: unpin
+          ? PlanCopy.unpin
+          : begun
+          ? SessionCopy.details
+          : null,
+      onAction: _unpinning.contains(key)
+          ? null
+          : unpin
           ? () => _unpin(key)
+          : begun
+          ? () => _openSession(key)
           : null,
       // A pinned session in conflict, or a session of a finished task, can be
       // removed (UX_FLOWS §6, DESIGN_SYSTEM §8).
       removeAction:
           session != null &&
-              SessionAllows.of(
-                session,
-                ref.read(clockProvider).now().millisecondsSinceEpoch,
-              ).remove &&
+              allows.remove &&
               (warning is sched.PinnedConflict ||
                   warning is sched.TaskAlreadyComplete)
           ? (

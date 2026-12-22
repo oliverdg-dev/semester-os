@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:semester_scheduler/semester_scheduler.dart' as sched;
 
 import '../../../core/database/repository_support.dart';
-import '../../../core/domain/statuses.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
@@ -116,9 +115,7 @@ class PlanService {
       // PlanRepository.accept step 3.
       final replaced = [
         for (final s in snapshot.sessions)
-          if (s.status == SessionStatus.planned &&
-              !s.isPinned &&
-              !s.isAdHoc &&
+          if (s.planMayReplace &&
               s.plannedStart.millisecondsSinceEpoch >= now &&
               s.plannedStart.millisecondsSinceEpoch >= windowStart &&
               s.plannedStart.millisecondsSinceEpoch < windowEnd)

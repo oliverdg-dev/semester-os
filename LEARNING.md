@@ -84,3 +84,5 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-22: Two sort keys for one list (sorted by planned start, filtered by the day it began) made "first" hide the right item. Filter first, then take the first.
 - 2026-12-22: `test/flutter_test_config.dart` makes a tap that misses its target fail the test. Do not turn it off; scroll the target into view instead.
 - 2026-12-22: Walk each flow on a tablet and a foldable, not only a phone: false copy ("this phone") and a wrong clock time passed 3500 tests and two QA rounds.
+- 2026-12-22: Protect studied time by what a session holds (`hasBegun`), never by a flag the user can change (pinned). Any query that deletes or replaces sessions must use `planMayReplace`.
+- 2026-12-22: When a rule changes, compare the new function with the old one on random inputs and explain every difference. That check separated the intended change from work silently dropping out of plans.

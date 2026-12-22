@@ -141,7 +141,7 @@ bool _finishedWithRealTimes(StudySession s) =>
 bool _countsTowardLimit(StudySession s) => switch (s.status) {
   SessionStatus.completed => true,
   SessionStatus.active || SessionStatus.paused => true,
-  SessionStatus.planned => s.isPinned || s.isAdHoc,
+  SessionStatus.planned => !s.planMayReplace,
   SessionStatus.skipped => false,
 };
 

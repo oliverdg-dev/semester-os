@@ -189,3 +189,10 @@
 - Owner decision: a parked session still reserves its original slot (ARCHITECTURE §7) but no screen shows it, so Edit time can report an overlap for a time that looks empty. Either name the session that holds the slot, or release the slot when a session is parked (engine and placement change).
 - At 600 dp with the rail, the running and paused blocks on Today still wrap even with "More".
 - Time ranges are held together with U+2060; it is stripped from spoken labels in tests, not yet checked with VoiceOver or TalkBack on a device.
+
+## Follow-ups from the begun-session data-loss fix (2026-12-22)
+
+- Owner decision: once a parked session's planned end has passed, the scheduler plans its remaining work again, but the Plan tray and Today's overdue banner still count it as covered (UX_FLOWS §3), so an overdue task can show no warning until the plan is updated.
+- Resizing from expanded to compact (rotation, folding) while Details is open from the plan review pushes the review over Details; Back then drops the proposal (`plan_screen.dart`).
+- A parked session that began before now and ends ahead does not count toward today's daily limit in the scheduler (`busy.dart`), so a day can be planned over the limit.
+- `review_remove_test.dart`: a failing test hangs instead of reporting; add the unmount teardown.

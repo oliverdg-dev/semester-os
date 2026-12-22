@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/features/planner/application/plan_attention.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/planner/domain/plan_attention.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
+import 'package:semester_os/features/planner/presentation/proposal_review_screen.dart';
 import 'package:semester_os/features/sessions/data/study_session_repository.dart';
 import 'package:semester_os/features/sessions/domain/study_session.dart';
 
@@ -48,8 +50,9 @@ void main() {
     WidgetTester tester,
     PlanHarness h, {
     List<Override> overrides = const [],
+    double width = 400,
   }) async {
-    await pumpPlan(tester, h, overrides: overrides);
+    await pumpPlan(tester, h, width: width, overrides: overrides);
     await tapPlanAction(tester, PlanCopy.updatePlan);
   }
 
@@ -64,26 +67,97 @@ void main() {
     expect(find.text(PlanCopy.unpin), findsOneWidget);
   }, variant: bothPlatforms);
 
-  testWidgets('a pinned parked session in conflict offers Unpin but no '
-      'Remove (the service would refuse it)', (tester) async {
-    final h = monday();
-    final ids = await seedStudent(tester, h);
-    await tester.runAsync(
-      () => h.addSession(
-        ids.essay,
-        '2026-10-13',
-        7,
-        0,
-        pinned: true,
-        startedAt: h.now,
-        accumulatedSeconds: 600,
-      ),
-    );
-    await openReview(tester, h);
-    expect(find.text('Outside your study times'), findsOneWidget);
-    expect(find.text(PlanCopy.unpin), findsOneWidget);
-    expect(_remove(), findsNothing);
-  }, variant: bothPlatforms);
+  for (final pinned in [true, false]) {
+    final kind = pinned ? 'pinned' : 'unpinned (earlier build)';
+
+    Future<String> parked(WidgetTester tester, PlanHarness h) async {
+      final ids = await seedStudent(tester, h);
+      final session = (await tester.runAsync(
+        () => h.addSession(
+          ids.essay,
+          '2026-10-13',
+          7,
+          0,
+          pinned: pinned,
+          startedAt: h.now,
+          accumulatedSeconds: 600,
+        ),
+      ))!;
+      return session.id;
+    }
+
+    testWidgets('$kind parked session in conflict: Details, never '
+        'Unpin or Remove, and Accept keeps its studied time', (tester) async {
+      final h = monday();
+      final id = await parked(tester, h);
+      await openReview(tester, h);
+      expect(find.text('Outside your study times'), findsOneWidget);
+      expect(find.text(PlanCopy.unpin), findsNothing);
+      expect(_remove(), findsNothing);
+      expect(find.text('Details'), findsOneWidget);
+
+      await tester.ensureVisible(_accept());
+      await tester.pumpAndSettle();
+      await tester.tap(_accept());
+      await tester.pumpAndSettle();
+      expect(find.text(PlanCopy.planUpdated), findsOneWidget);
+      final kept = await tester.runAsync(() => h.sessions.find(id));
+      expect(kept!.accumulatedSeconds, 600);
+    }, variant: bothPlatforms);
+
+    testWidgets('$kind parked: Details opens the session, and Back without '
+        'a change keeps the proposal', (tester) async {
+      final h = monday();
+      await parked(tester, h);
+      await openReview(tester, h);
+      final before = reviewState(tester).proposal!.id;
+      await tester.tap(find.text('Details'));
+      await tester.pumpAndSettle();
+      expect(find.text('Complete'), findsOneWidget);
+      expect(find.text(PlanCopy.unpin), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(reviewState(tester).proposal!.id, before);
+    }, variant: bothPlatforms);
+
+    testWidgets('$kind parked: expanded side panel, Details opens and Back '
+        'keeps the proposal', (tester) async {
+      final h = monday();
+      await parked(tester, h);
+      await openReview(tester, h, width: 1200);
+      expect(find.byType(ProposalSidePanel), findsOneWidget);
+      final before = reviewState(tester).proposal!.id;
+      await tester.tap(find.text('Details'));
+      await tester.pumpAndSettle();
+      expect(find.text('Complete'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(ProposalSidePanel), findsOneWidget);
+      expect(find.text('Outside your study times'), findsOneWidget);
+      expect(reviewState(tester).proposal!.id, before);
+    }, variant: bothPlatforms);
+
+    testWidgets('$kind parked: completing it from Details rebuilds the '
+        'proposal without the conflict', (tester) async {
+      final h = monday();
+      final id = await parked(tester, h);
+      await openReview(tester, h);
+      final before = reviewState(tester).proposal!.id;
+      await tester.tap(find.text('Details'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Complete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      final done = await tester.runAsync(() => h.sessions.find(id));
+      expect(done!.status, SessionStatus.completed);
+      expect(done.actualMinutes, 10);
+      expect(reviewState(tester).proposal!.id, isNot(before));
+      expect(find.text('Conflicts'), findsNothing);
+    }, variant: bothPlatforms);
+  }
 
   testWidgets('confirmed: the session is gone, the conflict with it, and '
       'the proposal is built again; the banner rises once', (tester) async {

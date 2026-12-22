@@ -21,7 +21,9 @@ import '../domain/remaining_effort.dart';
 ///   as the real busy interval of a completed or skipped session. One
 ///   defensive repair: `endedAt` earlier than `startedAt` (a clock moved
 ///   back) is raised to `startedAt`, because the engine rejects such a
-///   session and one odd row must not stop all planning.
+///   session and one odd row must not stop all planning. A begun planned
+///   session is passed as pinned, whatever the row says, so the engine plans
+///   around it and, until its end, counts its remaining minutes as covered.
 /// - Study windows and busy times map one to one (civil minutes).
 ///
 /// The snapshot holds live rows only, so deleted rows never get here. [horizonStart]
@@ -99,7 +101,8 @@ sched.ExistingSession _session(StudySession s) {
     plannedStartUtcMs: s.plannedStart.millisecondsSinceEpoch,
     plannedEndUtcMs: s.plannedEnd.millisecondsSinceEpoch,
     status: _status(s.status),
-    isPinned: s.isPinned,
+    // A begun session never moves, pinned or not (planMayReplace).
+    isPinned: s.isPinned || s.isParked,
     isAdHoc: s.isAdHoc,
     segmentStartedAtUtcMs: s.segmentStartedAt?.millisecondsSinceEpoch,
     accumulatedSeconds: s.accumulatedSeconds,

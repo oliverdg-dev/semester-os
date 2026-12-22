@@ -55,11 +55,21 @@ final class StudySession {
   bool get isLive =>
       status == SessionStatus.active || status == SessionStatus.paused;
 
+  /// The student has started it, however little was studied.
+  bool get hasBegun => startedAt != null || accumulatedSeconds > 0;
+
+  /// The one rule for what an accepted plan may delete and replace: a planned
+  /// session nobody pinned, started or created with "Study now". The pin alone
+  /// does not protect studied time (installed databases hold unpinned parked
+  /// rows). `StudySessionRepository.plannedFrom` repeats it in SQL.
+  bool get planMayReplace =>
+      status == SessionStatus.planned && !isPinned && !isAdHoc && !hasBegun;
+
   /// A planned session the student studied part of and switched away from
   /// ("Pause and switch", ARCHITECTURE §7): back to planned with its first
   /// `startedAt` and the studied `accumulatedSeconds` kept, so starting it
   /// again continues. It is never shown as Missed.
-  bool get isParked => status == SessionStatus.planned && startedAt != null;
+  bool get isParked => status == SessionStatus.planned && hasBegun;
 }
 
 /// What a session row is created from. Used by the planner (accepted

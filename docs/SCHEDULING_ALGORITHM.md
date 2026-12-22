@@ -71,7 +71,8 @@ remainingEffort(task) = max(0, estimatedMinutes
                               − elapsed minutes of its active/paused session)
 
 effortToSchedule(task, horizon) = max(0, remainingEffort
-                              − Σ planned minutes of its pinned sessions with plannedStart ≥ now
+                              − Σ planned minutes of its pinned, not begun sessions with plannedStart ≥ now
+                              − Σ planned minutes not yet studied of its pinned, begun sessions with plannedEnd > now
                               − Σ planned minutes of its unpinned planned sessions outside the horizon)
 ```
 
@@ -79,7 +80,7 @@ The app computes `remainingEffort`; the engine computes `effortToSchedule`. A sh
 
 Precise rules (implemented):
 - Only sessions with status `planned` are subtracted. Completed and skipped minutes, and the elapsed time of an active or paused session, are already inside `remainingEffort`.
-- A pinned planned session is subtracted when `plannedStart ≥ now` (the raw `now`, not the rounded one), inside the horizon or not. A pinned session that started before now is missed work and is **not** subtracted.
+- A pinned planned session is subtracted when `plannedStart ≥ now` (the raw `now`, not the rounded one), inside the horizon or not. A pinned session that started before now is missed work and is **not** subtracted. The one exception is a session with study behind it (`startedAt` or `accumulatedSeconds`: "Pause and switch") that still has time ahead (`plannedEnd > now`), whether it is ahead or in progress: it covers its planned minutes minus the whole studied minutes (never below 0), the same amount the Plan tray counts for it (UX_FLOWS §3), and is not reduced further by the time that has passed. The studied minutes are already gone from `remainingEffort`, so the session counts exactly once. Once `plannedEnd ≤ now` it covers nothing and only the studied minutes count. The app passes every begun planned session as pinned, whatever the stored pin says.
 - An unpinned planned session is subtracted only when `plannedStart ≥ now` **and** the civil date of its start (in the run's zone) lies outside `[horizonStart, horizonEnd]`. Unpinned sessions inside the horizon are replaced by the proposal; unpinned sessions already in the past are missed and not subtracted.
 - Planned minutes are whole real minutes (`floor((end − start) / 60 s)`). The result is clamped at zero: effort exactly consumed or over-consumed schedules nothing, never a negative amount.
 - Sessions of tasks that are not in the input (completed or deleted) are ignored here; the session conflict stage reports them (§5, "Pinned sessions").
@@ -173,7 +174,7 @@ for each civil day d in horizon (ascending):
 - Exam revision (rule 8): exam sessions are placed inside the `examRevisionDays` window before the exam; if that window cannot hold the effort, the window is extended earlier day by day (`revisionWindowExtended` reason) before reporting `notEnoughTime`.
 - Sessions never end after their task's deadline instant.
 - Completed tasks are never inputs (rule 3); completed and skipped sessions are busy time and are never moved (rule 4).
-- Pinned sessions are never moved, deleted or overlapped; rules 1 and 6 constrain generated sessions only. A pinned session that now violates availability, an exception, the daily limit or its deadline stays and produces `pinnedConflict(kind)` with an Unpin action.
+- Pinned sessions are never moved, deleted or overlapped; rules 1 and 6 constrain generated sessions only. A pinned session that now violates availability, an exception, the daily limit or its deadline stays and produces `pinnedConflict(kind)` with an Unpin action (a begun one: Details, never Unpin).
 
 Precise rules (`allocate`, `sessionLength`):
 - **Order.** Tasks are re-ranked at the start of each day (§5 score, with the task's current remaining effort); within the day the order is fixed and each placement takes the first task that can still be placed. Overdue tasks (`deadline < now`) have no deadline limit: they are placed first, in the earliest free slots, and their sessions carry only the `overdue` reason. They never give `deadlineAtRisk`, `afterDeadline` or `sessionAfterDeadline`.
@@ -190,7 +191,7 @@ Precise rules (`allocate`, `sessionLength`):
 - Otherwise a pinned session gives one `PinnedConflict` per kind that applies, in this order: `outsideAvailability` (not wholly inside the enabled weekly windows of the dates it touches; windows touching across midnight count as one; **ad-hoc sessions are exempt**), `overlapsBusyTime` (overlaps an availability exception, or another session's raw busy interval, including another pinned session; both are reported; touching is not overlapping; a session never overlaps itself), `overDailyLimit` (the day's counted minutes, taken in start order, pass the limit at this pinned session), `afterDeadline` (it ends after the task's deadline; ending exactly at it is fine).
 - Spacing closer than the break is not a conflict for pinned sessions (it is the user's choice); the break is only kept for generated sessions.
 - An unpinned planned session that ends after its task's deadline gives `SessionAfterDeadline(session)`, whether or not the proposal replaces it (the warning describes the existing state). Overdue tasks have no deadline to break.
-- The app's "Unpin" action is available on every `PinnedConflict`; the session key is in the warning.
+- The app's "Unpin" action is available on every `PinnedConflict` except one about a begun session (ARCHITECTURE §7); the session key is in the warning.
 
 ### Reason codes on each proposed session
 

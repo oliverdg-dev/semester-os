@@ -151,7 +151,7 @@ Cards are used only for the Today secondary slot and the proposal summary.
 |---|---|---|---|---|---|
 | plannedLater | info | schedule | "Planned later (from Mon 14)" | inline on task | none |
 | overdue | attention | error_outline | "Overdue since Tue" | inline + Today slot | Plan it now |
-| pinnedConflict | attention | push_pin | "Outside your study times" (or limit / after deadline / busy time) | inline on session | Unpin |
+| pinnedConflict | attention | push_pin | "Outside your study times" (or limit / after deadline / busy time) | inline on session | Unpin (Details for a session with studied time) |
 | taskAlreadyComplete | attention | task_alt | "Task already complete" | inline on session | Remove session |
 | sessionAfterDeadline | attention | event_busy | "After the deadline" | inline on session | Update plan |
 | deadlineAtRisk | capacity | warning_amber | "About 2 h short before Fri 14" | proposal summary + inline | See what doesn't fit |

@@ -106,9 +106,13 @@ class StudySessionRepository {
   }
 
   /// Pins or unpins a live session: the scheduler never moves or deletes a
-  /// pinned one (E10).
+  /// pinned one (E10). Unpinning a begun session is refused with
+  /// [SessionTransitionFailure] (SEM-SESSION-005).
   Future<StudySession> setPinned(String id, bool pinned) =>
       runWrite(_db, () async {
+        if (!pinned && ((await find(id))?.hasBegun ?? false)) {
+          throw const SessionTransitionFailure();
+        }
         final changed =
             await (_db.update(_db.studySessions)
                   ..where((s) => s.id.equals(id) & s.deletedAt.isNull()))
@@ -124,8 +128,8 @@ class StudySessionRepository {
 
   /// Live planned sessions that begin at or after [fromUtcMs] and inside
   /// `[windowStartUtcMs, windowEndUtcMs)`. When [replaceableOnly] is true only
-  /// the ones an accepted proposal replaces: not pinned and not ad-hoc (the
-  /// scheduler treats both as busy time, SCHEDULING_ALGORITHM §4).
+  /// the ones an accepted proposal replaces ([StudySession.planMayReplace]; the
+  /// scheduler treats the others as busy time, SCHEDULING_ALGORITHM §4).
   Future<List<StudySession>> plannedFrom(
     int fromUtcMs, {
     required int windowStartUtcMs,
@@ -146,7 +150,13 @@ class StudySessionRepository {
         (s) => OrderingTerm.asc(s.id),
       ]);
     if (replaceableOnly) {
-      query.where((s) => s.isPinned.equals(false) & s.isAdHoc.equals(false));
+      query.where(
+        (s) =>
+            s.isPinned.equals(false) &
+            s.isAdHoc.equals(false) &
+            s.startedAt.isNull() &
+            s.accumulatedSeconds.equals(0),
+      );
     }
     return [for (final r in await query.get()) sessionFromRow(r)];
   }
@@ -262,8 +272,8 @@ class StudySessionRepository {
   }
 
   /// Moves a planned session and pins it (the student placed it, so the
-  /// scheduler never moves it, E10). Any other status is refused with
-  /// [SessionTransitionFailure]. Overlap and study-time rules are the
+  /// scheduler never moves it, E10). Any other status, and a begun session, is
+  /// refused with [SessionTransitionFailure]. Overlap and study-time rules are the
   /// service's job (`checkPlacement`); this layer stores the times.
   Future<StudySession> updateTime(
     String id, {
@@ -277,7 +287,7 @@ class StudySessionRepository {
     }
     return runWrite(_db, () async {
       final row = await _requireLiveRow(id);
-      if (row.status != SessionStatus.planned) {
+      if (row.status != SessionStatus.planned || sessionFromRow(row).hasBegun) {
         throw const SessionTransitionFailure();
       }
       final changed =

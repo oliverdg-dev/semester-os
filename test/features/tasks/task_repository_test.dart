@@ -426,6 +426,35 @@ void main() {
       expect((tomb.sessionCount, tomb.trackedMinutes), (0, 0));
     });
 
+    test('the impact includes the studied time of parked sessions, and Undo '
+        'restores them', () async {
+      final h = RepoHarness();
+      final t = await h.tasks.create(taskInput('t'));
+      Future<int> minutes() async =>
+          (await h.tasks.deletionImpact(t.id)).trackedMinutes;
+      // Never begun: nothing studied.
+      await h.insertSession('s0', t.id);
+      expect(await minutes(), 0);
+      // Parked only: 10 min 59 s and 59 s are 10 whole minutes.
+      await h.insertSession('s1', t.id, startedAt: 1, accumulatedSeconds: 659);
+      await h.insertSession('s2', t.id, startedAt: 1, accumulatedSeconds: 59);
+      expect(await minutes(), 10);
+      await h.insertSession(
+        's3',
+        t.id,
+        status: SessionStatus.completed,
+        startedAt: 1,
+        accumulatedSeconds: 3000,
+        actualMinutes: 45,
+      );
+      expect(await minutes(), 55);
+
+      final before = await dumpData(h.db);
+      final token = await h.tasks.delete(t.id);
+      await token.undo();
+      expect(await dumpData(h.db), before);
+    });
+
     test('the impact flags an active or paused session', () async {
       final h = RepoHarness();
       final t = await h.tasks.create(taskInput('t'));

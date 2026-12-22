@@ -47,6 +47,8 @@ class RepoHarness {
     int? actualMinutes,
     DateTime? start,
     int minutes = 60,
+    int? startedAt,
+    int accumulatedSeconds = 0,
   }) {
     final from = start ?? DateTime.utc(2026, 10, 13, 10);
     final at = _now.millisecondsSinceEpoch;
@@ -61,7 +63,10 @@ class RepoHarness {
                 .add(Duration(minutes: minutes))
                 .millisecondsSinceEpoch,
             status: Value(status),
-            startedAt: Value(status == SessionStatus.planned ? null : at),
+            startedAt: Value(
+              startedAt ?? (status == SessionStatus.planned ? null : at),
+            ),
+            accumulatedSeconds: Value(accumulatedSeconds),
             segmentStartedAt: Value(status == SessionStatus.active ? at : null),
             actualMinutes: Value(actualMinutes),
             createdAt: at,

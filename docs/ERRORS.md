@@ -20,7 +20,7 @@ Status: initial catalogue from Phase 0 (2026-10-12). Codes are added as features
 | SEM-SESSION-002 | delete task or subject | "Finish or skip the current session first." | the task (or, deleting a subject with its tasks, one of its tasks) has a live session | Finish or skip, then delete |
 | SEM-SESSION-003 | edit time | "That overlaps another session." | overlap with another live session (planned, running, paused, completed or skipped; a finished session blocks the time it really ran) | Pick another time |
 | SEM-SESSION-004 | edit time | "That's outside your study times." | not wholly inside the enabled study times of the day(s) it touches, or inside a busy time | Pick another time or change study times |
-| SEM-SESSION-005 | any session action | "That session can't do that right now." | the session's state does not allow the action (complete or skip a finished session, resume a running one, edit the time or remove a started one); a stale screen | Nothing to do; the screen reloads |
+| SEM-SESSION-005 | any session action | "That session can't do that right now." | the session's state does not allow the action (complete or skip a finished session, resume a running one, edit the time of, unpin or remove a started one); a stale screen | Nothing to do; the screen reloads |
 | SEM-BACKUP-001 | import | "This file is too large to be a SemesterOS backup." | file > 10 MB | Choose the right file |
 | SEM-BACKUP-002 | import | "This file isn't a SemesterOS backup." | not JSON, or no `schemaVersion` | Choose a backup made by SemesterOS |
 | SEM-BACKUP-003 | import | "This backup file is damaged." | malformed JSON | Use another backup |

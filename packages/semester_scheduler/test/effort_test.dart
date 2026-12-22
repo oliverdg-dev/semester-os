@@ -142,6 +142,95 @@ void main() {
       expect(_effort(t, sessions), 300 - 60 - 30 - 45);
     });
 
+    // A parked session: pinned, 60 minutes, 10 of them studied. The app has
+    // already taken the 10 out of remainingEffort.
+    ExistingSession parked(
+      String key, {
+      required int start,
+      int accumulatedSeconds = 600,
+      int? startedAt,
+    }) => session(
+      key,
+      'a',
+      start: start,
+      pinned: true,
+      accumulatedSeconds: accumulatedSeconds,
+      startedAt: startedAt,
+    );
+    const minute = 60000;
+
+    test('a begun session ahead covers the minutes not yet studied', () {
+      expect(_effort(t, [parked('p', start: _manila(10, 14, 9))]), 250);
+      expect(_effort(t, [parked('p', start: _now)]), 250);
+    });
+
+    test('a begun session in progress covers the same, not less for the time '
+        'that passed', () {
+      expect(_effort(t, [parked('p', start: _now - 45 * minute)]), 250);
+    });
+
+    test('a begun session covers nothing once it has ended', () {
+      for (final (end, left) in [
+        (_now - minute, 300),
+        (_now, 300),
+        (_now + minute, 250),
+      ]) {
+        final s = parked('p', start: end - 60 * minute);
+        expect(_effort(t, [s]), left, reason: 'ends ${end - _now} ms from now');
+      }
+    });
+
+    test('started with nothing studied follows the same end rule', () {
+      final ahead = parked(
+        'p',
+        start: _manila(10, 14, 9),
+        accumulatedSeconds: 0,
+        startedAt: _now,
+      );
+      expect(_effort(t, [ahead]), 240);
+      final ended = parked(
+        'q',
+        start: _manila(10, 1, 9),
+        accumulatedSeconds: 0,
+        startedAt: _manila(10, 1, 9),
+      );
+      expect(_effort(t, [ended]), 300);
+    });
+
+    test('several parked sessions: only those with time ahead count', () {
+      final sessions = [
+        parked('old1', start: _manila(10, 12, 9)),
+        parked('old2', start: _manila(10, 12, 10)),
+        parked('next1', start: _manila(10, 14, 9)),
+        parked('next2', start: _manila(10, 15, 9)),
+      ];
+      expect(_effort(t, sessions), 300 - 50 - 50);
+    });
+
+    test('studied beyond the planned length covers nothing, never a negative '
+        'amount', () {
+      final over = parked(
+        'o',
+        start: _manila(10, 14, 9),
+        accumulatedSeconds: 7200,
+      );
+      expect(_effort(t, [over]), 300);
+    });
+
+    test('completed sessions beside parked ones are not subtracted again', () {
+      final sessions = [
+        session(
+          'c',
+          'a',
+          start: _manila(10, 14, 11),
+          status: SessionStatus.completed,
+        ),
+        parked('old', start: _manila(10, 12, 9)),
+        parked('next', start: _manila(10, 14, 9)),
+      ];
+      expect(_effort(t, sessions), 250);
+    });
+
     test('effort exactly consumed leaves zero', () {
       final sessions = [
         session(
