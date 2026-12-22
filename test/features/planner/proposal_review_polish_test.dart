@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
+import 'package:semester_os/features/planner/presentation/proposal_review_body.dart';
 
 import '../../support/plan_harness.dart';
 import '../../support/plan_ui.dart';
@@ -56,29 +57,39 @@ void main() {
       tester,
     ) async {
       await showWeeks(tester, newHarness(), days: ['2026-10-13']);
-      expect(find.text('Essay'), findsOneWidget);
+      // The page beside the panel lists unplanned work by the same title.
+      final rows = find.descendant(
+        of: find.byType(ProposalReviewBody),
+        matching: find.text('Essay'),
+      );
+      expect(rows, findsOneWidget);
       await tester.tap(header('This week'));
       await tester.pumpAndSettle();
-      expect(find.text('Essay'), findsNothing);
+      expect(rows, findsNothing);
       // Compact route to the expanded side panel and back.
       setWindowSize(tester, 1100, 1200);
       await tester.pumpAndSettle();
-      expect(find.text('Essay'), findsNothing, reason: 'still collapsed');
+      expect(rows, findsNothing, reason: 'still collapsed');
       setWindowSize(tester, 400, 1200);
       await tester.pumpAndSettle();
-      expect(find.text('Essay'), findsNothing, reason: 'still collapsed');
+      expect(rows, findsNothing, reason: 'still collapsed');
     }, variant: bothPlatforms);
 
     testWidgets('a week opened by hand among several stays open on resize', (
       tester,
     ) async {
       await showWeeks(tester, newHarness(), days: ['2026-10-13', '2026-10-20']);
+      // The page beside the panel lists unplanned work by the same title.
+      final rows = find.descendant(
+        of: find.byType(ProposalReviewBody),
+        matching: find.text('Essay'),
+      );
       await tester.tap(header('This week'));
       await tester.pumpAndSettle();
-      expect(find.text('Essay'), findsOneWidget);
+      expect(rows, findsOneWidget);
       setWindowSize(tester, 1100, 1200);
       await tester.pumpAndSettle();
-      expect(find.text('Essay'), findsOneWidget);
+      expect(rows, findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('a regenerated proposal starts from the default again', (

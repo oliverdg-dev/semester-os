@@ -6,19 +6,41 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_info.dart';
 import '../../../app/router.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../core/domain/statuses.dart';
 import '../../../core/errors/error_log.dart';
+import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../availability/presentation/study_times_copy.dart';
+import '../../onboarding/presentation/onboarding_widgets.dart';
+import '../application/settings_providers.dart';
 import 'planning_defaults_screen.dart';
 
-/// Settings. Planning defaults, Study times and About & diagnostics so far;
-/// theme, reminders and backup arrive with their phases.
-class SettingsScreen extends StatelessWidget {
+/// Settings. Planning defaults, Study times, Theme and About & diagnostics so
+/// far; reminders and backup arrive with their phases.
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  /// Saved at once; the app follows the stored value. A failed write leaves it
+  /// as it was and says so.
+  static Future<void> _setTheme(
+    BuildContext context,
+    WidgetRef ref,
+    ThemePreference theme,
+  ) async {
+    try {
+      await ref.read(settingsRepositoryProvider).saveTheme(theme);
+    } on Object catch (error, stack) {
+      if (context.mounted) reportFailure(context, ref, error, stack);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = ref.watch(themePreferenceProvider).value;
+    final ios = isCupertinoPlatform(Theme.of(context).platform);
     return DetailScaffold(
       title: 'Settings',
       body: ListView(
@@ -40,6 +62,26 @@ class SettingsScreen extends StatelessWidget {
                 iosIcon: CupertinoIcons.clock,
                 onTap: () => context.pushNamed(Routes.studyTimesHere(context)),
               ),
+            ],
+          ),
+          // Only once read: a default shown while loading could be a lie.
+          if (theme != null)
+            Padding(
+              padding: ios
+                  ? EdgeInsets.zero
+                  : EdgeInsets.fromLTRB(
+                      pageGutter(context),
+                      Space.lg,
+                      pageGutter(context),
+                      Space.lg,
+                    ),
+              child: ThemeChoice(
+                selected: theme,
+                onChanged: (t) => _setTheme(context, ref, t),
+              ),
+            ),
+          SettingsSection(
+            tiles: [
               SettingsTile(
                 title: 'About & diagnostics',
                 subtitle: 'Version, data format and recent error codes',

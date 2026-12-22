@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
 import '../../sessions/domain/session_day.dart';
@@ -87,6 +88,77 @@ List<DaySlice> daySlices(
     return byLength != 0 ? byLength : a.session.id.compareTo(b.session.id);
   });
 }
+
+/// The last day the Plan draws [session]'s block on.
+CivilDate _lastBlockDay(StudySession session, ZoneConverter zone) =>
+    zone.fromInstant(sessionSpan(session).end.millisecondsSinceEpoch - 1).date;
+
+/// Minutes of study [date] carries: each session on the days the Plan draws its
+/// block ([sessionSpan]), split at midnight in real minutes.
+///
+/// A completed session counts what was studied ([StudySession.actualMinutes]),
+/// an unfinished one its planned length, or what it has studied when that is
+/// more. Both run on from the start, so a pause (however long) adds nothing.
+/// They reach the next day only as far as the block does: whatever is left
+/// stays on the block's last day. Skipped and missed ones count nothing.
+///
+/// This is what the Plan shows, not what the scheduler or a time edit counts.
+int dayLoadMinutes(
+  Iterable<StudySession> sessions,
+  CivilDate date,
+  ZoneConverter zone, {
+  required int nowUtcMs,
+}) {
+  const msPerMinute = Duration.millisecondsPerMinute;
+  final dayStart = zone.toInstant(CivilDateTime(date, 0));
+  final dayEnd = zone.toInstant(CivilDateTime(date.addDays(1), 0));
+  var total = 0;
+  for (final s in sessions) {
+    if (s.status == SessionStatus.skipped || isMissed(s, nowUtcMs)) continue;
+    final last = _lastBlockDay(s, zone);
+    if (date.isAfter(last)) continue;
+    final minutes = s.status == SessionStatus.completed
+        ? s.actualMinutes ?? s.plannedMinutes
+        : math.max(s.plannedMinutes, elapsedSeconds(s, nowUtcMs) ~/ 60);
+    final start = sessionSpan(s).start.millisecondsSinceEpoch;
+    int before(int instant) =>
+        ((instant - start) ~/ msPerMinute).clamp(0, minutes);
+    total += (date == last ? minutes : before(dayEnd)) - before(dayStart);
+  }
+  return total;
+}
+
+/// The days from [from] on that are over the limit, in order.
+List<CivilDate> overLimitDays(
+  Iterable<StudySession> sessions,
+  CivilDate from,
+  ZoneConverter zone, {
+  required int nowUtcMs,
+  required int dailyLimitMinutes,
+}) {
+  final recent = [
+    for (final s in sessions)
+      if (!_lastBlockDay(s, zone).isBefore(from)) s,
+  ];
+  var last = from;
+  for (final s in recent) {
+    final day = _lastBlockDay(s, zone);
+    if (day.isAfter(last)) last = day;
+  }
+  return [
+    for (var d = from; !d.isAfter(last); d = d.addDays(1))
+      if (isOverDailyLimit(
+        dayLoadMinutes(recent, d, zone, nowUtcMs: nowUtcMs),
+        dailyLimitMinutes,
+      ))
+        d,
+  ];
+}
+
+/// The one rule for "over the daily limit", as the scheduler's: more than the
+/// limit; exactly at it is not over.
+bool isOverDailyLimit(int minutes, int dailyLimitMinutes) =>
+    minutes > dailyLimitMinutes;
 
 /// A [DaySlice] with its lane among the slices it overlaps.
 final class LanedSlice {

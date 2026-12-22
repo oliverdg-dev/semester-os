@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
-import '../../../core/time/civil_format.dart';
-import '../../../core/widgets/adaptive_segmented.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
@@ -197,37 +195,17 @@ class OnboardingRhythmScreen extends ConsumerWidget {
           headline: OnboardingCopy.rhythmHeadline,
           body: OnboardingCopy.rhythmBody,
         ),
-        FormSection(
+        MinutesChoice(
           header: OnboardingCopy.sessionHeader,
-          children: [
-            FormBlock(
-              child: AdaptiveSegmentedControl<int>(
-                semanticLabel: OnboardingCopy.sessionHeader,
-                selected: choices.preferredSessionMinutes,
-                onChanged: notifier.setSession,
-                segments: [
-                  for (final m in OnboardingChoices.sessionMinutes)
-                    (m, formatMinutes(m)),
-                ],
-              ),
-            ),
-          ],
+          options: OnboardingChoices.sessionMinutes,
+          selected: choices.preferredSessionMinutes,
+          onChanged: notifier.setSession,
         ),
-        FormSection(
+        MinutesChoice(
           header: OnboardingCopy.breakHeader,
-          children: [
-            FormBlock(
-              child: AdaptiveSegmentedControl<int>(
-                semanticLabel: OnboardingCopy.breakHeader,
-                selected: choices.breakMinutes,
-                onChanged: notifier.setBreak,
-                segments: [
-                  for (final m in OnboardingChoices.breakMinutes)
-                    (m, formatMinutes(m)),
-                ],
-              ),
-            ),
-          ],
+          options: OnboardingChoices.breakMinutes,
+          selected: choices.breakMinutes,
+          onChanged: notifier.setBreak,
         ),
         OnboardingActions(
           primaryLabel: OnboardingCopy.continueLabel,
@@ -260,38 +238,13 @@ class _LimitsState extends ConsumerState<OnboardingLimitsScreen> with _Step {
           headline: OnboardingCopy.limitsHeadline,
           body: OnboardingCopy.limitsBody,
         ),
-        FormSection(
+        MinutesChoice(
           header: OnboardingCopy.limitHeader,
-          children: [
-            FormBlock(
-              child: AdaptiveSegmentedControl<int>(
-                semanticLabel: OnboardingCopy.limitHeader,
-                selected: draft.choices.dailyLimitMinutes,
-                onChanged: notifier.setDailyLimit,
-                segments: [
-                  for (final m in OnboardingChoices.dailyLimitMinutes)
-                    (m, formatMinutes(m)),
-                ],
-              ),
-            ),
-          ],
+          options: OnboardingChoices.dailyLimitMinutes,
+          selected: draft.choices.dailyLimitMinutes,
+          onChanged: notifier.setDailyLimit,
         ),
-        FormSection(
-          header: OnboardingCopy.themeHeader,
-          children: [
-            FormBlock(
-              child: AdaptiveSegmentedControl(
-                semanticLabel: OnboardingCopy.themeHeader,
-                selected: draft.theme,
-                onChanged: notifier.setTheme,
-                segments: [
-                  for (final t in OnboardingChoices.themes)
-                    (t, OnboardingCopy.theme(t)),
-                ],
-              ),
-            ),
-          ],
-        ),
+        ThemeChoice(selected: draft.theme, onChanged: notifier.setTheme),
         OnboardingActions(
           primaryLabel: OnboardingCopy.continueLabel,
           onPrimary: busy

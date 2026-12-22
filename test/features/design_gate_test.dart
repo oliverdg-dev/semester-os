@@ -92,7 +92,7 @@ final _screens = [
     },
     labels: [
       'Planning defaults',
-      'Estimates by type, week start, when to suggest a new plan',
+      'Session length, daily limit, estimates and week start',
       'About & diagnostics',
       'Version, data format and recent error codes',
     ],
@@ -152,6 +152,10 @@ void main() {
           expectNoTruncation(tester, reason: screen.name);
           for (final label in screen.labels) {
             // The whole text is there (a label wraps, it is never shortened).
+            // A lazy list builds a row only once it is near.
+            if (find.text(label).evaluate().isEmpty) {
+              await scrollTo(tester, find.text(label));
+            }
             await tester.ensureVisible(find.text(label).first);
             expect(find.text(label), findsOneWidget, reason: label);
           }
@@ -193,8 +197,7 @@ void main() {
       await pumpApp(tester, width: 360, height: 800);
       await tester.tap(find.bySemanticsLabel('Settings').first);
       await tester.pumpAndSettle();
-      const subtitle =
-          'Estimates by type, week start, when to suggest a new plan';
+      const subtitle = 'Session length, daily limit, estimates and week start';
       expect(find.text(subtitle), findsOneWidget);
       final lines =
           tester.getSize(find.text(subtitle)).height /

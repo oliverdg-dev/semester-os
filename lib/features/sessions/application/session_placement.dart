@@ -4,6 +4,7 @@ import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
 import '../../availability/domain/availability.dart';
+import '../../planner/domain/plan_days.dart';
 import '../domain/study_session.dart';
 
 /// What is wrong, or worth a warning, about putting a session at a given time
@@ -116,7 +117,7 @@ PlacementCheck checkPlacement({
     overlapping: overlapping,
     outsideStudyTimes: outside,
     insideBusyTime: inBusy,
-    overDailyLimit: worst > dailyLimitMinutes,
+    overDailyLimit: isOverDailyLimit(worst, dailyLimitMinutes),
     worstDayMinutes: worst,
   );
 }

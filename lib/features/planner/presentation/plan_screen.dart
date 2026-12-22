@@ -14,8 +14,9 @@ import '../../../core/widgets/clock_builder.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
-import '../../dashboard/domain/today_summary.dart';
+import '../../dashboard/domain/today_summary.dart' show nextWakeUtcMs;
 import '../../sessions/application/session_providers.dart';
+import '../../sessions/domain/session_day.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../settings/domain/planning_defaults.dart';
@@ -45,7 +46,8 @@ import 'proposal_review_screen.dart';
 /// a day strip over the chosen day's agenda on compact windows, a 3-day grid
 /// on medium, a 7-day grid with the unscheduled tray on expanded, and the
 /// agenda of upcoming sessions at text scale 1.3 and up. The missed history
-/// closes every layout. Nothing drags.
+/// closes every layout. Unplanned work is listed whenever there is any: beside
+/// the 7-day grid, else below the plan or the empty state. Nothing drags.
 ///
 /// The review is a full-screen route on compact and medium windows and a side
 /// panel next to the plan on expanded ones (RESPONSIVE_DESIGN §2). The
@@ -147,6 +149,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final generate = ref.read(proposalReviewProvider.notifier).generate;
 
     var hidesFirstPlan = false;
+    var offersStudyTimes = false;
     final Widget state;
     if (failed != null) {
       state = ErrorState(
@@ -172,6 +175,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       );
     } else if (!hasPlan && noStudyTimes) {
       hidesFirstPlan = true;
+      offersStudyTimes = true;
       state = EmptyState(
         headline: PlanCopy.noStudyTimesHeadline,
         message: PlanCopy.noStudyTimesMessage,
@@ -212,6 +216,21 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           : WidthClass.ofSize(MediaQuery.sizeOf(context)),
       textScale: MediaQuery.textScalerOf(context).scale(1),
     );
+    // With no session at all there is no layout: the unplanned work goes under
+    // the empty state, or under a failed generation.
+    final waiting = !showLayout && failed == null && !loading
+        ? unscheduledWork(
+            [
+              for (final i in tasks.requireValue)
+                if (!i.task.isCompleted) i.task,
+            ],
+            sessions.requireValue,
+            nowUtcMs: nowMs,
+          )
+        : const <UnscheduledWork>[];
+    // One way there: the state above offers "Set study times", and an open
+    // review panel its own "Add study time" (which rebuilds the proposal).
+    final offerAddTime = !offersStudyTimes && !panelOpen;
     final body = showLayout
         ? _layoutBody(
             context,
@@ -223,6 +242,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             today: today,
             zone: zone,
             nowMs: nowMs,
+            offerAddTime: offerAddTime,
           )
         : const _LayoutBody();
 
@@ -245,15 +265,16 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             firstPlan: !hidesFirstPlan,
           ),
           state,
-          if (hasPlan && failed == null && layout == PlanLayout.agenda)
+          // No heading: "No plan yet" above and "not planned" on each row
+          // already say it.
+          if (waiting.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: Space.xl),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  PlanCopy.upcomingHeader,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+              padding: const EdgeInsets.only(top: Space.lg),
+              child: UnscheduledTray(
+                work: waiting,
+                items: titles,
+                showHeader: false,
+                offerAddTime: offerAddTime,
               ),
             ),
           ?body.header,
@@ -277,6 +298,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     required CivilDate today,
     required ZoneConverter zone,
     required int nowMs,
+    required bool offerAddTime,
   }) {
     final weekStart =
         ref.watch(planningDefaultsProvider).value?.weekStartDay ??
@@ -304,18 +326,79 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             nowUtcMs: nowMs,
           );
 
+    int load(CivilDate d) => dayLoadMinutes(sessions, d, zone, nowUtcMs: nowMs);
+    // Unplanned work below the plan; only the 7-day layout has room beside it,
+    // and only there is an empty tray worth its "Nothing is waiting.".
+    final unplanned = unscheduledWork(open, sessions, nowUtcMs: nowMs);
+    final tray = unplanned.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: Space.xl),
+            child: UnscheduledTray(
+              work: unplanned,
+              items: titles,
+              offerAddTime: offerAddTime,
+            ),
+          );
+
     if (layout == PlanLayout.agenda) {
+      final upcoming = {for (final day in agenda) day.date: day.sessions};
+      // A day over the limit is said even with nothing left to come on it.
+      final over = overLimitDays(
+        sessions,
+        today,
+        zone,
+        nowUtcMs: nowMs,
+        dailyLimitMinutes: dailyLimit,
+      ).toSet();
+      final dates = {...upcoming.keys, ...over}.toList()..sort();
+      // An over day lists everything that makes up its load, past or ahead.
+      final rows = {
+        for (final date in dates)
+          date: !over.contains(date)
+              ? upcoming[date]!
+              : ({
+                  ...?upcoming[date],
+                  for (final s in sessions)
+                    if (dayLoadMinutes([s], date, zone, nowUtcMs: nowMs) > 0) s,
+                }.toList()..sort(compareSessionStarts)),
+      };
+      final ahead = {
+        for (final day in agenda)
+          for (final s in day.sessions) s.id,
+      };
+      final onlyAhead = rows.values.every(
+        (day) => day.every((s) => ahead.contains(s.id)),
+      );
       return _LayoutBody(
+        header: dates.isEmpty
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(top: Space.xl),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    onlyAhead
+                        ? PlanCopy.upcomingHeader
+                        : PlanCopy.sessionsHeader,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ),
         items: [
-          for (final day in agenda)
+          for (final date in dates)
             PlanAgendaDay(
-              date: day.date,
-              sessions: day.sessions,
+              date: date,
+              sessions: rows[date]!,
               today: today,
               zone: zone,
               nowUtcMs: nowMs,
               tasks: titles,
+              // The agenda says a day's load only when it is too much.
+              plannedMinutes: over.contains(date) ? load(date) : 0,
+              dailyLimitMinutes: dailyLimit,
             ),
+          ?tray,
           ?missedItem,
         ],
       );
@@ -342,12 +425,6 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
 
     switch (layout) {
       case PlanLayout.dayStrip:
-        int planned(CivilDate d) => todayProgress(
-          sessions,
-          today: d,
-          zone: zone,
-          nowUtcMs: nowMs,
-        ).plannedMinutes;
         return _LayoutBody(
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -363,7 +440,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                   for (final d in days)
                     d: DayLoad(
                       sessions: sessionsOnDay(sessions, d, zone).length,
-                      plannedMinutes: planned(d),
+                      plannedMinutes: load(d),
                     ),
                 },
               ),
@@ -377,9 +454,13 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               zone: zone,
               nowUtcMs: nowMs,
               tasks: titles,
-              emptyText: PlanCopy.nothingPlannedDay,
-              plannedMinutes: planned(focus),
+              emptyText: load(focus) > 0
+                  ? PlanCopy.carriedOver
+                  : PlanCopy.nothingPlannedDay,
+              plannedMinutes: load(focus),
+              dailyLimitMinutes: dailyLimit,
             ),
+            ?tray,
             ?missedItem,
           ],
         );
@@ -396,8 +477,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                 zone: zone,
                 today: today,
                 nowUtcMs: nowMs,
+                dailyLimitMinutes: dailyLimit,
               ),
             ),
+            ?tray,
             ?missedItem,
           ],
         );
@@ -418,14 +501,16 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                       zone: zone,
                       today: today,
                       nowUtcMs: nowMs,
+                      dailyLimitMinutes: dailyLimit,
                     ),
                   ),
                   const SizedBox(width: Space.lg),
                   SizedBox(
                     width: _trayWidth,
                     child: UnscheduledTray(
-                      work: unscheduledWork(open, sessions, nowUtcMs: nowMs),
+                      work: unplanned,
                       items: titles,
+                      offerAddTime: offerAddTime,
                     ),
                   ),
                 ],

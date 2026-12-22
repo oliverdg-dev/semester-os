@@ -86,13 +86,15 @@ void main() {
       await open(tester, width: 360, height: 800);
       expect(stripFinder, findsOneWidget);
       expect(gridFinder, findsNothing);
-      expect(find.byType(UnscheduledTray), findsNothing);
+      // No tray beside the grid, so none claims nothing is waiting.
+      expect(find.text(PlanCopy.trayEmpty), findsNothing);
       expect(tester.takeException(), isNull);
 
       await open(tester, width: 700, height: 900);
       expect(stripFinder, findsNothing);
       expect(gridFinder, findsOneWidget);
-      expect(find.byType(UnscheduledTray), findsNothing);
+      // No tray beside the grid, so none claims nothing is waiting.
+      expect(find.text(PlanCopy.trayEmpty), findsNothing);
       expect(tester.takeException(), isNull);
 
       await open(tester, width: 1024, height: 900);
@@ -632,7 +634,8 @@ void main() {
           accumulatedSeconds: 600,
         ),
       );
-      await pumpPlan(tester, h, width: 360, height: 800);
+      // Tall: the unplanned work sits above the missed history.
+      await pumpPlan(tester, h, width: 360, height: 1400);
       expect(find.text('Missed · 1 session'), findsOneWidget);
       expect(find.text('Paused'), findsWidgets);
     }, variant: bothPlatforms);

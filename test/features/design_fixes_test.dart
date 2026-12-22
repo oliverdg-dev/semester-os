@@ -279,7 +279,11 @@ void main() {
       for (final step in [1, 15]) {
         await to(tester, h, Duration(minutes: step));
         expect(find.text(PlanCopy.attentionTitle), findsNothing);
-        expect(find.text(PlanCopy.firstPlanTitle), findsNothing);
+        // No banner; the unplanned list below the plan has the same title.
+        expect(
+          find.widgetWithText(AttentionBanner, PlanCopy.firstPlanTitle),
+          findsNothing,
+        );
         expect(find.text(PlanCopy.noPlanHeadline), findsOneWidget);
       }
     }, variant: bothPlatforms);

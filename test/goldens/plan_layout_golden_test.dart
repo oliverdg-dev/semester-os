@@ -52,4 +52,47 @@ void main() {
       });
     }
   }
+
+  for (final (name, width, height) in [
+    ('compact', 360.0, 800.0),
+    ('medium', 700.0, 900.0),
+  ]) {
+    testWidgets('Plan over the daily limit, $name light', (tester) async {
+      final h = layoutHarness();
+      final ids = await seedWeek(tester, h);
+      // Tuesday: 1 h 45 m seeded plus 3 h is 4 h 45 m against 4 h.
+      await tester.runAsync(
+        () => h.addSession(ids.essay, '2026-10-13', 10, 0, minutes: 180),
+      );
+      await pumpPlan(tester, h, width: width, height: height);
+      if (name == 'compact') {
+        await tester.tap(find.bySemanticsLabel(RegExp('^Tue 13 Oct')));
+        await tester.pumpAndSettle();
+      }
+      await expectLater(
+        find.byType(SemesterOsApp),
+        matchesGoldenFile('plan_over_limit_${name}_light.png'),
+      );
+    });
+  }
+
+  testWidgets('Settings with the theme choice, compact light', (tester) async {
+    await pumpPlan(tester, layoutHarness(), width: 360, height: 640);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(SemesterOsApp),
+      matchesGoldenFile('settings_compact_light.png'),
+    );
+  });
+
+  testWidgets('Plan with work and no session, compact light', (tester) async {
+    final h = layoutHarness();
+    await seedStudent(tester, h);
+    await pumpPlan(tester, h, width: 360, height: 640);
+    await expectLater(
+      find.byType(SemesterOsApp),
+      matchesGoldenFile('plan_no_sessions_compact_light.png'),
+    );
+  });
 }

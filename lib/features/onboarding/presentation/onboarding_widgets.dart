@@ -3,9 +3,14 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
+import '../../../core/domain/statuses.dart';
+import '../../../core/time/civil_format.dart';
+import '../../../core/widgets/adaptive_segmented.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../domain/onboarding.dart';
+import 'onboarding_copy.dart';
 
 bool _ios(BuildContext context) =>
     isCupertinoPlatform(Theme.of(context).platform);
@@ -130,6 +135,77 @@ class OnboardingActions extends StatelessWidget {
   }
 
   static const _iosLabel = TextStyle(fontFamily: kIosSystemFontFamily);
+}
+
+/// A length of time chosen from a few [options], as onboarding and Settings
+/// show it. A [selected] or [stored] value outside them gets its own segment,
+/// so what is saved reads truthfully and can be chosen again.
+class MinutesChoice extends StatelessWidget {
+  const MinutesChoice({
+    super.key,
+    required this.header,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+    this.stored,
+    this.footer,
+  });
+
+  final String header;
+  final List<int> options;
+  final int selected;
+  final int? stored;
+  final String? footer;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final values = {...options, selected, ?stored}.toList()..sort();
+    return FormSection(
+      header: header,
+      footer: footer,
+      children: [
+        FormBlock(
+          child: AdaptiveSegmentedControl<int>(
+            semanticLabel: header,
+            selected: selected,
+            onChanged: onChanged,
+            segments: [for (final m in values) (m, formatMinutes(m))],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The System, Light and Dark choice.
+class ThemeChoice extends StatelessWidget {
+  const ThemeChoice({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final ThemePreference selected;
+  final ValueChanged<ThemePreference> onChanged;
+
+  @override
+  Widget build(BuildContext context) => FormSection(
+    header: OnboardingCopy.themeHeader,
+    children: [
+      FormBlock(
+        child: AdaptiveSegmentedControl(
+          semanticLabel: OnboardingCopy.themeHeader,
+          selected: selected,
+          onChanged: onChanged,
+          segments: [
+            for (final t in OnboardingChoices.themes)
+              (t, OnboardingCopy.theme(t)),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 /// A row that switches on and off with a check: a preset. A checkbox row on

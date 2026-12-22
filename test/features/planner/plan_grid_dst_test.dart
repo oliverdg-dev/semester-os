@@ -38,7 +38,7 @@ void main() {
       await h.addSession(task, '2026-03-08', 1, 30);
       await h.addSession(task, '2026-03-08', 3, 30, minutes: 150);
     });
-    expect(find.bySemanticsLabel('Sun 8 Mar'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Sun 8 Mar')), findsOneWidget);
     final across = block(tester, 'Essay, Sun 8 Mar, 01:30 to 03:30');
     final after = block(tester, 'Essay, Sun 8 Mar, 03:30 to 06:00');
     expect(across.height, closeTo(60 * pxPerMinute, 0.5));
@@ -56,7 +56,7 @@ void main() {
       await h.addSession(task, '2026-11-01', 0, 30, minutes: 210);
       await h.addSession(task, '2026-11-01', 9, 0);
     });
-    expect(find.bySemanticsLabel('Sun 1 Nov'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Sun 1 Nov')), findsOneWidget);
     final long = block(tester, 'Essay, Sun 1 Nov, 00:30 to 03:00');
     final nine = block(tester, 'Essay, Sun 1 Nov, 09:00 to 10:00');
     expect(long.height, closeTo(210 * pxPerMinute, 0.5));

@@ -77,7 +77,8 @@ void main() {
       await pumpApp(tester, width: 390);
       await tester.tap(find.bySemanticsLabel('Settings'));
       await tester.pumpAndSettle();
-      expect(find.byType(GroupedSection), findsOneWidget);
+      // Two groups of rows around the theme.
+      expect(find.byType(GroupedSection), findsNWidgets(3));
       expect(find.byType(CupertinoListSection), findsNothing);
       expect(find.byType(CupertinoTabBar), findsOneWidget);
       await tester.tap(find.text('About & diagnostics'));

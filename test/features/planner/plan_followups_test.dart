@@ -6,6 +6,7 @@ import 'package:semester_os/app/theme/tokens.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/widgets/adaptive_shell.dart';
 import 'package:semester_os/core/widgets/undo_snackbar.dart';
+import 'package:semester_os/features/planner/presentation/plan_agenda.dart';
 import 'package:semester_os/features/planner/presentation/plan_extras.dart';
 import 'package:semester_os/features/planner/presentation/plan_grid.dart';
 import 'package:semester_os/features/sessions/presentation/session_detail_screen.dart';
@@ -57,8 +58,8 @@ void main() {
     // sessions that are not ad-hoc, skipped or missed (the "planned" of
     // Today's progress line): planned, paused, active, parked and completed
     // sessions count their planned length.
-    testWidgets('paused, parked, planned and completed count; skipped, missed '
-        'and ad-hoc do not', (tester) async {
+    testWidgets('paused, parked, planned, completed and "Study now" count; '
+        'skipped and missed do not', (tester) async {
       final handle = tester.ensureSemantics();
       final h = layoutHarness();
       final ids = await seedStudent(tester, h);
@@ -77,8 +78,9 @@ void main() {
         await h.addSession(ids.essay, '2026-10-13', 19, 0, minutes: 50);
         // Wed: one planned 20 minutes.
         await h.addSession(ids.reading, '2026-10-14', 20, 0, minutes: 20);
-        // Mon (today, 09:00): completed 30 + parked 30 count; skipped,
-        // missed and ad-hoc do not.
+        // Mon (today, 09:00): completed (25 studied) + parked 30 + "Study
+        // now" 90; skipped and missed do not. The paused one stays on Tue,
+        // where its block is.
         await h.addSession(
           ids.essay,
           '2026-10-12',
@@ -123,7 +125,7 @@ void main() {
       for (final (chip, minutes) in [
         ('Tue 13 Oct', 100),
         ('Wed 14 Oct', 20),
-        ('Mon 12 Oct', 60),
+        ('Mon 12 Oct', 145),
         ('Thu 15 Oct', 0),
       ]) {
         final b = bar(tester, chip);
@@ -276,7 +278,8 @@ void main() {
         await h.addSession(ids.reading, '2026-10-12', 6, 0);
         await h.tasks.complete(ids.essay);
       });
-      await pumpPlan(tester, h, width: 360, height: 800);
+      // Tall: the unplanned work sits above the missed history.
+      await pumpPlan(tester, h, width: 360, height: 1400);
       expect(find.text('Missed · 1 session'), findsOneWidget);
     }, variant: bothPlatforms);
   });
@@ -303,12 +306,17 @@ void main() {
     testWidgets('the agenda files it under the day it began', (tester) async {
       final handle = tester.ensureSemantics();
       await openMoved(tester, 360);
+      // The unplanned list below the plan names the task too.
+      final rows = find.descendant(
+        of: find.byType(PlanAgendaDay),
+        matching: find.text('Essay'),
+      );
       await tester.tap(find.bySemanticsLabel(RegExp('^Tue 13 Oct')));
       await tester.pumpAndSettle();
-      expect(find.text('Essay'), findsNothing);
+      expect(rows, findsNothing);
       await tester.tap(find.bySemanticsLabel(RegExp('^Wed 14 Oct')));
       await tester.pumpAndSettle();
-      expect(find.text('Essay'), findsOneWidget);
+      expect(rows, findsOneWidget);
       handle.dispose();
     }, variant: bothPlatforms);
 
@@ -318,8 +326,9 @@ void main() {
       final block = tester.getRect(
         find.bySemanticsLabel(RegExp('^Essay, Wed 14 Oct, 10:05')),
       );
-      final wed = tester.getRect(find.bySemanticsLabel('Wed 14 Oct'));
-      final tue = tester.getRect(find.bySemanticsLabel('Tue 13 Oct'));
+      // A header may also say its load.
+      final wed = tester.getRect(find.bySemanticsLabel(RegExp('^Wed 14 Oct')));
+      final tue = tester.getRect(find.bySemanticsLabel(RegExp('^Tue 13 Oct')));
       expect(block.center.dx, inInclusiveRange(wed.left, wed.right));
       expect(block.center.dx, greaterThan(tue.right));
       handle.dispose();

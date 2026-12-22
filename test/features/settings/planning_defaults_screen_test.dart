@@ -142,7 +142,7 @@ void main() {
     ) async {
       await openPage(tester);
       if (isIos) {
-        expect(find.byType(GroupedSection), findsNWidgets(3));
+        expect(find.byType(GroupedSection), findsNWidgets(6));
         expect(find.byType(CupertinoTextField), findsNWidgets(8));
         expect(find.byType(TextField), findsNothing);
         expect(find.byType(CupertinoListTile), findsNothing);

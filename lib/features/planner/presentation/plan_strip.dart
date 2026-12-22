@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/time/civil_time.dart';
+import '../domain/plan_days.dart';
 import 'plan_copy.dart';
 
 /// What the strip shows for one day.
@@ -196,8 +197,7 @@ class _DayChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final over =
-        dailyLimitMinutes > 0 && load.plannedMinutes > dailyLimitMinutes;
+    final over = isOverDailyLimit(load.plannedMinutes, dailyLimitMinutes);
     final fraction = dailyLimitMinutes <= 0
         ? 0.0
         : (load.plannedMinutes / dailyLimitMinutes).clamp(0.0, 1.0);
@@ -213,6 +213,7 @@ class _DayChip extends StatelessWidget {
         isToday: isToday,
         sessions: load.sessions,
         plannedMinutes: load.plannedMinutes,
+        dailyLimitMinutes: dailyLimitMinutes,
       ),
       onTap: onTap,
       child: InkWell(

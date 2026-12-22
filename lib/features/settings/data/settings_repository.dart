@@ -37,11 +37,25 @@ class SettingsRepository {
   SimpleSelectStatement<$SettingsTable, SettingsRow> _row() =>
       _db.select(_db.settings)..where((s) => s.id.equals(1));
 
+  /// Saves the theme choice. Not a scheduler input, so DataVersion stays.
+  Future<void> saveTheme(ThemePreference theme) => runWrite(_db, () async {
+    final changed =
+        await (_db.update(_db.settings)..where((s) => s.id.equals(1))).write(
+          SettingsCompanion(
+            themeMode: Value(theme),
+            updatedAt: Value(nowMs(_clock)),
+          ),
+        );
+    if (changed == 0) throw const NotFoundFailure();
+  });
+
   /// Saves [defaults]. Refused with [InvalidInputFailure] (SEM-DATA-001, every
-  /// bad field listed) before anything is written.
+  /// bad field listed) before anything is written. [alongside] runs in the same
+  /// transaction, so one Save that also writes elsewhere is all or nothing.
   Future<PlanningDefaults> savePlanningDefaults(
-    PlanningDefaults defaults,
-  ) async {
+    PlanningDefaults defaults, {
+    Future<void> Function()? alongside,
+  }) async {
     final issues = defaults.validate();
     if (issues.isNotEmpty) throw InvalidInputFailure(issues);
     await runWrite(_db, () async {
@@ -68,6 +82,7 @@ class SettingsRepository {
           );
       // The migration inserts the row; an empty table means a damaged restore.
       if (changed == 0) throw const NotFoundFailure();
+      await alongside?.call();
     });
     return defaults;
   }

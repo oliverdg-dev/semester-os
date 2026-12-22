@@ -36,7 +36,9 @@ void main() {
         'Essay, Tue 13 Oct, 16:00 to 17:00, planned',
       );
       expect(
-        tester.getSemantics(find.bySemanticsLabel(RegExp('^Reading, '))).label,
+        tester
+            .getSemantics(find.bySemanticsLabel(RegExp('^Reading, Tue ')))
+            .label,
         'Reading, Tue 13 Oct, 17:30 to 18:15, planned',
       );
       expect(

@@ -13,14 +13,24 @@ import '../domain/remaining_effort.dart';
 import 'plan_agenda.dart';
 import 'plan_copy.dart';
 
-/// The tray beside the 7-day grid: open tasks with work no session covers
+/// The tray beside the 7-day grid, and below the plan in the other layouts: open tasks with work no session covers
 /// ([unscheduledWork], the same test as Today's overdue banner), each with the
 /// minutes left to plan.
 class UnscheduledTray extends StatelessWidget {
-  const UnscheduledTray({super.key, required this.work, required this.items});
+  const UnscheduledTray({
+    super.key,
+    required this.work,
+    required this.items,
+    this.showHeader = true,
+    this.offerAddTime = true,
+  });
 
   final List<UnscheduledWork> work;
   final Map<String, TaskListItem> items;
+  final bool showHeader;
+
+  /// False where the page already offers study times as its action.
+  final bool offerAddTime;
 
   @override
   Widget build(BuildContext context) {
@@ -31,13 +41,18 @@ class UnscheduledTray extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            container: true,
-            child: Text(PlanCopy.trayHeader, style: theme.textTheme.titleSmall),
-          ),
-          const SizedBox(height: Space.xs),
-          if (work.isNotEmpty)
+          if (showHeader) ...[
+            Semantics(
+              header: true,
+              container: true,
+              child: Text(
+                PlanCopy.trayHeader,
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+            const SizedBox(height: Space.xs),
+          ],
+          if (work.isNotEmpty && offerAddTime)
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(

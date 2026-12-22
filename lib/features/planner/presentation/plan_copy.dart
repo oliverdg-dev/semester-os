@@ -2,6 +2,7 @@ import 'package:semester_scheduler/semester_scheduler.dart' as sched;
 
 import '../../../core/time/civil_format.dart';
 import '../../../core/time/civil_time.dart';
+import '../domain/plan_days.dart' show isOverDailyLimit;
 import '../domain/proposal_view.dart';
 
 /// The words of the Plan screen and the proposal review (UX_FLOWS §6, §13;
@@ -19,12 +20,15 @@ abstract final class PlanCopy {
 
   /// The same state with an open task (study times exist, or it would read
   /// "When can you study?").
-  static const noPlanReadyMessage = 'Your work is ready to plan.';
+  static const noPlanReadyMessage = 'Your work has no sessions planned.';
   static const noStudyTimesHeadline = 'When can you study?';
   static const noStudyTimesMessage = 'Your plan needs at least one study time.';
   static const setStudyTimes = 'Set study times';
   static const addStudyTime = 'Add study time';
   static const upcomingHeader = 'Upcoming sessions';
+
+  /// Over the large-text agenda when it also lists sessions already done.
+  static const sessionsHeader = 'Sessions';
   static const nothingPlannedDay = 'Nothing planned for this day.';
   static const nothingPlannedRange = 'Nothing planned in these days.';
   static const todayButton = 'Today';
@@ -52,6 +56,22 @@ abstract final class PlanCopy {
   /// "1 h 40 m planned", beside the heading of the day chosen in the strip.
   static String planned(int minutes) => '${formatMinutes(minutes)} planned';
 
+  /// "4 h 30 m planned, over your 4 h limit".
+  static String overLimit(int minutes, int limit) =>
+      '${planned(minutes)}, over your ${formatMinutes(limit)} limit';
+
+  /// The visible cue under a grid day header that is over the limit.
+  static const overLimitShort = 'Over limit';
+
+  /// Under a day whose only study is a session that began the day before.
+  static const carriedOver =
+      'A session from the day before runs into this day.';
+
+  /// A day's load in words: what is planned, and that it is over the limit.
+  static String load(int minutes, int limit) => isOverDailyLimit(minutes, limit)
+      ? overLimit(minutes, limit)
+      : planned(minutes);
+
   static String previous(int days) =>
       days == 7 ? 'Previous week' : 'Previous $days days';
   static String next(int days) => days == 7 ? 'Next week' : 'Next $days days';
@@ -63,12 +83,16 @@ abstract final class PlanCopy {
     required bool isToday,
     required int sessions,
     required int plannedMinutes,
+    required int dailyLimitMinutes,
   }) => [
     formatCivilDate(date),
     if (isToday) 'today',
-    sessions == 0
-        ? 'nothing planned'
-        : '${count(sessions, 'session')}, ${formatMinutes(plannedMinutes)} planned',
+    if (sessions == 0 && plannedMinutes == 0)
+      'nothing planned'
+    else ...[
+      if (sessions > 0) count(sessions, 'session'),
+      load(plannedMinutes, dailyLimitMinutes),
+    ],
   ].join(', ');
 
   /// "16:00 to 17:00", or "23:00 to 01:00 the next day" for a session that

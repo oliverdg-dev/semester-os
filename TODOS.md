@@ -205,5 +205,19 @@
 
 ## Repeat design critique (2026-12-22, 27/40)
 
-- Findings 1 to 14 are listed in `.impeccable/critique/2026-12-22T14-50-00Z__lib-features-repeat.md`. Batch A: 1 to 4. Batch B: 5 to 7 and 9 to 14.
-- Finding 8, needs a schema decision: PRODUCT.md promises every session can explain itself, but the reasons are not stored at Accept, so "Why here?" is gone afterwards.
+- Findings 1 to 14 are listed in `.impeccable/critique/2026-12-22T14-50-00Z__lib-features-repeat.md`. Fixed 2026-12-23: 1, 3 and 4. Open: 2 and 8 (schema version 2), then batch B: 5 to 7 and 9 to 14.
+- Finding 8, schema change approved by the owner 2026-12-23: PRODUCT.md promises every session can explain itself, but the reasons are not stored at Accept, so "Why here?" is gone afterwards.
+
+## Owner decisions (2026-12-23), to build next
+
+- Schema version 2 may store two things only: that the plan needs attention (so the banner survives a restart) and each session's "Why here?" reasons.
+- A parked session keeps its original slot, and the overlap error names it.
+- Once a parked session's time has passed, Today and Plan count its remaining work as not planned, as the scheduler does.
+
+## Follow-ups from critique batch A (2026-12-23)
+
+- Owner decision: a skipped session with some studied time counts 0 toward the day's limit, on the Plan and in the scheduler.
+- A timer left running for days shows its whole time on the day of its block ("47 h planned"). The long-session dialog asks about it, but not once the session is paused. Consider a cap.
+- "Planned" in a day's figure also covers studied time; find a truer word.
+- The scheduler ignores a pinned session whose start has passed but which was not begun, so an accepted plan can leave today over the limit (280 of 240 minutes in QA's case).
+- The Edit time over-limit warning (`checkPlacement`) leaves out unpinned planned sessions, so it can stay silent on a day the Plan marks as over.

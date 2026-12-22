@@ -14,6 +14,11 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
+import '../../onboarding/domain/onboarding.dart';
+import '../../onboarding/presentation/onboarding_copy.dart';
+import '../../onboarding/presentation/onboarding_widgets.dart';
+import '../../planner/application/plan_providers.dart';
+import '../../planner/domain/scheduling_settings.dart';
 import '../../tasks/presentation/task_form_copy.dart';
 import '../application/settings_providers.dart';
 import '../domain/planning_defaults.dart';
@@ -22,7 +27,7 @@ import '../domain/planning_defaults.dart';
 abstract final class PlanningDefaultsCopy {
   static const title = 'Planning defaults';
   static const subtitle =
-      'Estimates by type, week start, when to suggest a new plan';
+      'Session length, daily limit, estimates and week start';
   static const save = 'Save';
   static const saved = 'Planning defaults saved';
   static const estimatesHeader = 'Estimates by type (minutes)';
@@ -84,38 +89,48 @@ abstract final class PlanningDefaultsCopy {
   }
 }
 
-/// Settings > Planning defaults: the estimate each task type starts with, the
-/// day the week starts on, and what counts as a significant estimate change.
-/// iOS gets an inset grouped list, Android Material fields (BD6).
+/// Settings > Planning defaults: session length, break and daily limit, the
+/// estimate each task type starts with, the day the week starts on, and what
+/// counts as a significant estimate change. iOS gets an inset grouped list,
+/// Android Material fields (BD6).
 class PlanningDefaultsScreen extends ConsumerWidget {
   const PlanningDefaultsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref
-        .watch(planningDefaultsProvider)
-        .when(
-          loading: () => const DetailScaffold(
-            title: PlanningDefaultsCopy.title,
-            body: DelayedProgress(),
-          ),
-          error: (error, _) => DetailScaffold(
-            title: PlanningDefaultsCopy.title,
-            body: ErrorState(
+    final defaults = ref.watch(planningDefaultsProvider);
+    final scheduling = ref.watch(schedulingSettingsProvider);
+    if (defaults.hasValue && scheduling.hasValue) {
+      return _PlanningDefaultsBody(
+        initial: defaults.requireValue,
+        scheduling: scheduling.requireValue,
+      );
+    }
+    final error = defaults.error ?? scheduling.error;
+    return DetailScaffold(
+      title: PlanningDefaultsCopy.title,
+      body: error == null
+          ? const DelayedProgress()
+          : ErrorState(
               error: error,
               goToToday: true,
-              onRetry: () => ref.invalidate(planningDefaultsProvider),
+              onRetry: () {
+                ref.invalidate(planningDefaultsProvider);
+                ref.invalidate(schedulingSettingsProvider);
+              },
             ),
-          ),
-          data: (defaults) => _PlanningDefaultsBody(initial: defaults),
-        );
+    );
   }
 }
 
 class _PlanningDefaultsBody extends ConsumerStatefulWidget {
-  const _PlanningDefaultsBody({required this.initial});
+  const _PlanningDefaultsBody({
+    required this.initial,
+    required this.scheduling,
+  });
 
   final PlanningDefaults initial;
+  final SchedulingSettings scheduling;
 
   @override
   ConsumerState<_PlanningDefaultsBody> createState() =>
@@ -134,6 +149,8 @@ class _PlanningDefaultsBodyState extends ConsumerState<_PlanningDefaultsBody> {
     text: '${widget.initial.significantDiffMinutes}',
   );
   late int _weekStart = widget.initial.weekStartDay;
+  late final SchedulingSettings _storedScheduling = widget.scheduling;
+  late SchedulingSettings _scheduling = _storedScheduling;
 
   final _errors = <String, String>{};
   bool _saving = false;
@@ -146,6 +163,7 @@ class _PlanningDefaultsBodyState extends ConsumerState<_PlanningDefaultsBody> {
     _diffPct.text.trim(),
     _diffMinutes.text.trim(),
     _weekStart,
+    _scheduling,
   ].join('\u0001');
 
   bool get _dirty => !_saved && _snapshot() != _initialSnapshot;
@@ -217,7 +235,17 @@ class _PlanningDefaultsBodyState extends ConsumerState<_PlanningDefaultsBody> {
     // The snackbar outlives this page: keep a Tasks FAB free of it.
     final margin = fabClearMargin(context);
     try {
-      await ref.read(settingsRepositoryProvider).savePlanningDefaults(defaults);
+      final scheduling = _scheduling;
+      final schedulingRepo = ref.read(schedulingSettingsRepositoryProvider);
+      await ref
+          .read(settingsRepositoryProvider)
+          .savePlanningDefaults(
+            defaults,
+            // Untouched values are not rewritten.
+            alongside: scheduling == _storedScheduling
+                ? null
+                : () => schedulingRepo.save(scheduling),
+          );
       if (!mounted) return;
       setState(() => _saved = true);
       messenger
@@ -253,6 +281,36 @@ class _PlanningDefaultsBodyState extends ConsumerState<_PlanningDefaultsBody> {
         ],
         body: FormPage(
           children: [
+            MinutesChoice(
+              header: OnboardingCopy.sessionHeader,
+              options: OnboardingChoices.sessionMinutes,
+              selected: _scheduling.preferredSessionMinutes,
+              stored: _storedScheduling.preferredSessionMinutes,
+              onChanged: (m) => setState(
+                () => _scheduling = _scheduling.copyWith(
+                  preferredSessionMinutes: m,
+                ),
+              ),
+            ),
+            MinutesChoice(
+              header: OnboardingCopy.breakHeader,
+              options: OnboardingChoices.breakMinutes,
+              selected: _scheduling.breakMinutes,
+              stored: _storedScheduling.breakMinutes,
+              onChanged: (m) => setState(
+                () => _scheduling = _scheduling.copyWith(breakMinutes: m),
+              ),
+            ),
+            MinutesChoice(
+              header: OnboardingCopy.limitHeader,
+              footer: OnboardingCopy.limitsBody,
+              options: OnboardingChoices.dailyLimitMinutes,
+              selected: _scheduling.dailyLimitMinutes,
+              stored: _storedScheduling.dailyLimitMinutes,
+              onChanged: (m) => setState(
+                () => _scheduling = _scheduling.copyWith(dailyLimitMinutes: m),
+              ),
+            ),
             FormSection(
               header: PlanningDefaultsCopy.estimatesHeader,
               children: [

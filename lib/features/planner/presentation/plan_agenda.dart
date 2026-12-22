@@ -11,6 +11,7 @@ import '../../sessions/domain/session_day.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../sessions/presentation/session_status.dart';
 import '../../tasks/domain/task.dart';
+import '../domain/plan_days.dart';
 import 'plan_copy.dart';
 
 /// One day of an agenda: its heading, then its sessions (or [emptyText] when
@@ -26,6 +27,7 @@ class PlanAgendaDay extends StatelessWidget {
     required this.tasks,
     this.emptyText,
     this.plannedMinutes = 0,
+    required this.dailyLimitMinutes,
   });
 
   final CivilDate date;
@@ -37,8 +39,9 @@ class PlanAgendaDay extends StatelessWidget {
   final String? emptyText;
 
   /// The day's planned minutes beside the heading (the day chosen in the strip,
-  /// whose bar alone gives no number); none when 0.
+  /// whose bar alone gives no number, and any day over the limit); none when 0.
   final int plannedMinutes;
+  final int dailyLimitMinutes;
 
   String get _heading {
     final text = formatCivilDate(date);
@@ -66,9 +69,11 @@ class PlanAgendaDay extends StatelessWidget {
               ),
               if (plannedMinutes > 0)
                 Text(
-                  PlanCopy.planned(plannedMinutes),
+                  PlanCopy.load(plannedMinutes, dailyLimitMinutes),
                   style: context.appText.numericSmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: isOverDailyLimit(plannedMinutes, dailyLimitMinutes)
+                        ? context.semantic.capacity
+                        : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
             ],
@@ -91,6 +96,7 @@ class PlanAgendaDay extends StatelessWidget {
             zone: zone,
             nowUtcMs: nowUtcMs,
             item: tasks[s.taskId],
+            day: date,
           ),
         ],
       ],
@@ -108,12 +114,16 @@ class PlanSessionRow extends StatelessWidget {
     required this.zone,
     required this.nowUtcMs,
     required this.item,
+    this.day,
   });
 
   final StudySession session;
   final ZoneConverter zone;
   final int nowUtcMs;
   final TaskListItem? item;
+
+  /// The day the row is listed under; a session that began on another says so.
+  final CivilDate? day;
 
   @override
   Widget build(BuildContext context) {
@@ -125,8 +135,11 @@ class PlanSessionRow extends StatelessWidget {
     final end = zone.fromInstant(span.end.millisecondsSinceEpoch);
     final status = sessionStatusLabel(session, nowUtcMs);
     final title = item?.task.title ?? PlanCopy.unknownTask;
+    final from = day == null || start.date == day
+        ? ''
+        : '${formatCivilDate(start.date)}, ';
     final detail = [
-      '${PlanCopy.sessionRange(start, end)} · '
+      '$from${PlanCopy.sessionRange(start, end)} · '
           '${formatMinutes(session.plannedMinutes)}',
       ?item?.subject?.name,
     ].join(' · ');

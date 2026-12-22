@@ -18,6 +18,9 @@ Future<void> openStudyTimes(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Settings'));
   }
   await tester.pumpAndSettle();
+  // Below the fold on a short window at large text.
+  await tester.ensureVisible(find.text(StudyTimesCopy.title));
+  await tester.pumpAndSettle();
   await tester.tap(find.text(StudyTimesCopy.title));
   await tester.pumpAndSettle();
 }

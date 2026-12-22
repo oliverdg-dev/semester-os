@@ -44,6 +44,7 @@ class PlanTimeGrid extends StatelessWidget {
     required this.zone,
     required this.today,
     required this.nowUtcMs,
+    required this.dailyLimitMinutes,
   });
 
   final List<CivilDate> days;
@@ -52,6 +53,7 @@ class PlanTimeGrid extends StatelessWidget {
   final ZoneConverter zone;
   final CivilDate today;
   final int nowUtcMs;
+  final int dailyLimitMinutes;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +98,17 @@ class PlanTimeGrid extends StatelessWidget {
                 for (var i = 0; i < days.length; i++)
                   Expanded(
                     flex: flex[i],
-                    child: _DayHeader(date: days[i], isToday: days[i] == today),
+                    child: _DayHeader(
+                      date: days[i],
+                      isToday: days[i] == today,
+                      minutes: dayLoadMinutes(
+                        sessions,
+                        days[i],
+                        zone,
+                        nowUtcMs: nowUtcMs,
+                      ),
+                      dailyLimitMinutes: dailyLimitMinutes,
+                    ),
                   ),
               ],
             ),
@@ -144,10 +156,17 @@ class PlanTimeGrid extends StatelessWidget {
 }
 
 class _DayHeader extends StatelessWidget {
-  const _DayHeader({required this.date, required this.isToday});
+  const _DayHeader({
+    required this.date,
+    required this.isToday,
+    required this.minutes,
+    required this.dailyLimitMinutes,
+  });
 
   final CivilDate date;
   final bool isToday;
+  final int minutes;
+  final int dailyLimitMinutes;
 
   @override
   Widget build(BuildContext context) {
@@ -155,13 +174,24 @@ class _DayHeader extends StatelessWidget {
     final weekday = DateFormat.E().format(
       DateTime(date.year, date.month, date.day),
     );
+    final over = isOverDailyLimit(minutes, dailyLimitMinutes);
+    // A narrow column shrinks the line instead of wrapping it.
+    Widget line(String text, Color color) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        text,
+        style: context.appText.numericSmall.copyWith(color: color),
+      ),
+    );
     return Semantics(
       header: true,
       container: true,
       excludeSemantics: true,
-      label: isToday
-          ? '${PlanCopy.todayMarker}, ${formatCivilDate(date)}'
-          : formatCivilDate(date),
+      label: [
+        if (isToday) PlanCopy.todayMarker,
+        formatCivilDate(date),
+        if (minutes > 0) PlanCopy.load(minutes, dailyLimitMinutes),
+      ].join(', '),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.sm),
         child: Column(
@@ -186,6 +216,15 @@ class _DayHeader extends StatelessWidget {
                   color: theme.colorScheme.primary,
                 ),
               ),
+            if (minutes > 0)
+              line(
+                formatMinutes(minutes),
+                over
+                    ? context.semantic.capacity
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            // Words, not only colour.
+            if (over) line(PlanCopy.overLimitShort, context.semantic.capacity),
           ],
         ),
       ),

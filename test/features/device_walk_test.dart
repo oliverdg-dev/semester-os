@@ -68,7 +68,7 @@ void main() {
         true,
         true,
         false,
-        'Your work is ready to plan.',
+        'Your work has no sessions planned.',
       ),
     ]) {
       testWidgets(name, (tester) async {

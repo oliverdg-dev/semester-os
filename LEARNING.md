@@ -86,3 +86,5 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-22: Walk each flow on a tablet and a foldable, not only a phone: false copy ("this phone") and a wrong clock time passed 3500 tests and two QA rounds.
 - 2026-12-22: Protect studied time by what a session holds (`hasBegun`), never by a flag the user can change (pinned). Any query that deletes or replaces sessions must use `planMayReplace`.
 - 2026-12-22: When a rule changes, compare the new function with the old one on random inputs and explain every difference. That check separated the intended change from work silently dropping out of plans.
+- 2026-12-23: A number beside a list must be computed from the same rule that places the list's rows. A day's load counted live sessions on today while the Plan drew them elsewhere, so a day showed hours with nothing listed.
+- 2026-12-23: Check copy like "You can change this later" against the screens that exist; onboarding promised settings that had no row.
