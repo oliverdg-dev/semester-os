@@ -13,6 +13,7 @@ import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/errors/error_log.dart';
 import 'package:semester_os/core/errors/error_log_observer.dart';
 import 'package:semester_os/core/time/clock_provider.dart';
+import 'package:semester_os/features/onboarding/application/onboarding_providers.dart';
 
 /// Sets the test window to [width] × [height] logical pixels.
 void setWindowSize(WidgetTester tester, double width, [double height = 900]) {
@@ -30,6 +31,10 @@ final testNow = DateTime(2026, 10, 12, 9);
 /// Pass [router] to run the app on a router of the test's own.
 ///
 /// Pass [clock] for a clock the test moves (otherwise [now] is fixed).
+///
+/// Pass `onboarding: true` to run the first-run decision for real (an empty
+/// database then opens onboarding). Every other test starts past it, on Today,
+/// with a gate that never sends anyone to onboarding.
 ///
 /// Pass `settle: false` when a session is running at the start: its elapsed
 /// time ticks each second, so `pumpAndSettle` would never finish.
@@ -50,6 +55,7 @@ Future<ErrorLog> pumpApp(
   Clock? clock,
   GoRouter? router,
   bool settle = true,
+  bool onboarding = false,
 }) async {
   setWindowSize(tester, width, height);
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -64,6 +70,8 @@ Future<ErrorLog> pumpApp(
         errorLogProvider.overrideWithValue(log),
         appDatabaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(clock ?? Clock.fixed(now ?? testNow)),
+        if (!onboarding)
+          onboardingGateProvider.overrideWith((ref) => OnboardingGate.closed()),
         ...overrides,
       ],
       child: _CloseDatabaseOnDispose(

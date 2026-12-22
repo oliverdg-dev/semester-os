@@ -9,6 +9,9 @@ import '../../../core/time/civil_time.dart';
 // `AvailabilityException`; these are the app's stored entities, named after
 // what the student sees, so the two never clash.
 
+/// A start and an end, in minutes since midnight (the end up to 1440).
+typedef MinuteRange = ({int startMinute, int endMinute});
+
 /// A weekly study window: "Mondays 18:00-21:00".
 final class StudyWindow {
   const StudyWindow({

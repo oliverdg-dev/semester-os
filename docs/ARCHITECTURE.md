@@ -120,6 +120,8 @@ Schema v1 holds every column v1 needs, so v1 ships at schema version 1 with no f
 | `estimate_calibration` | taskType (PK), lastAppliedAt?, dismissedAtQualifyingCount? |
 | `data_version` | single row (id = 1): value (int), bumped by triggers |
 
+`settings.onboardingCompletedAt` holds the first-run state in one nullable integer (no schema change; built 2026-12-22, `lib/features/onboarding/domain/onboarding.dart`): `NULL` never started (onboarding is then offered only when the install holds no study time, busy time, subject, task or session, deleted rows included, so an install from an earlier build never sees it), `0` started and not finished (offered again from the study times step after a restart), a negative value "Skip for now" at that instant (milliseconds, negated; Today shows "Edit study times" while it holds and the times are unchanged), a positive value finished at that instant. Every write checks the stored value inside its transaction, so a double tap, Back or a restart never writes twice. The backup format (§11) carries the integer as it is.
+
 Constraints and indexes:
 - Foreign keys on; deletes are soft (see §8), so `ON DELETE` is `RESTRICT` to catch bugs.
 - `one_live_session`: `CREATE UNIQUE INDEX one_live_session ON study_sessions((1)) WHERE status IN ('active','paused') AND deleted_at IS NULL` (via `customStatement`).

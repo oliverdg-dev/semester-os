@@ -10,6 +10,7 @@
 - Today: the next thing to do in every situation (next session, studying, paused, slipped, welcome back, done, no study times, no tasks), with Start, Pause, Resume, Complete, Skip and Study now; today's sessions and progress; overdue advice only when work is unplanned; snackbars no longer cover buttons at the bottom.
 - Sessions: a Study timer screen, a session bar on every tab while you study, and session details where you can pin, move, skip or remove a planned session. "Remove session" in the plan review.
 - Plan: a day strip with each day's load on phones, a 3-day view on mid-size screens and a 7-day view with unplanned work on wide screens; a list view at large text; missed sessions grouped.
+- First run: a short setup for study times, session length, daily limit and theme, ending in quick add; Skip sets weekday evenings and offers "Edit study times" on Today.
 
 ### Phase 3: Scheduling engine
 - Engine API (inputs, structured outputs, no ids, no user-facing text), time-zone-aware slot expansion with DST rules, effort to schedule, planning horizon and scoring with deterministic tie-breaks. Allocation (busy time, breaks, daily limit, splitting, exam revision window), pinned sessions with structured conflicts, whole-term capacity warnings and "Why here?" reasons; 200 tasks over 16 weeks plan in about 60 ms.

@@ -15,6 +15,8 @@ import '../../../core/widgets/attention_banner.dart';
 import '../../../core/widgets/clock_builder.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../onboarding/application/onboarding_providers.dart';
+import '../../onboarding/presentation/edit_study_times_link.dart';
 import '../../planner/application/plan_attention.dart';
 import '../../planner/application/plan_providers.dart';
 import '../../planner/presentation/plan_actions.dart';
@@ -54,6 +56,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// Sessions the long-running prompt already asked about while this screen
   /// is open (asking again would nag).
   final _asked = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _firstDeadline());
+  }
+
+  /// Onboarding's last step (UX_FLOWS §2): quick add, opened once from here
+  /// so the sheet, its snackbar and "More options" all live in the shell.
+  void _firstDeadline() {
+    if (!mounted || !ref.read(quickAddAfterOnboardingProvider)) return;
+    ref.read(quickAddAfterOnboardingProvider.notifier).set(false);
+    showQuickAdd(context);
+  }
 
   /// The long-running guard (UX_FLOWS §7): ask when Today opens, also after a
   /// restart, and when a running session crosses the line.
@@ -249,7 +265,7 @@ class _TodayBody extends ConsumerWidget {
     if (open.isEmpty && todays.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [block, bannerView],
+        children: [block, bannerView, const EditStudyTimesLink()],
       );
     }
     final titles = {for (final i in tasks.values) i.task.id: i.task.title};
@@ -284,6 +300,7 @@ class _TodayBody extends ConsumerWidget {
         children: [
           block,
           bannerView,
+          const EditStudyTimesLink(),
           gap,
           sessionsView,
           if (progressView != null) ...[gap, progressView],
@@ -299,7 +316,13 @@ class _TodayBody extends ConsumerWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [block, bannerView, gap, sessionsView],
+            children: [
+              block,
+              bannerView,
+              const EditStudyTimesLink(),
+              gap,
+              sessionsView,
+            ],
           ),
         ),
         const SizedBox(width: Space.xl),

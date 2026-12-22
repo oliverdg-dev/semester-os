@@ -183,6 +183,30 @@ class Repo {
       expect(found.single, contains('select(_db.tasks)'));
     });
 
+    test(
+      'a comment that mentions deleted_at is not a filter; the marker is',
+      () {
+        const commented = '''
+class Repo {
+  Future<int> n() => _db
+      .customSelect(
+        // deleted_at deletedAt selectLive: only words
+        'SELECT COUNT(*) FROM tasks',
+      )
+      .getSingle();
+}
+''';
+        expect(unfilteredReads(commented), hasLength(1));
+        expect(
+          unfilteredReads(
+            commented.replaceFirst('deleted_at deletedAt', allowDeletedMarker),
+          ),
+          isEmpty,
+          reason: 'an explicit marker lets a read see deleted rows',
+        );
+      },
+    );
+
     test('the scan catches each way of reading without the filter', () {
       for (final bare in [
         'x = _db.select(_db.subjects).get();',

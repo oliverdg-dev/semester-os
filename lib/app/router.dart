@@ -6,6 +6,8 @@ import '../core/widgets/adaptive_shell.dart';
 import '../features/availability/presentation/study_times_screen.dart';
 import '../features/dashboard/presentation/today_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
+import '../features/onboarding/application/onboarding_providers.dart';
+import '../features/onboarding/presentation/onboarding_screens.dart';
 import '../features/planner/presentation/plan_screen.dart';
 import '../features/planner/presentation/proposal_review_screen.dart';
 import '../features/sessions/presentation/mini_session_bar.dart';
@@ -26,6 +28,13 @@ abstract final class Routes {
   static const plan = 'plan';
   static const tasks = 'tasks';
   static const insights = 'insights';
+
+  /// First-run onboarding (UX_FLOWS §2): a flow of its own, outside the tabs.
+  static const onboarding = 'onboarding';
+  static const onboardingStudyTimes = 'onboarding.studyTimes';
+  static const onboardingCustom = 'onboarding.studyTimes.custom';
+  static const onboardingRhythm = 'onboarding.rhythm';
+  static const onboardingLimits = 'onboarding.limits';
 
   /// Pages where the compact quick-add button shows (UX_FLOWS §1): Today and
   /// Plan. Tasks carries its own add action.
@@ -198,16 +207,69 @@ GoRoute _branchRoute(
   ],
 );
 
+/// The onboarding flow. Each step is a pushed route, so Back (the iOS edge
+/// swipe, the bar's Back, Android's system Back) retraces the steps.
+final _onboardingRoute = GoRoute(
+  path: '/onboarding',
+  name: Routes.onboarding,
+  pageBuilder: (_, state) => _page(state, const OnboardingWelcomeScreen()),
+  routes: [
+    GoRoute(
+      path: 'study-times',
+      name: Routes.onboardingStudyTimes,
+      pageBuilder: (_, state) =>
+          _page(state, const OnboardingStudyTimesScreen()),
+      routes: [
+        GoRoute(
+          path: 'custom',
+          name: Routes.onboardingCustom,
+          pageBuilder: (_, state) =>
+              _page(state, const OnboardingCustomTimesScreen()),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: 'rhythm',
+      name: Routes.onboardingRhythm,
+      pageBuilder: (_, state) => _page(state, const OnboardingRhythmScreen()),
+    ),
+    GoRoute(
+      path: 'limits',
+      name: Routes.onboardingLimits,
+      pageBuilder: (_, state) => _page(state, const OnboardingLimitsScreen()),
+    ),
+  ],
+);
+
 /// The app's routes. [undo] is the registry whose pending Undo expires on
-/// navigation and tab changes.
-GoRouter buildRouter({UndoRegistry? undo}) {
+/// navigation and tab changes. While [gate] says onboarding is needed, the
+/// app opens it (at the study times step when it was started before) and
+/// every other location is redirected to it, so a tab cannot be entered by
+/// deep link or Back before the first run is over; once the gate is released
+/// the onboarding locations lead to Today.
+GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
   List<NavigatorObserver> observers() => [
     if (undo != null) UndoExpiryObserver(undo),
   ];
+  final needed = gate?.needed ?? false;
   return GoRouter(
-    initialLocation: '/${Routes.today}',
+    initialLocation: !needed
+        ? '/${Routes.today}'
+        : gate!.resume
+        ? '/onboarding/study-times'
+        : '/onboarding',
     observers: observers(),
+    refreshListenable: gate,
+    redirect: gate == null
+        ? null
+        : (context, state) {
+            final inFlow = state.uri.path.startsWith('/onboarding');
+            if (gate.needed && !inFlow) return '/onboarding';
+            if (!gate.needed && inFlow) return '/${Routes.today}';
+            return null;
+          },
     routes: [
+      _onboardingRoute,
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => AdaptiveShell(
           selectedIndex: navigationShell.currentIndex,

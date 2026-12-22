@@ -7,6 +7,7 @@ import '../../../core/domain/undo_token.dart';
 import '../../../core/domain/validation.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/time/civil_time.dart';
+import '../../onboarding/domain/onboarding.dart';
 import '../domain/availability.dart';
 
 /// Reads and writes study times (weekly windows) and busy times (one-off
@@ -20,6 +21,24 @@ class AvailabilityRepository {
   final AppDatabase _db;
   final Clock _clock;
   final IdGenerator _ids;
+
+  /// Any change to the study times ends the "Skip for now" state of
+  /// onboarding (its "Edit study times" link): the mark becomes done, inside
+  /// the caller's transaction. Does nothing unless onboarding was skipped.
+  Future<void> _endSkip() async {
+    final now = nowMs(_clock);
+    await (_db.update(_db.settings)..where(
+          (s) => s.id.equals(1) & s.onboardingCompletedAt.isSmallerThanValue(0),
+        ))
+        .write(
+          SettingsCompanion(
+            onboardingCompletedAt: Value(
+              OnboardingMark.encode(OnboardingMark.done, now),
+            ),
+            updatedAt: Value(now),
+          ),
+        );
+  }
 
   // Study windows ---------------------------------------------------------
 
@@ -45,7 +64,9 @@ class AvailabilityRepository {
     _requireValid(input.validate());
     return runWrite(_db, () async {
       _requireValid(input.conflictsWith(await windows()));
-      return insertWindowInTransaction(input);
+      final added = await insertWindowInTransaction(input);
+      await _endSkip();
+      return added;
     });
   }
 
@@ -86,6 +107,7 @@ class AvailabilityRepository {
                 ),
               );
       if (changed.isEmpty) throw const NotFoundFailure();
+      await _endSkip();
       return _window(changed.single);
     });
   }
@@ -141,6 +163,7 @@ class AvailabilityRepository {
         }
       }
       if (removed.isEmpty && added.isEmpty) return null;
+      await _endSkip();
       final now = nowMs(_clock);
       for (final id in removed) {
         await (_db.update(
@@ -152,6 +175,7 @@ class AvailabilityRepository {
       return UndoToken(
         'Study times copied',
         () => runWrite(_db, () async {
+          await _endSkip();
           final undoneAt = nowMs(_clock);
           for (final id in added) {
             await (_db.update(
@@ -178,6 +202,71 @@ class AvailabilityRepository {
     });
   }
 
+  /// Gives each day of [days] exactly the given ranges, all or nothing: a day
+  /// that already holds exactly those times is left alone, any other times of
+  /// the day are soft-deleted first. Every range is checked like the editor
+  /// checks it (length, overlap, at most 6 a day). Returns whether anything
+  /// changed, so a second call with the same input writes nothing.
+  Future<bool> setDays(Map<int, List<MinuteRange>> days) async {
+    final inputs = <int, List<StudyWindowInput>>{};
+    final issues = <FieldIssue>[];
+    for (final MapEntry(key: day, value: ranges) in days.entries) {
+      final list = inputs[day] = [];
+      final built = <StudyWindow>[];
+      for (final r in ranges) {
+        final input = StudyWindowInput(
+          dayOfWeek: day,
+          startMinute: r.startMinute,
+          endMinute: r.endMinute,
+        );
+        issues
+          ..addAll(input.validate())
+          ..addAll(input.conflictsWith(built));
+        list.add(input);
+        built.add(_planned(input));
+      }
+    }
+    _requireValid(issues);
+    return runWrite(_db, () async {
+      final all = await windows();
+      var changed = false;
+      final now = nowMs(_clock);
+      for (final MapEntry(key: day, value: wanted) in inputs.entries) {
+        final current = [
+          for (final w in all)
+            if (w.dayOfWeek == day) w,
+        ];
+        if (sameDayTimes(current, [for (final i in wanted) _planned(i)])) {
+          continue;
+        }
+        changed = true;
+        for (final w in current) {
+          await (_db.update(
+            _db.availability,
+          )..where((t) => t.id.equals(w.id))).write(
+            AvailabilityCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+          );
+        }
+        for (final input in wanted) {
+          await insertWindowInTransaction(input);
+        }
+      }
+      if (changed) await _endSkip();
+      return changed;
+    });
+  }
+
+  /// A window as [input] would store it, for comparing and overlap checks.
+  StudyWindow _planned(StudyWindowInput input) => StudyWindow(
+    id: '',
+    dayOfWeek: input.dayOfWeek,
+    startMinute: input.startMinute,
+    endMinute: input.endMinute,
+    isEnabled: input.isEnabled,
+    createdAt: _clock.now(),
+    updatedAt: _clock.now(),
+  );
+
   /// Soft-deletes the window. The token restores it (and only it), unless the
   /// day has changed so that it would now overlap another window.
   Future<UndoToken> deleteWindow(String id) async {
@@ -197,6 +286,7 @@ class AvailabilityRepository {
       )..where((w) => w.id.equals(id) & w.deletedAt.isNull())).write(
         AvailabilityCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
+      await _endSkip();
     });
     return UndoToken(
       'Study time deleted',
@@ -205,6 +295,7 @@ class AvailabilityRepository {
         if (issues.isNotEmpty) {
           throw InvalidInputFailure(issues, message: undoOverlapMessage);
         }
+        await _endSkip();
         await (_db.update(
           _db.availability,
         )..where((w) => w.id.equals(id) & w.deletedAt.isNotNull())).write(

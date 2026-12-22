@@ -11,6 +11,13 @@ final _softDeletable = RegExp(
 
 final _hidesDeleted = RegExp(r'selectLive|deleted_at|deletedAt');
 
+/// A read that must see deleted rows says so with this marker in a comment
+/// inside the statement. A comment that merely mentions `deleted_at` does not
+/// count as a filter.
+const allowDeletedMarker = 'scan:allow-deleted';
+
+final _lineComment = RegExp(r'//[^\n]*');
+
 /// The table a bare `select(...)` reads, e.g. `tasks` for
 /// `select(_db.tasks)`.
 final _bareSelectTable = RegExp(r'^select\(\s*(?:_?db\.)?(\w+)');
@@ -34,12 +41,15 @@ List<String> unfilteredReads(String source) {
       end == -1 ? source.length : end,
     );
     if (!_softDeletable.hasMatch(statement)) continue;
+    if (statement.contains(allowDeletedMarker)) continue;
+    // Only code counts: a comment mentioning deleted_at filters nothing.
+    final code = statement.replaceAll(_lineComment, '');
     String? table;
     if (m[1] == 'select') {
-      table = _bareSelectTable.firstMatch(statement)?.group(1);
+      table = _bareSelectTable.firstMatch(code)?.group(1);
     }
     final bare = table != null && _softDeletable.hasMatch(table);
-    if (bare || !_hidesDeleted.hasMatch(statement)) offenders.add(statement);
+    if (bare || !_hidesDeleted.hasMatch(code)) offenders.add(statement);
   }
   return offenders;
 }

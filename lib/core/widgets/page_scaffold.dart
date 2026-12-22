@@ -213,10 +213,15 @@ class DetailScaffold extends StatelessWidget {
     required this.title,
     required this.body,
     this.actions = const [],
+    this.bottomBar,
   });
 
   final String title;
   final Widget body;
+
+  /// A bar pinned under the body (a Continue button). It is the Scaffold's
+  /// own bottom bar, so a snackbar rests above it instead of covering it.
+  final Widget? bottomBar;
 
   /// Bar actions at the trailing edge (e.g. Save on a form): a trailing row in
   /// the iOS navigation bar, app bar actions on Android.
@@ -245,11 +250,13 @@ class DetailScaffold extends StatelessWidget {
           ),
         ),
         body: body,
+        bottomNavigationBar: bottomBar,
       );
     }
     return Scaffold(
       appBar: AppBar(title: Text(title), actions: actions),
       body: body,
+      bottomNavigationBar: bottomBar,
     );
   }
 }

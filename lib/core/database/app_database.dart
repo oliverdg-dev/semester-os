@@ -38,8 +38,15 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.file(File file) =>
       AppDatabase(NativeDatabase.createInBackground(file));
 
-  /// In-memory database for tests.
-  factory AppDatabase.memory() => AppDatabase(NativeDatabase.memory());
+  /// In-memory database for tests. Streams close at once when cancelled: by
+  /// default Drift keeps a zero-delay timer after the last listener leaves,
+  /// and the test binding fails on any timer pending when a test ends.
+  factory AppDatabase.memory() => AppDatabase(
+    DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ),
+  );
 
   /// Highest schema version this build understands. DbGuard refuses files
   /// written by a newer build.

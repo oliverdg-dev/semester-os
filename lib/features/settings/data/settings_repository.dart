@@ -4,6 +4,7 @@ import 'package:semester_scheduler/semester_scheduler.dart' show TaskType;
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/repository_support.dart';
+import '../../../core/domain/statuses.dart';
 import '../../../core/errors/failure.dart';
 import '../domain/planning_defaults.dart';
 
@@ -21,6 +22,11 @@ class SettingsRepository {
   /// The planning defaults, emitted again whenever the settings row changes.
   Stream<PlanningDefaults> watchPlanningDefaults() => _row().watch().map(
     (rows) => rows.isEmpty ? PlanningDefaults.standard : _defaults(rows.single),
+  );
+
+  /// The theme choice, emitted again whenever the settings row changes.
+  Stream<ThemePreference> watchThemePreference() => _row().watch().map(
+    (rows) => rows.isEmpty ? ThemePreference.system : rows.single.themeMode,
   );
 
   Future<PlanningDefaults> planningDefaults() async {

@@ -166,3 +166,11 @@
 - When the 7-day grid scrolls sideways (4+ overlap lanes at 1024 on Android) the hour axis scrolls out of sight. Pin it in a fixed column if the design gate finds it confusing.
 - Tray rows are information only; there is no task route inside the Plan tab.
 - Android 360 dp: the day strip scrolls about 8 dp (7 chips of 48 dp).
+
+## Follow-ups from onboarding (2026-12-22)
+
+- Backup phase: the validator must accept 0 and negative values for `settings.onboardingCompletedAt` (0 = started, negative = skipped) and the round-trip test must include them; a restored 0 shows onboarding again.
+- Onboarding flow tests: add the unmount teardown so a failing test reports at once instead of hanging.
+- Pre-existing missed taps: `study_times_layout_test.dart` busyEdit at 852x393 and two taps in `session_timer_test.dart` land outside the window, so those tests check layout without opening the target.
+- `read_scan.dart`: strip block comments, and do not cut a `//` inside an SQL string.
+- Before the gate resolves the app shows a blank page for a few milliseconds.

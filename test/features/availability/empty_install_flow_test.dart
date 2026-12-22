@@ -1,25 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/features/onboarding/presentation/onboarding_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_strip.dart';
 
+import '../../support/onboarding_ui.dart';
 import '../../support/plan_harness.dart';
 import '../../support/plan_ui.dart';
 import '../../support/study_times_ui.dart';
 import '../../support/ui_helpers.dart';
 
-/// The walk a real install makes, from nothing: no study times were seeded
-/// and the task comes from quick add. Every step is a tap on the real UI; the
-/// database is only read, to show what was written.
+/// The walk a real install makes, from nothing: first-run onboarding with no
+/// study-time preset chosen (the student will set times later), quick add as
+/// onboarding's last step, then the Plan tab's "Set study times". Every step
+/// is a tap on the real UI; the database is only read, to show what was
+/// written.
 void main() {
-  testWidgets('empty install: add a task, Set study times, add one, back to '
-      'Plan, generate, review, accept, sessions listed', (tester) async {
+  testWidgets('empty install: onboarding without presets, add a task in its '
+      'quick add, Set study times, add one, back to Plan, generate, review, '
+      'accept, sessions listed', (tester) async {
     final h = PlanHarness(now: '2026-10-12 01:00'); // Mon 12 Oct, 09:00 Manila
-    await pumpPlan(tester, h, openPlanTab: false);
+    await pumpOnboarding(tester, h);
 
-    // A task through quick add: "Essay", due tomorrow.
-    await goToTab(tester, 'Tasks');
-    await openQuickAdd(tester);
+    // Onboarding: Get started, no preset, the planning defaults, then quick
+    // add opens by itself with "Essay", due tomorrow.
+    await getStarted(tester);
+    await tapText(tester, OnboardingCopy.continueLabel);
+    await tapText(tester, OnboardingCopy.continueLabel);
+    await tapText(tester, OnboardingCopy.continueLabel);
+    expect(find.text('Quick add'), findsWidgets);
     await typeInto(tester, 0, 'Essay');
     await tester.tap(find.text('Tomorrow').last);
     await tester.pumpAndSettle();
