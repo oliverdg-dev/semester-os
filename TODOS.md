@@ -202,3 +202,8 @@
 - Built-in `/security-review` of the branch at `0228841` (against the merge of PR #1): no high or medium findings. Static reading only; no release build was inspected.
 - Backup import (Phase 7): `quick_check` does not reject unexpected triggers or views. No untrusted database can reach the app today; validate the schema and review again when file import or restore ships.
 - Before release: inspect the merged release manifest for permissions and exported components.
+
+## Repeat design critique (2026-12-22, 27/40)
+
+- Findings 1 to 14 are listed in `.impeccable/critique/2026-12-22T14-50-00Z__lib-features-repeat.md`. Batch A: 1 to 4. Batch B: 5 to 7 and 9 to 14.
+- Finding 8, needs a schema decision: PRODUCT.md promises every session can explain itself, but the reasons are not stored at Accept, so "Why here?" is gone afterwards.
