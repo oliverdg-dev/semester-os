@@ -10,6 +10,7 @@ import '../../../core/domain/undo_token.dart';
 import '../../../core/domain/validation.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/time/civil_time.dart';
+import '../../planner/data/attention_store.dart';
 import '../../subjects/data/subject_repository.dart';
 import '../domain/milestone.dart';
 import '../domain/task.dart';
@@ -117,7 +118,7 @@ class TaskRepository {
   /// Creates one task with its milestones.
   Future<Task> create(TaskInput input) async {
     _requireValid(input);
-    return runWrite(_db, () async {
+    return _write(() async {
       await _requireSubject(input.subjectId);
       return _insertTask(input, input.deadline, nowMs(_clock));
     });
@@ -133,7 +134,7 @@ class TaskRepository {
     WeeklyRepeat repeat,
   ) async {
     _requireValid(input, extra: repeat.validate(input.deadline));
-    return runWrite(_db, () async {
+    return _write(() async {
       await _requireSubject(input.subjectId);
       final now = nowMs(_clock);
       final created = <Task>[];
@@ -202,7 +203,7 @@ class TaskRepository {
   /// untouched: use [complete] and [reopen] for those.
   Future<Task> update(String id, TaskInput input) async {
     _requireValid(input);
-    return runWrite(_db, () async {
+    return _write(() async {
       await _requireSubject(input.subjectId);
       final now = nowMs(_clock);
       final changed =
@@ -275,7 +276,7 @@ class TaskRepository {
 
   /// Marks the task completed and records when. Completing a completed task
   /// changes nothing (the first `completedAt` is kept).
-  Future<Task> complete(String id) => runWrite(_db, () async {
+  Future<Task> complete(String id) => _write(() async {
     final row = await _liveRow(id);
     if (row.status == TaskStatus.completed) return taskFromRow(row);
     final now = nowMs(_clock);
@@ -292,7 +293,7 @@ class TaskRepository {
 
   /// Returns a completed task to Incomplete and clears `completedAt`
   /// (UX_FLOWS §4). Reopening a task that is not completed changes nothing.
-  Future<Task> reopen(String id) => runWrite(_db, () async {
+  Future<Task> reopen(String id) => _write(() async {
     final row = await _liveRow(id);
     if (row.status != TaskStatus.completed) return taskFromRow(row);
     final changed = await (_db.update(_db.tasks)..where((t) => t.id.equals(id)))
@@ -310,7 +311,7 @@ class TaskRepository {
   /// Incomplete into In progress; later ones, and a Completed task, change
   /// nothing (UX_FLOWS §4). The session service calls this, or
   /// [markTaskInProgress] inside its own transaction, when a session starts.
-  Future<Task> markInProgress(String id) => runWrite(_db, () async {
+  Future<Task> markInProgress(String id) => _write(() async {
     await markTaskInProgress(_db, id, nowMs(_clock));
     return taskFromRow(await _liveRow(id));
   });
@@ -346,15 +347,19 @@ class TaskRepository {
   /// paused. The returned token restores exactly the rows this call deleted;
   /// restored sessions never come back live.
   Future<UndoToken> delete(String id) async {
-    final rows = await runWrite(_db, () async {
+    final rows = await _write(() async {
       await _liveRow(id);
       return softDeleteTasks(_db, [id], nowMs(_clock));
     });
     return UndoToken(
       'Task deleted',
-      () => runWrite(_db, () => restoreRows(_db, rows, nowMs(_clock))),
+      () => _write(() => restoreRows(_db, rows, nowMs(_clock))),
     );
   }
+
+  /// One transaction, with the plan-attention reasons of the change in it.
+  Future<T> _write<T>(Future<T> Function() body) =>
+      runWrite(_db, () => recordingTaskChanges(_db, body));
 
   Future<TaskRow> _liveRow(String id) async {
     final row = await (_db.selectLive(

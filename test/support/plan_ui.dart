@@ -10,6 +10,7 @@ import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/planner/application/proposal_review.dart';
 import 'package:semester_os/features/planner/application/scheduler_runner.dart';
+import 'package:semester_os/features/planner/data/attention_store.dart';
 import 'package:semester_os/features/planner/domain/proposal.dart';
 import 'package:semester_os/features/planner/domain/proposal_diff.dart';
 import 'package:semester_scheduler/semester_scheduler.dart' as sched;
@@ -65,6 +66,8 @@ Future<void> pumpPlan(
   List<Override> overrides = const [],
   bool openPlanTab = true,
 }) async {
+  // The fixtures stand for data the last accepted plan already covered.
+  await tester.runAsync(() => clearAttention(h.db));
   await pumpApp(
     tester,
     width: width,

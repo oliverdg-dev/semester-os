@@ -30,6 +30,7 @@ class DbFiles {
   String get dbPath => p.join(directory.path, name);
   String get walPath => '$dbPath-wal';
   String get shmPath => '$dbPath-shm';
+  String get journalPath => '$dbPath-journal';
   String get backupPath => '$dbPath.bak';
 
   DbGuardResult check() =>
@@ -53,7 +54,7 @@ class DbFiles {
           ).status ==
           DbGuardStatus.ok;
 
-  /// "Start fresh": moves the database, `-wal` and `-shm` together to a
+  /// "Start fresh": moves the database, `-wal`, `-shm` and `-journal` together to a
   /// timestamped name (`semesteros.20261013T101530Z.db` plus sidecars, which
   /// keeps them a set SQLite could open). Files that do not exist are skipped.
   /// If a move fails, the ones already moved are put back and the error is
@@ -65,6 +66,7 @@ class DbFiles {
     final moves = <(String from, String to)>[
       (walPath, '$target-wal'),
       (shmPath, '$target-shm'),
+      (journalPath, '$target-journal'),
       (dbPath, target),
     ];
     final done = <(String from, String to)>[];
@@ -121,6 +123,7 @@ class DbFiles {
         candidate,
         '$candidate-wal',
         '$candidate-shm',
+        '$candidate-journal',
       ].any((path) => File(path).existsSync());
       if (!taken) return candidate;
     }

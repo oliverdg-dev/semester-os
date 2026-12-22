@@ -24,6 +24,10 @@ void main() {
       .readAsStringSync();
   final walSuffix = _constant(dbFilesSource, r"walPath => '\$dbPath(-wal)';");
   final shmSuffix = _constant(dbFilesSource, r"shmPath => '\$dbPath(-shm)';");
+  final journalSuffix = _constant(
+    dbFilesSource,
+    r"journalPath => '\$dbPath(-journal)';",
+  );
   final bakSuffix = _constant(
     dbFilesSource,
     r"backupPath => '\$dbPath(\.bak)';",
@@ -32,6 +36,7 @@ void main() {
     dbName,
     '$dbName$walSuffix',
     '$dbName$shmSuffix',
+    '$dbName$journalSuffix',
     '$dbName$bakSuffix',
   };
   const notificationCaches = {
@@ -40,11 +45,12 @@ void main() {
   };
 
   group('constants read from the Dart sources', () {
-    test('give the four database file names', () {
+    test('give the five database file names', () {
       expect(databasePaths, {
         'semesteros.db',
         'semesteros.db-wal',
         'semesteros.db-shm',
+        'semesteros.db-journal',
         'semesteros.db.bak',
       });
     });
@@ -141,7 +147,7 @@ void main() {
         });
 
         test(
-          'includes the database, -wal, -shm and .bak in the file domain',
+          'includes the database, its sidecars and .bak in the file domain',
           () {
             final included = {
               for (final i in includes)

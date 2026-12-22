@@ -74,6 +74,20 @@ final class DatabaseRecoveryFailure extends Failure {
       "Couldn't finish. Your files are still on this device.";
 }
 
+/// The data could not be brought to this version: no backup could be made
+/// first, or the upgrade failed and rolled back. The old file is untouched.
+final class DatabaseUpgradeFailure extends Failure {
+  const DatabaseUpgradeFailure({this.diskFull = false});
+
+  /// The device ran out of storage: the one cause the student can act on.
+  final bool diskFull;
+  @override
+  String get code => 'SEM-DB-006';
+  @override
+  String get userMessage =>
+      "Couldn't update your data. It is safe and unchanged.";
+}
+
 /// A repository refused a value (empty or too long text, a number out of
 /// range). Forms validate first and show these inline; this is the last line
 /// of defence, so nothing invalid reaches SQLite.

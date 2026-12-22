@@ -29,10 +29,10 @@ abstract final class DbGuard {
     required int supportedSchemaVersion,
   }) {
     if (!File(path).existsSync()) {
-      // A leftover non-empty -wal with no main file cannot be trusted: opening
+      // A leftover non-empty -wal or -journal with no main file cannot be trusted: opening
       // would make SQLite replay frames into a brand-new file. Route it to the
       // recovery screen, which moves the sidecars aside instead of deleting.
-      return _hasWalContent(path)
+      return _hasContent('$path-wal') || _hasContent('$path-journal')
           ? const DbGuardResult(DbGuardStatus.corrupt)
           : const DbGuardResult(DbGuardStatus.missing);
     }
@@ -40,7 +40,15 @@ abstract final class DbGuard {
     try {
       // Read-only: the guard must not create files, checkpoint a -wal into a
       // damaged database or delete one on close (recovery keeps every file).
-      db = sqlite3.open(path, mode: OpenMode.readOnly);
+      // The exception is a -journal: an app killed during a commit leaves a
+      // half-written file that only a read-write connection can roll back, and
+      // SQLite does so on the first read, before every check below.
+      db = sqlite3.open(
+        path,
+        mode: File('$path-journal').existsSync()
+            ? OpenMode.readWrite
+            : OpenMode.readOnly,
+      );
       final version = db.userVersion;
       if (version > supportedSchemaVersion) {
         return DbGuardResult(DbGuardStatus.tooNew, foundVersion: version);
@@ -56,9 +64,17 @@ abstract final class DbGuard {
     }
   }
 
-  static bool _hasWalContent(String path) {
-    final wal = File('$path-wal');
-    return wal.existsSync() && wal.lengthSync() > 0;
+  static bool _hasContent(String path) {
+    final file = File(path);
+    return file.existsSync() && file.lengthSync() > 0;
+  }
+
+  /// SQLITE_FULL or the file system's ENOSPC. Matched as text: an error from
+  /// the database isolate arrives wrapped, and both messages are fixed.
+  static bool isDiskFull(Object error) {
+    final text = '$error';
+    return text.contains('database or disk is full') ||
+        text.contains('No space left on device');
   }
 
   /// Writes a consistent, compacted copy of the database at [path] to

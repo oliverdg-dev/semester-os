@@ -11,6 +11,7 @@
         <include domain="file" path="semesteros.db"/>
         <include domain="file" path="semesteros.db-wal"/>
         <include domain="file" path="semesteros.db-shm"/>
+        <include domain="file" path="semesteros.db-journal"/>
         <include domain="file" path="semesteros.db.bak"/>
         <exclude domain="sharedpref" path="scheduled_notifications.xml"/>
         <exclude domain="sharedpref" path="notification_plugin_cache.xml"/>
@@ -19,6 +20,7 @@
         <include domain="file" path="semesteros.db"/>
         <include domain="file" path="semesteros.db-wal"/>
         <include domain="file" path="semesteros.db-shm"/>
+        <include domain="file" path="semesteros.db-journal"/>
         <include domain="file" path="semesteros.db.bak"/>
         <exclude domain="sharedpref" path="scheduled_notifications.xml"/>
         <exclude domain="sharedpref" path="notification_plugin_cache.xml"/>

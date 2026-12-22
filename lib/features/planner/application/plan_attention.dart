@@ -2,20 +2,19 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/database/app_database.dart';
+import '../../../core/errors/error_log.dart';
 import '../../../core/time/clock_provider.dart';
 import '../../../core/time/recompute_service.dart';
 import '../../availability/domain/availability.dart';
+import '../../dashboard/domain/next_action.dart' show unresolvedMissed;
 import '../../sessions/domain/session_timing.dart';
+import '../../sessions/domain/study_session.dart';
 import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/task.dart';
+import '../data/attention_store.dart';
 import '../domain/plan_attention.dart';
 import 'plan_providers.dart';
-
-/// Where the missed-session trigger starts counting (the instant after which a
-/// planned session's end makes it newly missed). Null means "app start". A
-/// later batch can feed the persisted time of the last app open, so sessions
-/// that slipped by while the app was closed raise the banner too.
-final attentionBaselineProvider = Provider<DateTime?>((ref) => null);
 
 /// The state behind the "Your plan needs attention" banner (UX_FLOWS §6,
 /// ARCHITECTURE §9). It never generates or accepts a plan.
@@ -30,13 +29,18 @@ final attentionBaselineProvider = Provider<DateTime?>((ref) => null);
 ///   planned session come from `SessionService` through [raise];
 /// - missed: a planned session whose end passed since the last evaluation
 ///   ([evaluateMissed], run on every recompute: resume, date or zone change,
-///   timer tick).
+///   timer tick), and at start every unresolved one ([unresolvedMissed], the
+///   rule Today uses), so those that slipped while the app was closed count.
 ///
 /// Nothing else raises it: a theme, notification or planning-default change,
 /// a task's title, a session starting or pausing, and a plan Accept do not.
-/// Accept clears every reason (the plan now accounts for them). The state is
-/// in memory: after a restart the banner starts empty, and reasons raised
-/// before it are lost (a persisted flag needs a schema change, TODOS.md).
+///
+/// The reasons are stored (`attention_reasons`), so they survive a restart.
+/// Repositories record them in the transaction of the change itself; this
+/// notifier reads them back at start and stores the one kind no write causes,
+/// a missed session. Accept (and "Close" on a plan that changes nothing)
+/// empties the table in its own transaction and leaves the time it did, so
+/// misses answered by it stay answered.
 ///
 /// The app root reads [planAttentionProvider] once so the watchers run.
 class PlanAttentionNotifier extends Notifier<PlanAttention>
@@ -46,12 +50,18 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
   Set<String>? _busy;
   late int _missedBaselineMs;
 
+  /// Bumped on every build and clear: a read that began before is dropped.
+  int _epoch = 0;
+
   @override
   PlanAttention build() {
     final clock = ref.watch(clockProvider);
-    _missedBaselineMs = (ref.watch(attentionBaselineProvider) ?? clock.now())
-        .toUtc()
-        .millisecondsSinceEpoch;
+    _missedBaselineMs = clock.now().toUtc().millisecondsSinceEpoch;
+    _epoch++;
+    // A reason that could not be stored still shows in this run; log why.
+    ref.watch(appDatabaseProvider).onReasonNotStored = ref
+        .watch(errorLogProvider)
+        .record;
     _tasks = null;
     _windows = null;
     _busy = null;
@@ -69,7 +79,52 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
       recomputeRevisionProvider,
       (_, _) => unawaited(evaluateMissed()),
     );
+    unawaited(_restore());
     return const PlanAttention();
+  }
+
+  /// Puts the stored reasons back, ahead of anything raised meanwhile.
+  Future<void> _restore() async {
+    final epoch = _epoch;
+    try {
+      final stored = await readAttention(ref.read(appDatabaseProvider));
+      if (!ref.mounted || epoch != _epoch || stored.isEmpty) return;
+      state = PlanAttention([
+        ...{...stored, ...state.reasons},
+      ]);
+    } on Object catch (error, stack) {
+      if (ref.mounted) ref.read(errorLogProvider).record(error, stack);
+    }
+  }
+
+  /// The sessions that slipped by while the app was closed and that no plan
+  /// has been accepted since.
+  Future<void> _restoreMissed(List<Task> tasks) async {
+    final epoch = _epoch;
+    final now = _missedBaselineMs;
+    final List<StudySession> sessions;
+    final int? answered;
+    try {
+      sessions = await ref.read(studySessionRepositoryProvider).listAll();
+      answered = await readAnswered(ref.read(appDatabaseProvider), now);
+    } on Object catch (error, stack) {
+      if (ref.mounted) ref.read(errorLogProvider).record(error, stack);
+      return;
+    }
+    if (!ref.mounted || epoch != _epoch) return;
+    for (final s in unresolvedMissed(
+      sessions,
+      openTaskIds: {
+        for (final t in tasks)
+          if (!t.isCompleted) t.id,
+      },
+      nowUtcMs: now,
+    )) {
+      if (answered != null && s.plannedEnd.millisecondsSinceEpoch <= answered) {
+        continue;
+      }
+      raise(AttentionKind.sessionMissed, s.id);
+    }
   }
 
   void _subscribe<T>(Stream<T> stream, void Function(T) onData) {
@@ -85,13 +140,20 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     final reason = AttentionReason(kind, subjectId);
     if (state.reasons.contains(reason)) return false;
     state = PlanAttention([...state.reasons, reason]);
+    // Every other kind was stored by the write that caused it.
+    if (kind == AttentionKind.sessionMissed) unawaited(_store(reason));
     return true;
+  }
+
+  Future<void> _store(AttentionReason reason) async {
+    await recordAttention(ref.read(appDatabaseProvider), [reason]);
   }
 
   /// Hides the banner: the plan was accepted. Sessions missed up to now are
   /// part of that plan and do not raise it again.
   void clear() {
     if (!ref.mounted) return;
+    _epoch++;
     _missedBaselineMs = ref
         .read(clockProvider)
         .now()
@@ -119,7 +181,10 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
   void _onTasks(List<Task> tasks) {
     final before = _tasks;
     _tasks = {for (final t in tasks) t.id: t};
-    if (before == null) return;
+    if (before == null) {
+      unawaited(_restoreMissed(tasks));
+      return;
+    }
     for (final r in taskChanges(before, tasks)) {
       raise(r.kind, r.subjectId);
     }

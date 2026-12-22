@@ -252,6 +252,60 @@ void main() {
       }, variant: platforms);
     }
   });
+
+  testWidgets('a failed upgrade offers Try again, which retries, and no '
+      'Restore', (tester) async {
+    setWindowSize(tester, 400);
+    var tries = 0;
+    await tester.pumpWidget(
+      RecoveryApp(
+        failure: const DatabaseUpgradeFailure(),
+        onRestore: () async {},
+        onStartFresh: () async {},
+        onRetry: () async => tries++,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Couldn't update your data. It is safe and unchanged."),
+      findsOneWidget,
+    );
+    expect(find.text('You can try again now.'), findsOneWidget);
+    expect(find.textContaining('space'), findsNothing);
+    expect(find.text(restore), findsNothing);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(tries, 1);
+    await tester.tap(find.text(showDetails));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('SEM-DB-006'), findsOneWidget);
+  }, variant: platforms);
+
+  testWidgets('a full disk is named', (tester) async {
+    setWindowSize(tester, 400);
+    await tester.pumpWidget(
+      const RecoveryApp(failure: DatabaseUpgradeFailure(diskFull: true)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Your device is out of storage. Free up some space, then try again.',
+      ),
+      findsOneWidget,
+    );
+  }, variant: platforms);
+
+  testWidgets('Try again is only for a failed upgrade', (tester) async {
+    setWindowSize(tester, 400);
+    await tester.pumpWidget(
+      RecoveryApp(
+        failure: const DatabaseCorruptFailure(),
+        onRetry: () async {},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Try again'), findsNothing);
+  }, variant: platforms);
 }
 
 /// An exception whose text must never reach the screen.

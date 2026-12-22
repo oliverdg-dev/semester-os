@@ -7,6 +7,9 @@ import '../../../core/database/repository_support.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/domain/validation.dart';
 import '../../../core/errors/failure.dart';
+import '../../planner/data/attention_store.dart';
+import '../../planner/domain/plan_attention.dart';
+import '../../settings/data/settings_repository.dart';
 import '../../tasks/data/task_repository.dart' show markTaskInProgress;
 import '../domain/session_state_machine.dart';
 import '../domain/study_now.dart';
@@ -98,6 +101,7 @@ class StudySessionRepository {
             segmentStartedAt: Value(_ms(input.segmentStartedAt)),
             accumulatedSeconds: Value(input.accumulatedSeconds),
             actualMinutes: Value(input.actualMinutes),
+            reasons: Value(input.reasons),
             createdAt: now,
             updatedAt: now,
           ),
@@ -261,14 +265,17 @@ class StudySessionRepository {
   /// minutes, 0 for "Didn't start".
   Future<StudySession> skip(String id, {int actualMinutes = 0}) async {
     _requireMinutes(actualMinutes);
-    return runWrite(
-      _db,
-      () async => _apply(
+    return runWrite(_db, () async {
+      final skipped = await _apply(
         await _requireLive(id),
         SessionCommand.skip,
         actualMinutes: actualMinutes,
-      ),
-    );
+      );
+      await recordAttention(_db, [
+        AttentionReason(AttentionKind.sessionSkipped, id),
+      ]);
+      return skipped;
+    });
   }
 
   /// Moves a planned session and pins it (the student placed it, so the
@@ -298,6 +305,12 @@ class StudySessionRepository {
               plannedStart: Value(toEpochMs(start)),
               plannedEnd: Value(toEpochMs(end)),
               isPinned: const Value(true),
+              // A slot the student placed is no longer the planner's.
+              reasons:
+                  row.plannedStart == toEpochMs(start) &&
+                      row.plannedEnd == toEpochMs(end)
+                  ? const Value.absent()
+                  : const Value(null),
               updatedAt: Value(nowMs(_clock)),
             ),
           );
@@ -316,6 +329,9 @@ class StudySessionRepository {
       throw const SessionTransitionFailure();
     }
     await softDeleteInTransaction([id], nowMs(_clock));
+    await recordAttention(_db, [
+      AttentionReason(AttentionKind.sessionRemoved, id),
+    ]);
     return session;
   });
 
@@ -378,7 +394,13 @@ class StudySessionRepository {
         ),
       );
       await markTaskInProgress(_db, taskId, nowMs(_clock));
-      return StudyNowResult(session: created, actions: actions);
+      final result = StudyNowResult(session: created, actions: actions);
+      if (result.overlappedPlan) {
+        await recordAttention(_db, [
+          AttentionReason(AttentionKind.studyNow, created.id),
+        ]);
+      }
+      return result;
     });
   }
 
@@ -407,6 +429,7 @@ class StudySessionRepository {
           await update.write(
             StudySessionsCompanion(
               plannedEnd: Value(toEpochMs(newEnd)),
+              reasons: const Value(null),
               updatedAt: Value(now),
             ),
           );
@@ -414,6 +437,7 @@ class StudySessionRepository {
           await update.write(
             StudySessionsCompanion(
               plannedStart: Value(toEpochMs(newStart)),
+              reasons: const Value(null),
               updatedAt: Value(now),
             ),
           );
@@ -423,6 +447,7 @@ class StudySessionRepository {
           await update.write(
             StudySessionsCompanion(
               plannedEnd: Value(toEpochMs(headEnd)),
+              reasons: const Value(null),
               updatedAt: Value(now),
             ),
           );
@@ -493,7 +518,31 @@ class StudySessionRepository {
             updatedAt: Value(nowMs(_clock)),
           ),
         );
-    return sessionFromRow(changed.single);
+    final stored = sessionFromRow(changed.single);
+    if (command == SessionCommand.complete ||
+        (command == SessionCommand.skip && (actualMinutes ?? 0) > 0)) {
+      await _recordEffort(stored);
+    }
+    return stored;
+  }
+
+  /// The significant-difference rule (Settings > Planning defaults), recorded
+  /// with the minutes it judges.
+  Future<void> _recordEffort(StudySession done) async {
+    final defaults = await SettingsRepository(
+      _db,
+      clock: _clock,
+    ).planningDefaults();
+    if (isSignificantDifference(
+      plannedMinutes: done.plannedMinutes,
+      actualMinutes: done.actualMinutes ?? 0,
+      pct: defaults.significantDiffPct,
+      minutes: defaults.significantDiffMinutes,
+    )) {
+      await recordAttention(_db, [
+        AttentionReason(AttentionKind.effortDifference, done.id),
+      ]);
+    }
   }
 
   Future<StudySession> _requireLive(String id) async =>
@@ -545,6 +594,7 @@ StudySession sessionFromRow(StudySessionRow row) => StudySession(
       : fromEpochMs(row.segmentStartedAt!),
   accumulatedSeconds: row.accumulatedSeconds,
   actualMinutes: row.actualMinutes,
+  reasons: row.reasons,
   createdAt: fromEpochMs(row.createdAt),
   updatedAt: fromEpochMs(row.updatedAt),
 );

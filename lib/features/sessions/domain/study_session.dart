@@ -22,7 +22,13 @@ final class StudySession {
     required this.actualMinutes,
     required this.createdAt,
     required this.updatedAt,
+    this.reasons,
   });
+
+  /// Why the accepted plan chose this slot, as stored (read it with
+  /// `decodeReasons`); null for a slot the planner did not choose, and for one
+  /// whose only reasons were split, fits or highestScore, which are not stored.
+  final String? reasons;
 
   final String id;
   final String taskId;
@@ -88,7 +94,10 @@ final class NewStudySession {
     this.segmentStartedAt,
     this.accumulatedSeconds = 0,
     this.actualMinutes,
+    this.reasons,
   });
+
+  final String? reasons;
 
   static const plannedEndField = 'plannedEnd';
   static const segmentStartedAtField = 'segmentStartedAt';

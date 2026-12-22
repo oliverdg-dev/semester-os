@@ -8,6 +8,9 @@ import '../../../core/domain/validation.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/time/civil_time.dart';
 import '../../onboarding/domain/onboarding.dart';
+import '../../planner/data/attention_store.dart';
+import '../../planner/domain/plan_attention.dart';
+import '../../sessions/data/study_session_repository.dart';
 import '../domain/availability.dart';
 
 /// Reads and writes study times (weekly windows) and busy times (one-off
@@ -40,6 +43,34 @@ class AvailabilityRepository {
         );
   }
 
+  /// One transaction. When what the planner reads from study times or busy
+  /// times changed and a plan exists ([planExists]), the reason is recorded in
+  /// it.
+  Future<T> _write<T>(Future<T> Function() body) => runWrite(_db, () async {
+    final oldWindows = windowFingerprint(await windows());
+    final oldBusy = busyFingerprint(await busyTimes());
+    final result = await body();
+    final changed = [
+      if (!_same(oldWindows, windowFingerprint(await windows())))
+        const AttentionReason(AttentionKind.availabilityChanged),
+      if (!_same(oldBusy, busyFingerprint(await busyTimes())))
+        const AttentionReason(AttentionKind.busyTimeChanged),
+    ];
+    if (changed.isNotEmpty) {
+      final sessions = await StudySessionRepository(
+        _db,
+        clock: _clock,
+      ).listAll();
+      if (planExists(sessions, nowMs(_clock))) {
+        await recordAttention(_db, changed);
+      }
+    }
+    return result;
+  });
+
+  bool _same(Set<String> a, Set<String> b) =>
+      a.length == b.length && a.containsAll(b);
+
   // Study windows ---------------------------------------------------------
 
   /// Live windows by weekday, then start.
@@ -62,7 +93,7 @@ class AvailabilityRepository {
   /// another window of the day, or the day already holds the most allowed.
   Future<StudyWindow> addWindow(StudyWindowInput input) async {
     _requireValid(input.validate());
-    return runWrite(_db, () async {
+    return _write(() async {
       _requireValid(input.conflictsWith(await windows()));
       final added = await insertWindowInTransaction(input);
       await _endSkip();
@@ -92,7 +123,7 @@ class AvailabilityRepository {
 
   Future<StudyWindow> updateWindow(String id, StudyWindowInput input) async {
     _requireValid(input.validate());
-    return runWrite(_db, () async {
+    return _write(() async {
       _requireValid(input.conflictsWith(await windows(), exceptId: id));
       final changed =
           await (_db.update(_db.availability)
@@ -131,7 +162,7 @@ class AvailabilityRepository {
             limit: DateTime.sunday,
           ),
     ]);
-    return runWrite(_db, () async {
+    return _write(() async {
       final all = await windows();
       List<StudyWindow> of(int day) => [
         for (final w in all)
@@ -174,7 +205,7 @@ class AvailabilityRepository {
       }
       return UndoToken(
         'Study times copied',
-        () => runWrite(_db, () async {
+        () => _write(() async {
           await _endSkip();
           final undoneAt = nowMs(_clock);
           for (final id in added) {
@@ -227,7 +258,7 @@ class AvailabilityRepository {
       }
     }
     _requireValid(issues);
-    return runWrite(_db, () async {
+    return _write(() async {
       final all = await windows();
       var changed = false;
       final now = nowMs(_clock);
@@ -271,7 +302,7 @@ class AvailabilityRepository {
   /// day has changed so that it would now overlap another window.
   Future<UndoToken> deleteWindow(String id) async {
     late final StudyWindowInput gone;
-    await runWrite(_db, () async {
+    await _write(() async {
       final w = (await windows()).where((w) => w.id == id).firstOrNull;
       if (w == null) throw const NotFoundFailure();
       gone = StudyWindowInput(
@@ -290,7 +321,7 @@ class AvailabilityRepository {
     });
     return UndoToken(
       'Study time deleted',
-      () => runWrite(_db, () async {
+      () => _write(() async {
         final issues = gone.conflictsWith(await windows());
         if (issues.isNotEmpty) {
           throw InvalidInputFailure(issues, message: undoOverlapMessage);
@@ -329,7 +360,7 @@ class AvailabilityRepository {
 
   Future<BusyTime> addBusyTime(BusyTimeInput input) async {
     _requireValid(input.validate());
-    return runWrite(_db, () async {
+    return _write(() async {
       final now = nowMs(_clock);
       final row = await _db
           .into(_db.availabilityExceptions)
@@ -350,7 +381,7 @@ class AvailabilityRepository {
 
   Future<BusyTime> updateBusyTime(String id, BusyTimeInput input) async {
     _requireValid(input.validate());
-    return runWrite(_db, () async {
+    return _write(() async {
       final changed =
           await (_db.update(_db.availabilityExceptions)
                 ..where((e) => e.id.equals(id) & e.deletedAt.isNull()))
@@ -370,7 +401,7 @@ class AvailabilityRepository {
 
   /// Soft-deletes the busy time. The token restores it (and only it).
   Future<UndoToken> deleteBusyTime(String id) async {
-    await runWrite(_db, () async {
+    await _write(() async {
       final now = nowMs(_clock);
       final changed =
           await (_db.update(
@@ -385,7 +416,7 @@ class AvailabilityRepository {
     });
     return UndoToken(
       'Busy time deleted',
-      () => runWrite(_db, () async {
+      () => _write(() async {
         await (_db.update(
           _db.availabilityExceptions,
         )..where((e) => e.id.equals(id) & e.deletedAt.isNotNull())).write(

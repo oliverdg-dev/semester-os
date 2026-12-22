@@ -7,6 +7,7 @@ import '../../../core/database/soft_delete.dart';
 import '../../../core/domain/undo_token.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/time/civil_time.dart';
+import '../../planner/data/attention_store.dart';
 import '../domain/subject.dart';
 
 /// Reads and writes subjects (ARCHITECTURE §3). Every read hides soft-deleted
@@ -133,7 +134,7 @@ class SubjectRepository {
     String id, {
     SubjectTasksFate tasks = SubjectTasksFate.keep,
   }) async {
-    final deleted = await runWrite(_db, () async {
+    final deleted = await _writeTasks(() async {
       final now = nowMs(_clock);
       final subject = await (_db.selectLive(
         _db.subjects,
@@ -169,7 +170,7 @@ class SubjectRepository {
     });
 
     return UndoToken('Subject deleted', () async {
-      await runWrite(_db, () async {
+      await _writeTasks(() async {
         final now = nowMs(_clock);
         await restoreRows(_db, deleted.rows, now);
         for (final chunk in idChunks(deleted.unlinked)) {
@@ -182,6 +183,11 @@ class SubjectRepository {
       });
     });
   }
+
+  /// A write that can change tasks, with its plan-attention reasons in the
+  /// same transaction.
+  Future<T> _writeTasks<T>(Future<T> Function() body) =>
+      runWrite(_db, () => recordingTaskChanges(_db, body));
 
   void _requireValid(SubjectInput input) {
     final issues = input.validate();

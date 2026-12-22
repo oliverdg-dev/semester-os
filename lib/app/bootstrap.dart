@@ -52,7 +52,9 @@ class DatabaseOpenResult {
 /// throws: every failure becomes a [DatabaseOpenResult.failed].
 ///
 /// A file written by an older schema version is backed up with `VACUUM INTO`
-/// before Drift can migrate it. [openFile] is the seam for tests.
+/// before Drift can migrate it, and is not migrated when the backup cannot be
+/// written. A failed upgrade is [DatabaseUpgradeFailure]: the file is as it
+/// was, so there is nothing to restore. [openFile] is the seam for tests.
 Future<DatabaseOpenResult> openDatabaseSafely(
   DbFiles files,
   ErrorLog log, {
@@ -78,14 +80,21 @@ Future<DatabaseOpenResult> openDatabaseSafely(
     );
   }
 
+  DatabaseOpenResult notUpgraded(Object cause) {
+    final failure = DatabaseUpgradeFailure(diskFull: DbGuard.isDiskFull(cause));
+    log.record(failure);
+    return DatabaseOpenResult.failed(failure);
+  }
+
   final version = guard.foundVersion;
-  if (version != null &&
-      version > 0 &&
-      version < files.supportedSchemaVersion) {
+  final upgrading =
+      version != null && version > 0 && version < files.supportedSchemaVersion;
+  if (upgrading) {
     try {
       files.createBackup();
     } on Object catch (error, stack) {
       log.record(error, stack);
+      return notUpgraded(error);
     }
   }
 
@@ -95,7 +104,10 @@ Future<DatabaseOpenResult> openDatabaseSafely(
   } on Object catch (error, stack) {
     log.record(error, stack);
     await db.close();
-    return refused(const DatabaseCorruptFailure());
+    // A partly-built file and real corruption are not upgrade problems.
+    return upgrading && !db.partlyBuilt && !DbGuard.isCorruption(error)
+        ? notUpgraded(error)
+        : refused(const DatabaseCorruptFailure());
   }
   return DatabaseOpenResult.opened(db);
 }
@@ -204,6 +216,7 @@ class _AppHostState extends State<AppHost> {
         canRestore: _state.canRestore,
         onRestore: () => _recover(widget.files.restoreFromBackup),
         onStartFresh: () => _recover(widget.files.moveAside),
+        onRetry: () => _recover(() {}),
       );
     }
     return ProviderScope(

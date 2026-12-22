@@ -88,3 +88,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-22: When a rule changes, compare the new function with the old one on random inputs and explain every difference. That check separated the intended change from work silently dropping out of plans.
 - 2026-12-23: A number beside a list must be computed from the same rule that places the list's rows. A day's load counted live sessions on today while the Plan drew them elsewhere, so a day showed hours with nothing listed.
 - 2026-12-23: Check copy like "You can change this later" against the screens that exist; onboarding promised settings that had no row.
+- 2026-12-23: Do not store a statement that depends on other rows ("Part 2 of 3"). Clearing it on every path that changes a sibling failed two QA rounds, because a miss writes nothing. Store only facts about the row itself.
+- 2026-12-23: When state starts to persist, check every way to clear it. A banner that a restart used to clear became permanent when the review had nothing to accept.
+- 2026-12-23: A read-only SQLite open cannot recover a hot `-journal` (error 776). Any code that moves or checks the database must treat `-journal` like `-wal`.

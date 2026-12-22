@@ -8,8 +8,11 @@ import '../../availability/data/availability_repository.dart';
 import '../../sessions/data/study_session_repository.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../tasks/data/task_repository.dart';
+import '../../tasks/domain/task.dart';
 import '../domain/plan_snapshot.dart';
 import '../domain/proposal.dart';
+import '../domain/stored_reasons.dart';
+import 'attention_store.dart';
 import 'scheduling_settings_repository.dart';
 
 /// Reads what the scheduler needs and commits an accepted proposal
@@ -79,7 +82,13 @@ class PlanRepository {
   ///    sessions, and sessions planned before `generatedAt`, are never
   ///    touched);
   /// 4. the proposed sessions are inserted as planned, unpinned sessions with
-  ///    new ids.
+  ///    new ids and the reasons about each one and its task
+  ///    ([encodeReasons]); other sessions are not written;
+  /// 5. the outstanding plan-attention reasons are cleared and the time is
+  ///    kept ([markAnswered]).
+  ///
+  /// A proposal with nothing to place or remove writes only step 5: that is how
+  /// "Close" acknowledges it.
   ///
   /// Any error rolls everything back. Nothing is written when a refusal is
   /// thrown.
@@ -106,6 +115,16 @@ class PlanRepository {
     ];
     await sessions.softDeleteInTransaction(replaced, now);
 
+    final keys = {for (final p in proposal.sessions) p.taskKey};
+    final tasks = <String, Task>{};
+    for (final chunk in idChunks([...keys])) {
+      for (final t in await (_db.selectLive(
+        _db.tasks,
+      )..where((t) => t.id.isIn(chunk))).get()) {
+        tasks[t.id] = taskFromRow(t);
+      }
+    }
+
     final inserted = <String>[];
     final ordered = [...proposal.sessions]
       ..sort((a, b) {
@@ -118,10 +137,16 @@ class PlanRepository {
           taskId: p.taskKey,
           plannedStart: fromEpochMs(p.startUtcMs),
           plannedEnd: fromEpochMs(p.endUtcMs),
+          reasons: switch (tasks[p.taskKey]) {
+            final task? => encodeReasons(p.reasons, task),
+            null => null,
+          },
         ),
       );
       inserted.add(created.id);
     }
+    // The new plan accounts for every outstanding reason.
+    await markAnswered(_db, now);
     return PlanAccepted(
       proposalId: proposal.id,
       acceptedAtUtcMs: now,

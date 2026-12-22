@@ -195,6 +195,8 @@ Precise rules (`allocate`, `sessionLength`):
 
 ### Reason codes on each proposed session
 
+The app stores them with each accepted session as codes (ARCHITECTURE §5), all but `highestScore`, `fitsBeforeDeadline` and `splitLargeTask`, and works out the day counts again when they are read.
+
 `highestScore`, `overdue`, `deadlineSoon(daysLeft)`, `highPriority`, `highImportance(weight)`, `examRevisionWindow(daysBefore)`, `revisionWindowExtended`, `fitsBeforeDeadline`, `splitLargeTask(part, total)`. The "Why here?" line renders the first two.
 
 Order and conditions (`allocate`):

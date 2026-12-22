@@ -9,6 +9,7 @@ import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/features/availability/domain/availability.dart';
 import 'package:semester_os/features/planner/application/plan_attention.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
+import 'package:semester_os/features/planner/data/attention_store.dart';
 import 'package:semester_os/features/planner/domain/plan_attention.dart';
 import 'package:semester_os/features/sessions/application/session_providers.dart';
 import 'package:semester_os/features/sessions/application/session_service.dart';
@@ -173,14 +174,12 @@ void main() {
     /// loop).
     Future<void> settle() => pumpEventQueue(times: 80);
 
-    Future<void> open({DateTime? baseline}) async {
+    Future<void> open() async {
       container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(h.db),
           clockProvider.overrideWithValue(h.clock),
           zoneConverterProvider.overrideWithValue(h.zone),
-          if (baseline != null)
-            attentionBaselineProvider.overrideWithValue(baseline),
         ],
       );
       addTearDown(container.dispose);
@@ -228,6 +227,8 @@ void main() {
           endMinute: 660,
         ),
       );
+      // As after an Accept: nothing outstanding.
+      await clearAttention(h.db);
       await open();
     });
 
@@ -590,21 +591,11 @@ void main() {
       );
 
       test(
-        'sessions that were already missed when the app opened do not raise it',
+        'a session that slipped by while the app was closed raises it at start',
         () async {
           await h.addSession(task.id, _day, 7, 0); // ended 08:00, now is 10:00
-          await notifier().evaluateMissed();
-          expect(state().needsAttention, isFalse);
-        },
-      );
-
-      test(
-        'an injected baseline (last app open) lets earlier misses raise it',
-        () async {
           container.dispose();
-          await h.addSession(task.id, _day, 7, 0); // ended 08:00
-          await open(baseline: h.instant(_day, 6));
-          await notifier().evaluateMissed();
+          await open();
           expect(kinds(), [AttentionKind.sessionMissed]);
         },
       );

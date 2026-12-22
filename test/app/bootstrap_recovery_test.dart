@@ -97,7 +97,10 @@ void main() {
         createHealthyDb(files.dbPath, version: 7);
         final result = await open();
         final failure = result.failure! as DatabaseTooNewFailure;
-        expect((failure.found, failure.supported), (7, 1));
+        expect(
+          (failure.found, failure.supported),
+          (7, AppDatabase.currentSchemaVersion),
+        );
         expect(log.last?.code, 'SEM-DB-002');
       },
     );
@@ -131,7 +134,10 @@ void main() {
     test(
       'a database the engine cannot open after the guard passes is refused',
       () async {
-        createHealthyDb(files.dbPath, version: 1);
+        createHealthyDb(
+          files.dbPath,
+          version: AppDatabase.currentSchemaVersion,
+        );
         final result = await open(
           openFile: (_) => AppDatabase(
             NativeDatabase.memory(
@@ -147,8 +153,7 @@ void main() {
       'an older schema version is backed up with VACUUM INTO before opening',
       () async {
         createHealthyDb(files.dbPath, rows: 3, schemaTables: true);
-        final v2 = DbFiles(dir, supportedSchemaVersion: 2);
-        final result = await open(withFiles: v2);
+        final result = await open();
         expect(result.failure, isNull);
         expect(File(files.backupPath).existsSync(), isTrue);
         expect(rowCount(files.backupPath), 3);
@@ -158,7 +163,11 @@ void main() {
     test(
       'no backup is made for a current-version or brand-new database',
       () async {
-        createHealthyDb(files.dbPath, schemaTables: true);
+        createHealthyDb(
+          files.dbPath,
+          version: AppDatabase.currentSchemaVersion,
+          schemaTables: true,
+        );
         await open();
         expect(File(files.backupPath).existsSync(), isFalse);
         await openDbs.removeLast().close();
@@ -167,6 +176,44 @@ void main() {
         expect(File(files.backupPath).existsSync(), isFalse);
       },
     );
+  });
+
+  test('only a full disk is reported as one', () async {
+    for (final (error, full) in [
+      (
+        const FileSystemException(
+          'write',
+          'x',
+          OSError('No space left on device', 28),
+        ),
+        true,
+      ),
+      (
+        SqliteException(
+          extendedResultCode: 13,
+          message: 'database or disk is full',
+        ),
+        true,
+      ),
+      (
+        const FileSystemException(
+          'write',
+          'x',
+          OSError('Permission denied', 13),
+        ),
+        false,
+      ),
+      (StateError('broken step'), false),
+    ]) {
+      createHealthyDb(files.dbPath, schemaTables: true);
+      final result = await openDatabaseSafely(
+        _FailingBackup(files.directory, error),
+        log,
+      );
+      final failure = result.failure! as DatabaseUpgradeFailure;
+      expect(failure.diskFull, full, reason: '$error');
+      File(files.dbPath).deleteSync();
+    }
   });
 
   group('AppHost', () {
@@ -254,6 +301,21 @@ void main() {
         expect(db.select('SELECT count(*) AS n FROM settings').first['n'], 1);
       },
     );
+
+    testWidgets('a failed upgrade: Try again opens the data once it can', (
+      tester,
+    ) async {
+      createHealthyDb(files.dbPath, schemaTables: true);
+      final block = Directory('${files.backupPath}.tmp')..createSync();
+      final initial = await tester.runAsync(open);
+      expect(initial!.failure, isA<DatabaseUpgradeFailure>());
+      await pumpHost(tester, initial);
+      block.deleteSync();
+
+      await tester.tap(find.text('Try again'));
+      await settleUntil(tester, find.text('app is running'));
+      expect(rowCount(files.dbPath), 3);
+    });
 
     testWidgets('Restore from a backup installs it and opens the app on it', (
       tester,
@@ -486,3 +548,10 @@ void main() {
 }
 
 Widget _unusedApp(BuildContext context) => const SizedBox();
+
+class _FailingBackup extends DbFiles {
+  _FailingBackup(super.directory, this.error);
+  final Object error;
+  @override
+  bool createBackup() => throw error;
+}

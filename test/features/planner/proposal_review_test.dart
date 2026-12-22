@@ -6,6 +6,7 @@ import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/time/clock_provider.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
+import 'package:semester_os/features/planner/data/attention_store.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_strip.dart';
 import 'package:semester_os/features/sessions/data/study_session_repository.dart';
@@ -152,6 +153,7 @@ void main() {
         'the plan', (tester) async {
       final h = mondayMorning();
       await seedStudent(tester, h);
+      await tester.runAsync(() => clearAttention(h.db));
       final before = await dump(tester, h.db);
       await openFirstPlan(tester, h);
 
@@ -172,6 +174,7 @@ void main() {
         'row-identical', (tester) async {
       final h = mondayMorning();
       await seedStudent(tester, h);
+      await tester.runAsync(() => clearAttention(h.db));
       final before = await dump(tester, h.db);
 
       await openFirstPlan(tester, h);
@@ -440,6 +443,7 @@ void main() {
     ) async {
       final h = mondayMorning();
       await seedStudent(tester, h);
+      await tester.runAsync(() => clearAttention(h.db));
       final before = await dump(tester, h.db);
       var broken = true;
       await pumpPlan(
@@ -586,9 +590,8 @@ void main() {
   });
 
   group('empty, no study times, everything fits, first plan or update', () {
-    testWidgets('nothing to schedule: no Accept, a way out, and no writes', (
-      tester,
-    ) async {
+    testWidgets('nothing to schedule: no Accept, and Close writes nothing but '
+        'the acknowledgement', (tester) async {
       final h = mondayMorning();
       await tester.runAsync(() => h.addDailyWindow(16 * 60, 20 * 60));
       final before = await dump(tester, h.db);
@@ -602,7 +605,11 @@ void main() {
       await tester.tap(find.text(PlanCopy.close));
       await tester.pumpAndSettle();
       expect(find.text('Review plan'), findsNothing);
-      expect(await dump(tester, h.db), before);
+      // Only the time of the acknowledgement (ARCHITECTURE §9).
+      final after = await dump(tester, h.db);
+      expect(after.remove('attention_reasons'), hasLength(1));
+      expect(before.remove('attention_reasons'), isEmpty);
+      expect(after, before);
     }, variant: bothPlatforms);
 
     testWidgets('no study times: the Plan tab asks "When can you study?" and '

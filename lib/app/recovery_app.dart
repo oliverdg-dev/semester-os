@@ -17,6 +17,7 @@ class RecoveryApp extends StatelessWidget {
     this.canRestore = false,
     this.onRestore,
     this.onStartFresh,
+    this.onRetry,
   });
 
   final Failure failure;
@@ -26,6 +27,9 @@ class RecoveryApp extends StatelessWidget {
   final bool canRestore;
   final Future<void> Function()? onRestore;
   final Future<void> Function()? onStartFresh;
+
+  /// Opens the same file again; offered only when its upgrade failed.
+  final Future<void> Function()? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +43,7 @@ class RecoveryApp extends StatelessWidget {
         canRestore: canRestore && onRestore != null,
         onRestore: onRestore,
         onStartFresh: onStartFresh,
+        onRetry: onRetry,
       ),
     );
   }
@@ -51,12 +56,14 @@ class RecoveryScreen extends StatefulWidget {
     required this.canRestore,
     this.onRestore,
     this.onStartFresh,
+    this.onRetry,
   });
 
   final Failure failure;
   final bool canRestore;
   final Future<void> Function()? onRestore;
   final Future<void> Function()? onStartFresh;
+  final Future<void> Function()? onRetry;
 
   @override
   State<RecoveryScreen> createState() => _RecoveryScreenState();
@@ -92,7 +99,15 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
     final failure = widget.failure;
     final onStartFresh = widget.onStartFresh;
     final onRestore = widget.onRestore;
-    final tooNew = failure is DatabaseTooNewFailure;
+    final hint = switch (failure) {
+      DatabaseTooNewFailure() =>
+        'Update SemesterOS to open it, or restore an older backup.',
+      DatabaseUpgradeFailure(diskFull: true) =>
+        'Your device is out of storage. Free up some space, then try again.',
+      DatabaseUpgradeFailure() => 'You can try again now.',
+      _ => null,
+    };
+    final onRetry = failure is DatabaseUpgradeFailure ? widget.onRetry : null;
 
     return DetailScaffold(
       title: 'SemesterOS',
@@ -126,19 +141,23 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
                           style: theme.textTheme.titleLarge,
                         ),
                       ),
-                      if (tooNew) ...[
+                      if (hint != null) ...[
                         const SizedBox(height: Space.sm),
-                        Text(
-                          'Update SemesterOS to open it, or restore an '
-                          'older backup.',
-                          style: theme.textTheme.bodyMedium,
-                        ),
+                        Text(hint, style: theme.textTheme.bodyMedium),
                       ],
                     ],
                   ),
                 ),
                 SettingsSection(
                   tiles: [
+                    if (onRetry != null)
+                      SettingsTile(
+                        title: 'Try again',
+                        icon: Icons.refresh,
+                        iosIcon: CupertinoIcons.refresh,
+                        isAction: true,
+                        onTap: _busy ? null : () => _run(onRetry),
+                      ),
                     if (widget.canRestore)
                       SettingsTile(
                         title: 'Restore from a backup',

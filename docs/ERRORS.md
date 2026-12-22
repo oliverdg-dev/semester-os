@@ -6,11 +6,12 @@ Status: initial catalogue from Phase 0 (2026-10-12). Codes are added as features
 
 | Code | Where | User message | Cause | Fix |
 |---|---|---|---|---|
-| SEM-DB-001 | open | "SemesterOS couldn't open your data safely." | `quick_check` failed, file is not a database, or a `-wal` file is left with no database file | Restore from a backup, or Start fresh (old files kept) |
+| SEM-DB-001 | open | "SemesterOS couldn't open your data safely." | `quick_check` failed, file is not a database, or a `-wal` or `-journal` file is left with no database file | Restore from a backup, or Start fresh (old files kept) |
 | SEM-DB-002 | open | "This data was made by a newer version of SemesterOS." | `user_version` newer than the app | Update the app, or restore an older backup |
 | SEM-DB-003 | any write | "Couldn't save. Nothing was changed." | SQLite write failed (disk full, a constraint such as a missing subject) and was rolled back; corruption is not mapped here but goes to SEM-DB-004 | Free space and retry; report with diagnostics if it repeats |
 | SEM-DB-004 | runtime | "SemesterOS couldn't read your data safely." | SQLITE_CORRUPT or SQLITE_NOTADB surfaced after open (also through Drift's isolate and statement wrappers) | The app switches to the recovery screen |
 | SEM-DB-005 | recovery | "Couldn't finish. Your files are still on this device." | moving the database files aside or copying the backup failed (permissions, disk full) | Retry; nothing was deleted, and moved files stay in the app folder |
+| SEM-DB-006 | open (upgrade) | "Couldn't update your data. It is safe and unchanged." | the data is from an older version and either the backup before the upgrade could not be written or the upgrade failed and was rolled back; the old file is untouched | Try again (or reopen the app); free storage first when the screen says the device is full; Start fresh keeps the old files |
 | SEM-DATA-001 | any save | "Some of what you entered isn't valid." | a repository refused a value: empty or too long text, a number out of range (forms show the same rules inline first); Undo of a deleted study time that would now overlap another says "That study time can't come back: it now overlaps another one." | Fix the marked fields; entered data is kept |
 | SEM-DATA-002 | edit, delete, undo | "That item no longer exists." | the subject or task was deleted while it was being edited | Go back to the list |
 | SEM-PLAN-001 | accept | "Your plan changed. Regenerate?" | `PlanChangedFailure`: a task, session, study time, busy time or scheduling setting changed since the proposal was generated (DataVersion differs); theme, notification and planning-default edits do not count | Regenerate the proposal |

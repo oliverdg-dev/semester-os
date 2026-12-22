@@ -26,6 +26,7 @@ void main() {
     const DatabaseWriteFailure(),
     const DatabaseRuntimeCorruptFailure(),
     const DatabaseRecoveryFailure(),
+    const DatabaseUpgradeFailure(),
     const InvalidInputFailure([FieldIssue('title', IssueKind.required)]),
     const NotFoundFailure(),
     const LiveSessionExistsFailure(),

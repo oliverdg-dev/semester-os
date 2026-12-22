@@ -135,8 +135,20 @@ void main() {
       final h = todayHarness(now: '2026-10-20 07:00');
       final task = await seedEssay(tester, h);
       await seed(tester, () async {
+        h.advance(const Duration(milliseconds: -1));
         await h.addSession(task, '2026-10-20', 9, 0, minutes: 60); // missed
         await h.addSession(task, '2026-10-20', 10, 0, minutes: 60); // missed
+        h.advance(const Duration(milliseconds: 1));
+        // Planned after them (and covering nothing), so the miss is answered
+        // and the attention banner does not take the overdue banner's place.
+        await h.addSession(
+          task,
+          '2026-10-20',
+          12,
+          0,
+          status: SessionStatus.skipped,
+          actualMinutes: 0,
+        );
       });
       await pumpToday(tester, h, settle: true);
       expect(find.text('1 task is overdue'), findsOneWidget);

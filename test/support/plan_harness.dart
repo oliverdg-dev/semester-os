@@ -210,10 +210,12 @@ Future<Map<String, List<Map<String, Object?>>>> fullDump(AppDatabase db) async {
     'settings',
     'estimate_calibration',
     'data_version',
+    'attention_reasons',
   ]) {
     final orderBy = switch (table) {
       'settings' || 'data_version' => 'id',
       'estimate_calibration' => 'task_type',
+      'attention_reasons' => 'kind, subject_id',
       _ => 'id',
     };
     final rows = await db

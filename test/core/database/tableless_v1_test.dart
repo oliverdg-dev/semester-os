@@ -99,7 +99,7 @@ void main() {
         expect(scalar(files.dbPath, 'SELECT count(*) FROM settings'), 1);
         expect(scalar(files.dbPath, 'SELECT count(*) FROM data_version'), 1);
         expect(scalar(files.dbPath, 'SELECT value FROM data_version'), 0);
-        expect(scalar(files.dbPath, 'PRAGMA user_version'), 1);
+        expect(scalar(files.dbPath, 'PRAGMA user_version'), 2);
       },
     );
 

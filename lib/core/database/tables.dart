@@ -4,7 +4,7 @@ import 'package:semester_scheduler/semester_scheduler.dart'
 
 import '../domain/statuses.dart';
 
-// Schema v1 (ARCHITECTURE §5). Ids are UUID v4 text. Instants (createdAt,
+// Schema v2 (ARCHITECTURE §5). Ids are UUID v4 text. Instants (createdAt,
 // updatedAt, deletedAt, session times) are UTC epoch milliseconds. Civil
 // values (deadlines, study times, busy times) are ISO date text plus
 // minutes-of-day so they keep their local meaning across time-zone changes.
@@ -153,6 +153,11 @@ class StudySessions extends Table with Tracked {
       integer().withDefault(const Constant(0))();
   IntColumn get actualMinutes => integer().nullable()();
 
+  /// Why the accepted plan chose this slot, as codes (schema v2; format in
+  /// `features/planner/domain/stored_reasons.dart`). Kept last: the migration
+  /// appends it, and a fresh file must have the same column order.
+  TextColumn get reasons => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 
@@ -258,4 +263,16 @@ class DataVersion extends Table {
 
   @override
   List<String> get customConstraints => ['CHECK (id = 1)'];
+}
+
+/// The "Your plan needs attention" reasons still outstanding (schema v2). The
+/// key stores each one once; Accept empties the table. No trigger watches it,
+/// so it never bumps DataVersion. [subjectId] is '' for a reason about no row.
+@DataClassName('AttentionReasonRow')
+class AttentionReasons extends Table {
+  TextColumn get kind => text()();
+  TextColumn get subjectId => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {kind, subjectId};
 }

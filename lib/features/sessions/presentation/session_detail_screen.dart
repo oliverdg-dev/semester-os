@@ -2,12 +2,14 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:semester_scheduler/semester_scheduler.dart' as sched;
 
 import '../../../app/router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_format.dart';
+import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
 import '../../../core/widgets/adaptive_dialogs.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -18,6 +20,8 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../dashboard/presentation/widgets/today_sessions.dart';
+import '../../planner/domain/stored_reasons.dart';
+import '../../planner/presentation/why_here.dart';
 import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/task.dart';
 import '../application/session_providers.dart';
@@ -124,10 +128,21 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
           wake: (now) {
             final nowMs = now.toUtc().millisecondsSinceEpoch;
             final missed = nextMissedAtUtcMs([found], nowMs);
-            final parked = nextParkedPastEndUtcMs([found], nowMs);
-            final at = missed == null ? null : missed + 1;
-            if (at == null) return parked;
-            return parked == null || at < parked ? at : parked;
+            // "Due in 2 days" counts from today and goes at the deadline.
+            final today = zone.fromInstant(nowMs).date;
+            final deadline = item?.task.deadline;
+            final due = found.reasons == null || deadline == null
+                ? null
+                : zone.toInstant(deadline) + Duration.millisecondsPerMinute;
+            final next = [
+              if (missed != null) missed + 1,
+              ?nextParkedPastEndUtcMs([found], nowMs),
+              if (due != null) ...[
+                zone.toInstant(CivilDateTime(today.addDays(1), 0)),
+                if (due > nowMs) due,
+              ],
+            ]..sort();
+            return next.firstOrNull;
           },
           builder: (context, now) => _DetailBody(
             session: found,
@@ -240,6 +255,24 @@ class _DetailBody extends ConsumerWidget {
         ),
     ];
 
+    // Reasons explain a slot the planner chose and that is still ahead of the
+    // student: not one already studied, finished or skipped.
+    final task = item?.task;
+    final reasons =
+        task == null ||
+            task.isCompleted ||
+            session.status != SessionStatus.planned ||
+            session.hasBegun
+        ? const <sched.SessionReason>[]
+        : decodeReasons(
+            session.reasons,
+            task: task,
+            sessionDate: zone
+                .fromInstant(session.plannedStart.millisecondsSinceEpoch)
+                .date,
+            now: zone.fromInstant(nowUtcMs),
+          );
+
     return FormPage(
       children: [
         FormSection(
@@ -279,6 +312,20 @@ class _DetailBody extends ConsumerWidget {
               ),
           ],
         ),
+        if (reasons.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              ios ? pageGutter(context) : 0,
+              0,
+              ios ? pageGutter(context) : 0,
+              0,
+            ),
+            child: WhyHere(
+              key: ValueKey('why-${session.id}'),
+              reasons: reasons,
+              subject: '$title, ${spokenText(when)}',
+            ),
+          ),
         if (buttons.isNotEmpty)
           Padding(
             padding: EdgeInsets.fromLTRB(

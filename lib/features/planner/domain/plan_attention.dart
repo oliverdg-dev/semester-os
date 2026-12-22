@@ -47,6 +47,9 @@ enum AttentionKind {
   /// A planned session was removed (session detail, or a conflict in the
   /// review): the plan no longer covers that time.
   sessionRemoved,
+
+  /// A stored kind this build does not know.
+  unknown,
 }
 
 /// One raised reason. [subjectId] is the task or session it is about; two

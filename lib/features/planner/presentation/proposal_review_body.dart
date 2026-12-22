@@ -30,6 +30,7 @@ import '../application/proposal_review.dart';
 import '../domain/plan_attention.dart';
 import '../domain/proposal_view.dart';
 import 'plan_copy.dart';
+import 'why_here.dart';
 
 /// The content of the proposal review (UX_FLOWS §6), shared by the full-screen
 /// route (compact, medium) and the side panel (expanded). Top to bottom: what
@@ -53,10 +54,12 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
   /// Sessions whose Unpin or Remove is running.
   final _unpinning = <String>{};
 
-  Future<void> _accept() async {
+  /// [acknowledge] is "Close" on a plan that changes nothing: the same commit,
+  /// with nothing to announce.
+  Future<void> _accept({bool acknowledge = false}) async {
     try {
       final done = await ref.read(proposalReviewProvider.notifier).accept();
-      if (done && mounted) {
+      if (done && !acknowledge && mounted) {
         showConfirmationSnackBar(context, PlanCopy.planUpdated);
       }
     } on Object catch (error, stack) {
@@ -211,9 +214,20 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
                         child: Text(PlanCopy.accept),
                       ),
                     TextButton(
-                      onPressed: ref
-                          .read(proposalReviewProvider.notifier)
-                          .dismiss,
+                      // "Close" on a fresh plan that changes nothing
+                      // acknowledges it: Accept writes only that. A stale one,
+                      // one whose write failed, and leaving any other way,
+                      // write nothing.
+                      onPressed:
+                          view.canAccept ||
+                              generating ||
+                              _unpinning.isNotEmpty ||
+                              failure != null ||
+                              review.writeFailed
+                          ? ref.read(proposalReviewProvider.notifier).dismiss
+                          : committing
+                          ? null
+                          : () => _accept(acknowledge: true),
                       child: Text(
                         !view.canAccept
                             ? PlanCopy.close
@@ -675,7 +689,7 @@ class _WarningRow extends StatelessWidget {
 /// One session of an open week group: what changes (a word and an icon), the
 /// task, when, and a "Why here?" button that reveals the engine's first two
 /// reasons.
-class _SessionRow extends StatefulWidget {
+class _SessionRow extends StatelessWidget {
   const _SessionRow({
     super.key,
     required this.item,
@@ -690,21 +704,13 @@ class _SessionRow extends StatefulWidget {
   final bool firstPlan;
 
   @override
-  State<_SessionRow> createState() => _SessionRowState();
-}
-
-class _SessionRowState extends State<_SessionRow> {
-  bool _why = false;
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final ios = isCupertinoPlatform(theme.platform);
     final semantic = context.semantic;
-    final item = widget.item;
-    final title = widget.task?.task.title ?? PlanCopy.unknownTask;
-    final subject = widget.task?.subject?.name;
-    final change = widget.firstPlan && item.kind == ChangeKind.added
+    final title = task?.task.title ?? PlanCopy.unknownTask;
+    final subject = task?.subject?.name;
+    final change = firstPlan && item.kind == ChangeKind.added
         ? null
         : PlanCopy.changeLabel(item.kind);
     final muted = theme.colorScheme.onSurfaceVariant;
@@ -767,29 +773,11 @@ class _SessionRowState extends State<_SessionRow> {
               PlanCopy.movedFrom(item.movedFrom!),
               style: context.appText.numericSmall.copyWith(color: muted),
             ),
-          if (item.kind != ChangeKind.removed) ...[
-            Semantics(
-              button: true,
-              expanded: _why,
-              label: '${PlanCopy.whyHere} $title, ${spokenText(when)}',
-              onTap: () => setState(() => _why = !_why),
-              excludeSemantics: true,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  // No side padding, so the text lines up with the title;
-                  // the minimum size keeps the 48 dp / 44 pt target.
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(48, 48),
-                  ),
-                  onPressed: () => setState(() => _why = !_why),
-                  child: const Text(PlanCopy.whyHere),
-                ),
-              ),
+          if (item.kind != ChangeKind.removed)
+            WhyHere(
+              reasons: item.reasons,
+              subject: '$title, ${spokenText(when)}',
             ),
-            if (_why) Text(PlanCopy.why(item.reasons)),
-          ],
         ],
       ),
     );

@@ -15,6 +15,7 @@ final class ProposalReviewState {
     this.firstPlan = false,
     this.generationFailure,
     this.refusal,
+    this.writeFailed = false,
   });
 
   /// The generated plan waiting for a decision; nothing in it is written.
@@ -30,6 +31,10 @@ final class ProposalReviewState {
   /// Accept was refused because the plan or the clock moved on (SEM-PLAN-001
   /// or SEM-PLAN-002): regenerate is the way forward.
   final Failure? refusal;
+
+  /// Accept's write failed and rolled back. "Close" then only closes, so a
+  /// plan that changes nothing can always be left.
+  final bool writeFailed;
 
   bool get hasProposal => proposal != null;
 }
@@ -127,6 +132,15 @@ class ProposalReviewController extends Notifier<ProposalReviewState> {
     } on PlanTimePassedFailure catch (failure) {
       _refuse(failure);
       return false;
+    } on Object {
+      if (ref.mounted) {
+        state = ProposalReviewState(
+          proposal: state.proposal,
+          firstPlan: state.firstPlan,
+          writeFailed: true,
+        );
+      }
+      rethrow;
     }
   }
 

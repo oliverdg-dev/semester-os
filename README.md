@@ -20,7 +20,7 @@ Works today:
 
 - The app shell on both platforms: Today, Plan, Tasks and Insights, adapted per platform (iOS tab bar and large titles; Android navigation bar, rail or drawer by window size), light and dark themes, landscape phones and text scaled to 200 %.
 - Today's layout with the date line and the next-action block; Settings with About & diagnostics, opening inside the current tab.
-- The on-device database (schema v1) with integrity checks before it opens, a recovery screen, and coded, privacy-safe error handling.
+- The on-device database (schema v2) with integrity checks before it opens, a recovery screen, and coded, privacy-safe error handling.
 
 Not built yet: subjects and tasks, quick add, the scheduler, the planner, study sessions, insights, reminders and backups. They arrive phase by phase.
 

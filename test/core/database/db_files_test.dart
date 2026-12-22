@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/database/db_files.dart';
 import 'package:semester_os/core/database/db_guard.dart';
 
@@ -161,7 +162,10 @@ void main() {
     });
 
     test('a backup from a newer app version is not offered', () {
-      createHealthyDb(files.backupPath, version: 2);
+      createHealthyDb(
+        files.backupPath,
+        version: AppDatabase.currentSchemaVersion + 1,
+      );
       expect(files.hasRestorableBackup, isFalse);
     });
 

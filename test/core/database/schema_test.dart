@@ -92,7 +92,7 @@ void main() {
         'id', 'created_at', 'updated_at', 'deleted_at', 'task_id', //
         'planned_start', 'planned_end', 'status', 'is_pinned', 'is_ad_hoc',
         'started_at', 'ended_at', 'segment_started_at', 'accumulated_seconds',
-        'actual_minutes',
+        'actual_minutes', 'reasons',
       ],
       'settings': [
         'id', 'preferred_session_minutes', 'break_minutes', //
@@ -111,6 +111,7 @@ void main() {
         'dismissed_at_qualifying_count',
       ],
       'data_version': ['id', 'value'],
+      'attention_reasons': ['kind', 'subject_id'],
     };
     final tables = await rows(
       "SELECT name FROM sqlite_master WHERE type = 'table' "

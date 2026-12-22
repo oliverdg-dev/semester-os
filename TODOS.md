@@ -205,12 +205,12 @@
 
 ## Repeat design critique (2026-12-22, 27/40)
 
-- Findings 1 to 14 are listed in `.impeccable/critique/2026-12-22T14-50-00Z__lib-features-repeat.md`. Fixed 2026-12-23: 1, 3 and 4. Open: 2 and 8 (schema version 2), then batch B: 5 to 7 and 9 to 14.
+- Findings 1 to 14 are listed in `.impeccable/critique/2026-12-22T14-50-00Z__lib-features-repeat.md`. Fixed 2026-12-23: 1, 3 and 4. 2 and 8 fixed the same day with schema version 2. Open, batch B: 5 to 7 and 9 to 14, plus the device findings below.
 - Finding 8, schema change approved by the owner 2026-12-23: PRODUCT.md promises every session can explain itself, but the reasons are not stored at Accept, so "Why here?" is gone afterwards.
 
 ## Owner decisions (2026-12-23), to build next
 
-- Schema version 2 may store two things only: that the plan needs attention (so the banner survives a restart) and each session's "Why here?" reasons.
+- Done 2026-12-23: schema version 2 stores two things only, the outstanding attention reasons and each session's "Why here?" reasons.
 - A parked session keeps its original slot, and the overlap error names it.
 - Once a parked session's time has passed, Today and Plan count its remaining work as not planned, as the scheduler does.
 
@@ -221,3 +221,20 @@
 - "Planned" in a day's figure also covers studied time; find a truer word.
 - The scheduler ignores a pinned session whose start has passed but which was not begun, so an accepted plan can leave today over the limit (280 of 240 minutes in QA's case).
 - The Edit time over-limit warning (`checkPlacement`) leaves out unpinned planned sessions, so it can stay silent on a day the Plan marks as over.
+
+## Follow-ups from schema version 2 (2026-12-23)
+
+- Owner decision: about 4 in 10 accepted sessions of the seed semester (13 of 30 with 16:00-20:00 study times) have no "Why here?" after Accept, because reasons about other sessions are not stored. Proposed: fall back to the task's due date.
+- Owner decision: "Due in N days" counts from the session's day in the review and from today in session detail.
+- A foreign or damaged `-journal` beside a healthy database could overwrite it when DbGuard opens read-write to recover. No realistic way to reach it was found; a copy kept aside would need recovery-screen work.
+- A permanently full disk keeps the student on the SEM-DB-006 screen, because no upgrade runs without a backup. Data is safe, but there is no way to view or export it.
+- The marker of the last answered plan can hide later misses if it was set with the clock ahead (ARCHITECTURE §7).
+
+## Device check of `5b1a72d` (2026-12-23), for batch B
+
+- iOS dark mode: the selected segment is darker than its track, so it reads as unselected. Android is fine.
+- "SemesterOS never plans more than this on one day." is not always true (a pinned session already in progress).
+- The day's figure says "planned" for finished sessions too.
+- iPad landscape: the 7-day grid opens at the week's earliest session, so today's session can start below the fold.
+- "Add study time" sits off the text margin on iOS as well.
+- Not checked: foldable, Settings on the iPad, VoiceOver and TalkBack.
