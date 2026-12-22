@@ -17,6 +17,7 @@
 - Fixed: accepting a plan could delete a session you had already started, with its studied time, after "Unpin" in the plan review. Started sessions are never replaced, the review offers "Details" for them, their remaining work is counted once, and the delete confirmation includes their studied time.
 - Session length, break, daily limit and theme can be changed in Settings; unplanned work is listed on the Plan at every size, also when no session is planned; a day over the daily limit is said in words and speech, and a day's load follows where the Plan shows each session.
 - Database version 2: "Your plan needs attention" survives a restart and "Why here?" stays on accepted sessions. The upgrade backs up first, is one transaction and changes nothing if it fails (SEM-DB-006, Try again); a save interrupted by a kill is recovered on the next open.
+- A session set aside keeps its time: the overlap error names it and says when. Once that time has passed, its remaining work shows as not planned on Today and Plan. On iOS, errors under picker rows can be read by VoiceOver.
 
 ### Phase 3: Scheduling engine
 - Engine API (inputs, structured outputs, no ids, no user-facing text), time-zone-aware slot expansion with DST rules, effort to schedule, planning horizon and scoring with deterministic tie-breaks. Allocation (busy time, breaks, daily limit, splitting, exam revision window), pinned sessions with structured conflicts, whole-term capacity warnings and "Why here?" reasons; 200 tasks over 16 weeks plan in about 60 ms.

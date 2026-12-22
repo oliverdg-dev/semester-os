@@ -112,4 +112,18 @@ abstract final class SessionCopy {
   static const editTimeFooter =
       'Moving a session pins it, so a new plan keeps it where you put it.';
   static String endNextDay(String time) => '$time, next day';
+
+  /// Under the end row, naming the session that holds the picked time and when.
+  static String overlaps(String? task, String when) =>
+      'That overlaps ${_named(task)}, $when.';
+
+  /// The same for a session set aside with "Pause and switch": it is drawn
+  /// where it began, so the time it holds can look empty.
+  static String overlapsParked(String? task, String when) {
+    final name = task == null || task.isEmpty ? 'A deleted task' : task;
+    return '$name was set aside and still holds $when.';
+  }
+
+  static String _named(String? task) =>
+      task == null || task.isEmpty ? 'a deleted task' : task;
 }

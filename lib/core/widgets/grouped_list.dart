@@ -239,6 +239,10 @@ class GroupedRow extends StatelessWidget {
         ),
       );
     }
+    // One announcement for the whole tappable row: "Subject, No subject". The
+    // error stays its own node, or a screen reader would never hear it.
+    final spoken = semanticLabel ?? [?title, ?subtitle, ?value].join(', ');
+    final replaced = onTap != null && spoken.isNotEmpty;
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: Space.iosMinTarget),
       child: Padding(
@@ -252,19 +256,22 @@ class GroupedRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Align(alignment: AlignmentDirectional.centerStart, child: body),
-            ?error,
+            ExcludeSemantics(
+              excluding: replaced,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: body,
+              ),
+            ),
+            if (error != null) Semantics(container: true, child: error),
           ],
         ),
       ),
     );
     if (onTap == null) return row;
-    // One announcement for the whole row: "Subject, No subject".
-    final spoken = semanticLabel ?? [?title, ?subtitle, ?value].join(', ');
     return Semantics(
       button: true,
-      label: spoken.isEmpty ? null : spoken,
-      excludeSemantics: spoken.isNotEmpty,
+      label: replaced ? spoken : null,
       onTap: onTap,
       child: _Pressable(onTap: onTap!, child: row),
     );
@@ -295,6 +302,8 @@ class _PressableState extends State<_Pressable> {
     final scheme = Theme.of(context).colorScheme;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      // The row's Semantics carries the tap; a second node would be unnamed.
+      excludeFromSemantics: true,
       onTap: widget.onTap,
       onTapDown: (_) => _set(true),
       onTapUp: (_) => _set(false),

@@ -42,11 +42,13 @@ int remainingEffortMinutes({
 }
 
 /// Minutes of one task's [sessions] that still cover its effort at [nowUtcMs]
-/// (UX_FLOWS §3, the overdue banner): a running or paused session covers its
-/// planned minutes minus the whole minutes already studied (never below 0); a
-/// parked one covers what is left of it, whenever its end falls; a planned one
-/// covers its length only while it has not ended (a missed one is no plan);
-/// completed and skipped ones cover nothing.
+/// (UX_FLOWS §3, the overdue banner and the Plan tray): a running or paused
+/// session covers its planned minutes minus the whole minutes already studied
+/// (never below 0); a parked one covers the same while its planned end is after
+/// now, and nothing from that minute on (as `effortToSchedule` in the
+/// scheduler counts it); an unstarted planned one covers its length until it
+/// is missed (strictly after its end); completed and skipped ones cover
+/// nothing.
 int plannedCoverMinutes(Iterable<StudySession> sessions, int nowUtcMs) {
   var planned = 0;
   for (final s in sessions) {
@@ -58,7 +60,8 @@ int plannedCoverMinutes(Iterable<StudySession> sessions, int nowUtcMs) {
       case SessionStatus.active || SessionStatus.paused:
         planned += left;
       case SessionStatus.planned:
-        if (s.isParked || s.plannedEnd.millisecondsSinceEpoch >= nowUtcMs) {
+        final end = s.plannedEnd.millisecondsSinceEpoch;
+        if (s.isParked ? end > nowUtcMs : end >= nowUtcMs) {
           planned += left;
         }
       case SessionStatus.completed || SessionStatus.skipped:

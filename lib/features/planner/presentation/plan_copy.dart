@@ -123,11 +123,16 @@ abstract final class PlanCopy {
     status.toLowerCase(),
   ].join(', ');
 
-  /// "18:00–19:00", with ", next day" when the session ends after midnight.
-  static String sessionRange(CivilDateTime start, CivilDateTime end) =>
-      end.date == start.date
-      ? range(start, end)
-      : '${range(start, end)}, next day';
+  /// "18:00–19:00", with ", next day" when it ends on the following date;
+  /// "14:00 to Fri 16 Oct, 15:00" when it ends later than that.
+  static String sessionRange(CivilDateTime start, CivilDateTime end) {
+    if (end.date == start.date) return range(start, end);
+    if (end.date == start.date.addDays(1)) {
+      return '${range(start, end)}, next day';
+    }
+    return '${clock(start.minuteOfDay)} to ${formatCivilDate(end.date)}, '
+        '${clock(end.minuteOfDay)}';
+  }
 
   static const attentionTitle = 'Your plan needs attention';
   static const attentionMessage =
@@ -334,4 +339,10 @@ abstract final class PlanCopy {
     sched.TaskAlreadyComplete() => 'Task already complete',
     _ => '',
   };
+
+  /// The engine reports two sessions on one time as a busy time. When a session
+  /// set aside with "Pause and switch" is one of them, the row says that.
+  static const parkedOverlaps = 'Set aside, and it overlaps another session';
+  static String parkedHolds(String task) =>
+      '$task was set aside and still holds this time';
 }

@@ -19,6 +19,9 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
+import '../../planner/presentation/plan_copy.dart';
+import '../../tasks/application/task_providers.dart';
+import '../../tasks/domain/task.dart';
 import '../application/session_placement.dart';
 import '../application/session_providers.dart';
 import '../domain/session_allows.dart';
@@ -202,7 +205,17 @@ class _EditFormState extends ConsumerState<_EditForm> {
       if (error is SessionOverlapFailure ||
           error is SessionOutsideStudyTimesFailure ||
           error is InvalidInputFailure) {
-        setState(() => _saveError = failureMessage(ref, error, stack));
+        final message = failureMessage(ref, error, stack);
+        // Something took the time since the last check: read again, so the
+        // error can name it.
+        if (error is SessionOverlapFailure) {
+          await _recheck();
+          if (!mounted) return;
+        }
+        final named =
+            error is SessionOverlapFailure &&
+            (_check?.blockedByOverlap ?? false);
+        setState(() => _saveError = named ? null : message);
       } else {
         reportFailure(context, ref, error, stack);
       }
@@ -213,15 +226,23 @@ class _EditFormState extends ConsumerState<_EditForm> {
 
   /// The inline error under the end row: a refused save, the live check, or
   /// an end that is not after the start.
-  String? get _error {
+  String? _error(Map<String, String> titles) {
     if (_saveError != null) return _saveError;
     if (_endEqualsStart) return SessionCopy.endAfterStart;
     final check = _check;
     if (check == null) return null;
     const overlap = SessionOverlapFailure();
     const outside = SessionOutsideStudyTimesFailure();
-    if (check.blockedByOverlap) {
-      return '${overlap.userMessage} (${overlap.code})';
+    if (check.overlapping case final other?) {
+      final (start, end) = blockedInterval(other);
+      final from = _zone.fromInstant(start);
+      final when =
+          '${formatCivilDate(from.date)}, '
+          '${PlanCopy.sessionRange(from, _zone.fromInstant(end))}';
+      final text = other.isParked
+          ? SessionCopy.overlapsParked(titles[other.taskId], when)
+          : SessionCopy.overlaps(titles[other.taskId], when);
+      return '$text (${overlap.code})';
     }
     if (check.blockedByStudyTimes) {
       return '${outside.userMessage} (${outside.code})';
@@ -232,7 +253,17 @@ class _EditFormState extends ConsumerState<_EditForm> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final warn = _check?.overDailyLimit == true && _error == null;
+    // The named session can be finished, moved or deleted while the form is
+    // open: check again, so the error follows.
+    ref.listen(studySessionsProvider, (_, _) {
+      if (_check != null) _recheck();
+    });
+    final error = _error({
+      for (final i
+          in ref.watch(taskListProvider).value ?? const <TaskListItem>[])
+        i.task.id: i.task.title,
+    });
+    final warn = _check?.overDailyLimit == true && error == null;
     final capacity = context.semantic.capacity;
     final ios = isCupertinoPlatform(theme.platform);
     final today = _zone
@@ -269,7 +300,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
                       ? SessionCopy.endNextDay(formatMinuteOfDay(_end))
                       : formatMinuteOfDay(_end),
                   onTap: _pickEnd,
-                  errorText: _error,
+                  errorText: error,
                   helperText: SessionCopy.endsNextDay,
                 ),
                 if (warn)

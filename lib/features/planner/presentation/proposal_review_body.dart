@@ -16,6 +16,8 @@ import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/undo_snackbar.dart';
+import '../../availability/domain/availability.dart';
+import '../../sessions/application/session_placement.dart';
 import '../../sessions/application/session_providers.dart';
 import '../../sessions/domain/session_allows.dart';
 import '../../sessions/domain/study_session.dart';
@@ -164,6 +166,7 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
     final lookup = _Ctx(
       tasks: tasks,
       sessions: sessions,
+      busyTimes: ref.watch(busyTimesProvider).value,
       today: today,
       weekStartDay: weekStartDay,
       singleWeek: view.weeks.length == 1,
@@ -355,7 +358,13 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
       icon: icon,
       color: color,
       title: item?.task.title ?? PlanCopy.unknownTask,
-      label: PlanCopy.conflictLabel(warning),
+      label:
+          (session != null &&
+                  warning is sched.PinnedConflict &&
+                  warning.kind == sched.PinnedConflictKind.overlapsBusyTime
+              ? _parkedOverlap(session, c)
+              : null) ??
+          PlanCopy.conflictLabel(warning),
       detail: session == null ? null : _sessionWhen(session, zone),
       actionLabel: unpin
           ? PlanCopy.unpin
@@ -388,6 +397,31 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
             )
           : null,
     );
+  }
+
+  /// What to say when [session] shares its time with a session that was set
+  /// aside (or is one itself); null when a busy time is in the way or no set
+  /// aside session is involved.
+  String? _parkedOverlap(StudySession session, _Ctx c) {
+    final busyTimes = c.busyTimes;
+    if (busyTimes == null) return null;
+    final check = checkPlacement(
+      session: session,
+      startUtcMs: session.plannedStart.millisecondsSinceEpoch,
+      endUtcMs: session.plannedEnd.millisecondsSinceEpoch,
+      others: c.sessions.values.where((o) => session.isParked || o.isParked),
+      windows: const [],
+      busyTimes: busyTimes,
+      dailyLimitMinutes: 0,
+      zone: ref.read(zoneConverterProvider),
+    );
+    final other = check.overlapping;
+    if (check.insideBusyTime || other == null) return null;
+    return other.isParked
+        ? PlanCopy.parkedHolds(
+            c.tasks[other.taskId]?.task.title ?? PlanCopy.unknownTask,
+          )
+        : PlanCopy.parkedOverlaps;
   }
 
   /// The planned slot, never [sessionSpan]: the engine judges conflicts on it
@@ -466,6 +500,7 @@ class _Ctx {
   const _Ctx({
     required this.tasks,
     required this.sessions,
+    required this.busyTimes,
     required this.today,
     required this.weekStartDay,
     required this.singleWeek,
@@ -474,6 +509,9 @@ class _Ctx {
 
   final Map<String, TaskListItem> tasks;
   final Map<String, StudySession> sessions;
+
+  /// Null while loading: no conflict row is reworded until they are known.
+  final List<BusyTime>? busyTimes;
   final CivilDate today;
   final int weekStartDay;
   final bool singleWeek;

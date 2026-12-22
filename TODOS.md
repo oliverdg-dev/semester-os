@@ -186,13 +186,11 @@
 
 ## Follow-ups from the Phase 4 device walk (2026-12-22)
 
-- Owner decision: a parked session still reserves its original slot (ARCHITECTURE §7) but no screen shows it, so Edit time can report an overlap for a time that looks empty. Either name the session that holds the slot, or release the slot when a session is parked (engine and placement change).
 - At 600 dp with the rail, the running and paused blocks on Today still wrap even with "More".
 - Time ranges are held together with U+2060; it is stripped from spoken labels in tests, not yet checked with VoiceOver or TalkBack on a device.
 
 ## Follow-ups from the begun-session data-loss fix (2026-12-22)
 
-- Owner decision: once a parked session's planned end has passed, the scheduler plans its remaining work again, but the Plan tray and Today's overdue banner still count it as covered (UX_FLOWS §3), so an overdue task can show no warning until the plan is updated.
 - Resizing from expanded to compact (rotation, folding) while Details is open from the plan review pushes the review over Details; Back then drops the proposal (`plan_screen.dart`).
 - A parked session that began before now and ends ahead does not count toward today's daily limit in the scheduler (`busy.dart`), so a day can be planned over the limit.
 - `review_remove_test.dart`: a failing test hangs instead of reporting; add the unmount teardown.
@@ -208,11 +206,11 @@
 - Findings 1 to 14 are listed in `.impeccable/critique/2026-12-22T14-50-00Z__lib-features-repeat.md`. Fixed 2026-12-23: 1, 3 and 4. 2 and 8 fixed the same day with schema version 2. Open, batch B: 5 to 7 and 9 to 14, plus the device findings below.
 - Finding 8, schema change approved by the owner 2026-12-23: PRODUCT.md promises every session can explain itself, but the reasons are not stored at Accept, so "Why here?" is gone afterwards.
 
-## Owner decisions (2026-12-23), to build next
+## Owner decisions (2026-12-23), built
 
 - Done 2026-12-23: schema version 2 stores two things only, the outstanding attention reasons and each session's "Why here?" reasons.
-- A parked session keeps its original slot, and the overlap error names it.
-- Once a parked session's time has passed, Today and Plan count its remaining work as not planned, as the scheduler does.
+- Done 2026-12-23: a parked session keeps its original slot, and the overlap error names it.
+- Done 2026-12-23: once a parked session's time has passed, Today and Plan count its remaining work as not planned, as the scheduler does.
 
 ## Follow-ups from critique batch A (2026-12-23)
 
@@ -238,3 +236,12 @@
 - iPad landscape: the 7-day grid opens at the week's earliest session, so today's session can start below the fold.
 - "Add study time" sits off the text margin on iOS as well.
 - Not checked: foldable, Settings on the iPad, VoiceOver and TalkBack.
+
+## Follow-ups from the parked-session rules (2026-12-23)
+
+- Owner decision: should a parked session's end passing raise "Your plan needs attention"? It does not today; its remaining work only moves to "Not planned yet".
+- After a parked session's work is planned again, the day's planned figure counts both the old slot and the replacement.
+- The plan review says "During a busy time" when two pinned sessions that were never set aside overlap (engine conflict kind, older than this change).
+- A session set aside and finished days later blocks Edit time for the whole span between.
+- Tests to add: an overlap appearing while Edit time is open, no error on an untouched form, and the literal review strings.
+- Edit time: a change that lands during the first check, or during the recheck after a refused Save, can leave an old message until the next pick.

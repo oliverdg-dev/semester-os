@@ -952,10 +952,16 @@ void main() {
       expect(need([paused(59)]), ['a']);
     });
 
-    test('parked, end long passed: what is left of it covers', () {
-      // 20 of 60 studied: 40 to do; the parked session has 40 left.
-      expect(need([parkedS(60)]), isEmpty);
-      expect(need([parkedS(59)]), ['a']);
+    test('parked, end passed: it covers nothing', () {
+      // 20 of 60 studied: 40 to do.
+      expect(need([parkedS(60)]), ['a']);
+      // It ends this very minute.
+      expect(need([parkedS(120)]), ['a']);
+    });
+
+    test('parked, not ended yet: what is left of it covers', () {
+      // 121 planned ends in a minute with 101 left; 40 are still to do.
+      expect(need([parkedS(121)]), isEmpty);
     });
 
     test(

@@ -151,16 +151,19 @@ void main() {
     expect(_tray([task], [paused]).single.minutes, 15);
   });
 
-  test('a parked session covers what is left of it, even past its end', () {
-    final parked = _s(
+  test('a parked session covers what is left of it until its end, then '
+      'nothing', () {
+    StudySession parked(int fromNow) => _s(
       'k',
-      fromNow: -180,
+      fromNow: fromNow,
       minutes: 60,
-      startedAt: _t0.subtract(const Duration(hours: 3)),
+      startedAt: _t0.add(Duration(minutes: fromNow)),
       accumulated: 20 * 60,
     );
-    expect(parked.isParked, isTrue);
-    expect(_tray([task], [parked]), isEmpty);
+    expect(parked(-59).isParked, isTrue);
+    expect(_tray([task], [parked(-59)]), isEmpty);
+    expect(_tray([task], [parked(-60)]).single.minutes, 40);
+    expect(_tray([task], [parked(-180)]).single.minutes, 40);
   });
 
   test('the order of the given tasks is kept', () {

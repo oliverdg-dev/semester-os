@@ -91,3 +91,4 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-23: Do not store a statement that depends on other rows ("Part 2 of 3"). Clearing it on every path that changes a sibling failed two QA rounds, because a miss writes nothing. Store only facts about the row itself.
 - 2026-12-23: When state starts to persist, check every way to clear it. A banner that a restart used to clear became permanent when the review had nothing to accept.
 - 2026-12-23: A read-only SQLite open cannot recover a hot `-journal` (error 776). Any code that moves or checks the database must treat `-journal` like `-wal`.
+- 2026-12-23: On iOS a grouped row that excludes its own semantics also hid the error under it. Check that every error text is in the semantics tree, not only on screen.

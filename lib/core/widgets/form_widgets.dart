@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../time/civil_format.dart';
 import 'grouped_list.dart';
 import 'page_scaffold.dart';
 
@@ -111,7 +112,11 @@ class FieldError extends StatelessWidget {
             ),
             const SizedBox(width: Space.xs),
             Expanded(
-              child: Text(message, style: style?.copyWith(color: color)),
+              child: Text(
+                message,
+                semanticsLabel: spokenText(message),
+                style: style?.copyWith(color: color),
+              ),
             ),
           ],
         ),

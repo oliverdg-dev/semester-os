@@ -17,9 +17,9 @@ export '../../sessions/domain/session_day.dart' show sessionsOnDay;
 /// The overdue tasks among [overdue] that still have effort nobody planned:
 /// remaining effort ([remainingEffortMinutes]) above the minutes of their
 /// planned sessions that have not ended (a missed one covers nothing, a
-/// skipped one is not planned; a parked one covers what is left of it). Only
-/// these get the overdue banner: advice to plan time for a task whose effort
-/// is already planned would be false.
+/// skipped one is not planned; a parked one covers what is left of it, until
+/// its planned end). Only these get the overdue banner: advice to plan time
+/// for a task whose effort is already planned would be false.
 List<Task> overdueNeedingPlan(
   Iterable<Task> overdue,
   Iterable<StudySession> sessions, {

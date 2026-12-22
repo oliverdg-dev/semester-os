@@ -19,7 +19,8 @@ final class PlacementCheck {
     this.worstDayMinutes = 0,
   });
 
-  /// The first other session the time overlaps, or null.
+  /// The other session the time overlaps, or null. With several, the one that
+  /// holds its time first ([blockedInterval] start, then end, then id).
   final StudySession? overlapping;
 
   /// Not wholly inside the enabled study times of the date(s) it touches.
@@ -75,14 +76,19 @@ PlacementCheck checkPlacement({
       if (o.id != session.id) o,
   ];
 
-  StudySession? overlapping;
-  for (final o in rest) {
-    final (s, e) = _blockedInterval(o);
-    if (e > s && s < endUtcMs && e > startUtcMs) {
-      overlapping = o;
-      break;
-    }
-  }
+  final hits =
+      [
+        for (final o in rest)
+          if (blockedInterval(o) case (final s, final e)
+              when e > s && s < endUtcMs && e > startUtcMs)
+            (s, e, o),
+      ]..sort((a, b) {
+        final byStart = a.$1.compareTo(b.$1);
+        if (byStart != 0) return byStart;
+        final byEnd = a.$2.compareTo(b.$2);
+        return byEnd != 0 ? byEnd : a.$3.id.compareTo(b.$3.id);
+      });
+  final overlapping = hits.isEmpty ? null : hits.first.$3;
 
   final days = _daysTouched(startUtcMs, endUtcMs, zone);
 
@@ -136,7 +142,9 @@ bool _finishedWithRealTimes(StudySession s) =>
     s.startedAt != null &&
     s.endedAt != null;
 
-(int, int) _blockedInterval(StudySession s) =>
+/// The time [s] holds against another session, as UTC epoch milliseconds. A
+/// parked session holds its planned slot, wherever it is drawn.
+(int, int) blockedInterval(StudySession s) =>
     _finishedWithRealTimes(s) ? _realInterval(s) : _plannedInterval(s);
 
 bool _countsTowardLimit(StudySession s) => switch (s.status) {
