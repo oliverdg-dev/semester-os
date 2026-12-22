@@ -245,3 +245,10 @@
 - A session set aside and finished days later blocks Edit time for the whole span between.
 - Tests to add: an overlap appearing while Edit time is open, no error on an untouched form, and the literal review strings.
 - Edit time: a change that lands during the first check, or during the recheck after a refused Save, can leave an old message until the next pick.
+
+## Device check of `ded0bcb` (iPhone 15, light, 2026-12-23)
+
+- Version 1 demo data upgraded to version 2 with every table identical; attention banner, its clearing by Accept, and "Why here?" on session detail work after a restart.
+- Owner decision: a paused session past its end still covers its work in the app but not in the scheduler, so the review said "1 h 9 m short" and the Plan then said "20 m not planned". Proposed: treat it like a set-aside session.
+- The review says "Moved from Wed 23 Dec, 18:00" when only the length changed (18:00 to 18:20 became 18:00 to 18:50).
+- Not checked: the overlap error on a device, Android and iPad, dark mode for these screens.
