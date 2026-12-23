@@ -194,9 +194,22 @@ class _SnackBarReflowState extends State<SnackBarReflow> {
       _inset = 0;
       _tries = 0;
     }
+    final used = showing ? _inset : 0.0;
+    final data = MediaQuery.of(context);
+    EdgeInsets less(EdgeInsets e) =>
+        e.copyWith(bottom: math.max(0, e.bottom - used));
     return Padding(
-      padding: EdgeInsets.only(bottom: showing ? _inset : 0),
-      child: widget.child,
+      padding: EdgeInsets.only(bottom: used),
+      // The room made for the snackbar already covers that much of the bottom
+      // inset; a page (and its FAB, placed by the view padding) must not add
+      // it again.
+      child: MediaQuery(
+        data: data.copyWith(
+          padding: less(data.padding),
+          viewPadding: less(data.viewPadding),
+        ),
+        child: widget.child,
+      ),
     );
   }
 }

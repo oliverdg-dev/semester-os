@@ -102,13 +102,13 @@ class AdaptiveShell extends StatelessWidget {
     }
     final layout = WidthClass.ofSize(MediaQuery.sizeOf(context));
     return switch (layout) {
-      WidthClass.compact => _compact(),
+      WidthClass.compact => _compact(context),
       WidthClass.medium => _withSideNavigation(context, _rail()),
       WidthClass.expanded => _withSideNavigation(context, _drawer(context)),
     };
   }
 
-  Widget _compact() => Scaffold(
+  Widget _compact(BuildContext context) => Scaffold(
     body: SnackBarReflow(child: child),
     floatingActionButton: onQuickAdd == null || !showCompactQuickAdd
         ? null
@@ -120,7 +120,7 @@ class AdaptiveShell extends StatelessWidget {
     bottomNavigationBar: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ?sessionBar,
+        ?_aboveNavigation(context, sessionBar),
         NavigationBar(
           selectedIndex: selectedIndex,
           onDestinationSelected: onDestinationSelected,
@@ -209,14 +209,62 @@ class AdaptiveShell extends StatelessWidget {
       ),
       const VerticalDivider(width: 1),
       Expanded(
-        child: Scaffold(
-          body: SnackBarReflow(child: child),
-          bottomNavigationBar: sessionBar,
+        // The navigation already stands clear of the left inset.
+        child: MediaQuery.removePadding(
+          context: context,
+          removeLeft: true,
+          child: Scaffold(
+            // Only so the body learns the height the bar really takes (the
+            // body itself still ends above it, see [_clearOfBar]).
+            extendBody: true,
+            body: _clearOfBar(context, SnackBarReflow(child: child)),
+            bottomNavigationBar: sessionBar,
+          ),
         ),
       ),
     ],
   );
+
+  /// Ends the page above the session bar, or, when the bar takes no room (no
+  /// live session, or a page without one), leaves it the system's bottom
+  /// inset. The bar alone decides whether it shows; a Scaffold would strip the
+  /// inset for a bar that builds to nothing. [outer] is above that Scaffold.
+  /// The tree is the same either way, so pages keep their state.
+  Widget _clearOfBar(BuildContext outer, Widget page) => Builder(
+    builder: (context) {
+      final data = MediaQuery.of(context);
+      final system = MediaQuery.of(outer);
+      // With extendBody the body's bottom padding is the bar's height; with
+      // no bar at all it is the system inset, which is not a bar.
+      final bar = sessionBar == null ? 0.0 : data.padding.bottom;
+      return Padding(
+        padding: EdgeInsets.only(bottom: bar),
+        child: MediaQuery(
+          data: data.copyWith(
+            padding: data.padding.copyWith(
+              bottom: bar > 0 ? 0 : system.padding.bottom,
+            ),
+            viewPadding: data.viewPadding.copyWith(
+              bottom: bar > 0 ? 0 : system.viewPadding.bottom,
+            ),
+          ),
+          child: page,
+        ),
+      );
+    },
+  );
 }
+
+/// The session bar keeps clear of the bottom system inset by itself (beside
+/// the rail or drawer nothing is below it). Above a bottom navigation the
+/// inset is the navigation's, so the bar must not add it again.
+Widget? _aboveNavigation(BuildContext context, Widget? bar) => bar == null
+    ? null
+    : MediaQuery.removePadding(
+        context: context,
+        removeBottom: true,
+        child: bar,
+      );
 
 /// iOS: the system tab bar (49 pt, tint-only selection, hairline top border,
 /// SF labels) under the current tab's content.
@@ -241,7 +289,7 @@ class _CupertinoShell extends StatelessWidget {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ?sessionBar,
+          ?_aboveNavigation(context, sessionBar),
           CupertinoTabBar(
             currentIndex: selectedIndex,
             onTap: onDestinationSelected,

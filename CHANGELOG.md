@@ -19,6 +19,7 @@
 - Database version 2: "Your plan needs attention" survives a restart and "Why here?" stays on accepted sessions. The upgrade backs up first, is one transaction and changes nothing if it fails (SEM-DB-006, Try again); a save interrupted by a kill is recovered on the next open.
 - A session set aside keeps its time: the overlap error names it and says when. Once that time has passed, its remaining work shows as not planned on Today and Plan. On iOS, errors under picker rows can be read by VoiceOver.
 - Second design batch: grid blocks show the subject and a pin, day names stay in view while the hours scroll, and the grid opens on today's next session. Accept stays in reach in the review, which now says when only a length changed. iOS buttons are used throughout on iOS, the timer keeps still on Pause, onboarding shows its step, and the attention banner is announced once.
+- The 3-day Plan grid uses the whole width of a tablet held upright. On Android tablets and foldables the session bar, buttons and lists stay clear of the gesture area and the side navigation buttons, with and without a running session.
 
 ### Phase 3: Scheduling engine
 - Engine API (inputs, structured outputs, no ids, no user-facing text), time-zone-aware slot expansion with DST rules, effort to schedule, planning horizon and scoring with deterministic tie-breaks. Allocation (busy time, breaks, daily limit, splitting, exam revision window), pinned sessions with structured conflicts, whole-term capacity warnings and "Why here?" reasons; 200 tasks over 16 weeks plan in about 60 ms.

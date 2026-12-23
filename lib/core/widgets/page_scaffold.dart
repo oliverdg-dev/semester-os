@@ -60,8 +60,8 @@ class PageScaffold extends StatelessWidget {
   /// on Android.
   final PageAddAction? addAction;
 
-  /// True for content that needs the whole window width (the Plan's 7-day
-  /// grid): the body is not capped at the reading width.
+  /// True for content that needs the whole window width (the Plan's time
+  /// grids): the body is not capped at the reading width.
   final bool fullWidth;
 
   @override

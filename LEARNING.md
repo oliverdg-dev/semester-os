@@ -96,3 +96,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-23: Do not keep "already announced" or "already scrolled" in a widget's State when the widget can be rebuilt or shown on two tabs. It repeats.
 - 2026-12-23: In shell scripts, stop when a looked-up path is empty. An empty `simctl get_app_container` result turned a backup into a copy of the Mac's own `/Library/Application Support`.
 - 2026-12-23: `CupertinoButton` has no semantics boundary, unlike Material buttons, so inside a container it merges with nearby text into one button. The shared `AppButton` adds one; a bare `CupertinoButton` needs its own.
+- 2026-12-23: `Scaffold` removes the body's bottom padding whenever `bottomNavigationBar` is not null, even if that widget builds to nothing. Pages then slide under the Android gesture area. Test shells with a real bottom inset (24 and 48 dp), with the bar shown and hidden.
+- 2026-12-23: A test that holds on to a `ScrollableState` keeps reading the old offset after a remount. Look the state up again before every expect.
+- 2026-12-23: Keep a device with old, half-finished data (a session left open for a day). It showed a planning bug that 4,500 tests on tidy data missed.

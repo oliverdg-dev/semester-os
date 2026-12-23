@@ -117,19 +117,24 @@ class MiniSessionBar extends ConsumerWidget {
           shape: Border(
             top: BorderSide(color: scheme.outlineVariant, width: 0.5),
           ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * _maxHeightShare,
-            ),
-            // A long title (or a large text size) never pushes the page away:
-            // the bar stops at a share of the window and its task text
-            // scrolls.
-            child: Row(
-              children: [
-                Expanded(child: SingleChildScrollView(child: info)),
-                button,
-                const SizedBox(width: Space.xs),
-              ],
+          // The surface reaches the window edge; the text and the button stay
+          // clear of the gesture area and of side insets.
+          child: SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * _maxHeightShare,
+              ),
+              // A long title (or a large text size) never pushes the page
+              // away: the bar stops at a share of the window and its task
+              // text scrolls.
+              child: Row(
+                children: [
+                  Expanded(child: SingleChildScrollView(child: info)),
+                  button,
+                  const SizedBox(width: Space.xs),
+                ],
+              ),
             ),
           ),
         );

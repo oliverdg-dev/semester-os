@@ -227,11 +227,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           : WidthClass.ofSize(MediaQuery.sizeOf(context)),
       textScale: MediaQuery.textScalerOf(context).scale(1),
     );
+    final grid =
+        showLayout &&
+        (layout == PlanLayout.threeDay || layout == PlanLayout.weekGrid);
     if (failed == null && !loading) {
       final chosen = (day: ref.watch(planFocusDayProvider));
-      final grid =
-          showLayout &&
-          (layout == PlanLayout.threeDay || layout == PlanLayout.weekGrid);
       if (_revealedFor != chosen) {
         _revealedFor = chosen;
         _reveal.pending = grid;
@@ -271,7 +271,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
 
     return PageScaffold.list(
       title: PlanCopy.title,
-      fullWidth: layout == PlanLayout.weekGrid && showLayout,
+      fullWidth: grid,
       // iOS "+" in the navigation bar; Android has the shell's button.
       addAction: PageAddAction(
         label: 'Quick add',

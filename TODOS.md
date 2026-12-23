@@ -265,3 +265,9 @@
 - Checked: Today, the plan review ("Length changed", pinned Accept) and Settings. Found and fixed: on iOS the attention banner and its button were one control to a screen reader.
 - Not checked on a device: the Plan grid with pinned days (iPad), the timer, onboarding, Android, VoiceOver and TalkBack themselves.
 - Before release: Android release builds are signed with the debug key (`android/app/build.gradle.kts`).
+
+## Side insets in landscape (QA, 2026-12-23)
+
+- Older than the inset fixes: with a 48 dp side inset (landscape 3-button navigation, or a notch), some content sits inside it on Settings, on the full-screen plan review at compact width (on iOS also Accept) and on the first and last iOS tab bar items. Do with the Phase 6 layout pass.
+- The rail and drawer assume a left-to-right layout.
+- Device check still open for Phase 4: the overlap error, onboarding steps 3 and 4, VoiceOver and TalkBack.
