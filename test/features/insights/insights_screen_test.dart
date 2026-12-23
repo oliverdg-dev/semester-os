@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/config/app_limits.dart';
 import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/time/civil_format.dart';
 import 'package:semester_os/core/time/clock_provider.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/core/widgets/adaptive_shell.dart';
@@ -54,8 +55,9 @@ String labelOf(WidgetTester tester, String words) =>
 void expectSummary(WidgetTester tester, String text) {
   final words = nb(text);
   expect(find.text(words), findsOneWidget);
-  // The summary is the whole label: nothing of the bars is read with it.
-  expect(labelOf(tester, words), words);
+  // The summary is the whole label, durations spoken: nothing of the bars is
+  // read with it.
+  expect(labelOf(tester, words), spokenDurations(words));
 }
 
 double barHeight(WidgetTester tester, String key) =>
@@ -97,7 +99,7 @@ void main() {
       );
       expect(find.text(nb('Go to Today')), findsOneWidget);
       expect(find.text(nb('Last 7 days')), findsNothing);
-      expect(find.text(nb('Unplanned work')), findsNothing);
+      expect(find.text(nb('Not planned yet')), findsNothing);
     }, variant: bothPlatforms);
 
     testWidgets('a completed session shows the charts without a restart', (
@@ -140,8 +142,13 @@ void main() {
     expect(find.text(nb('Studied')), findsOneWidget);
     // The first chart's legend and the workload's.
     expect(find.text(nb('Planned')), findsNWidgets(2));
-    expect(find.text(nb('Not planned')), findsOneWidget);
-    expect(find.text(nb('The tallest bar is 1 h.')), findsOneWidget);
+    expect(find.text(nb('Planned 1 h · Not planned yet 15 m')), findsOneWidget);
+    // The last section's heading and the workload legend.
+    expect(find.text(nb('Not planned yet')), findsNWidgets(2));
+    expect(
+      find.text(nb('The most planned or studied in one day was 1 h.')),
+      findsOneWidget,
+    );
     // Today last: Wed 7 to Tue 13.
     expect(barHeight(tester, 'planned 2026-10-12'), 112);
     expect(barHeight(tester, 'studied 2026-10-12'), 84);
@@ -150,7 +157,6 @@ void main() {
     expect(find.byKey(const ValueKey('planned 2026-10-06')), findsNothing);
 
     expectSummary(tester, 'Biology has 1 h 15 m of work ahead.');
-    expect(find.text(nb('Planned 1 h · Not planned 15 m')), findsOneWidget);
     expectSummary(tester, '1 deadline in the week of Mon 12 Oct.');
     expect(find.text(nb('Week of Mon 12 Oct')), findsOneWidget);
     expect(
@@ -158,7 +164,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text(nb('1 task has 15 m of work with no session.')),
+      find.text(nb('1 task has 15 m of work not planned yet.')),
       findsOneWidget,
     );
     expect(
@@ -204,7 +210,7 @@ void main() {
         'Nothing was planned or studied in the last 7 days.',
       );
       expect(find.byKey(const ValueKey('planned 2026-10-13')), findsNothing);
-      expect(find.text(nb('The tallest bar is 0 m.')), findsNothing);
+      expect(find.textContaining('in one day'), findsNothing);
       expect(find.text(nb('Daily values')), findsNothing);
     });
 
@@ -265,7 +271,7 @@ void main() {
       await pumpInsights(tester, h);
       expectSummary(tester, 'No work is waiting.');
       expect(find.text(nb('No open deadlines.')), findsOneWidget);
-      expect(find.text(nb('All open work has a session.')), findsOneWidget);
+      expect(find.text(nb('All open work is planned.')), findsOneWidget);
     });
 
     testWidgets('no subject, a very long one, and a tie', (tester) async {
@@ -399,12 +405,14 @@ void main() {
     await pumpInsights(tester, h);
     expect(find.text(nb('Assignments')), findsOneWidget);
     expect(
-      find.text(nb('2 tasks · estimated 4 h · studied 3 h 20 m')),
+      find.text(
+        nb('2 tasks · estimated 4 h · studied 3 h 20 m · 40 m shorter'),
+      ),
       findsOneWidget,
     );
     expect(find.text(nb('Quizzes')), findsOneWidget);
     expect(
-      find.text(nb('1 task · estimated 45 m · studied 30 m')),
+      find.text(nb('1 task · estimated 45 m · studied 30 m · 15 m shorter')),
       findsOneWidget,
     );
   });
@@ -582,11 +590,11 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'estimate answer');
       final said = [for (final a in tester.takeAnnouncements()) a.message];
       if (debugDefaultTargetPlatformOverride == TargetPlatform.iOS) {
-        expect(said, contains(done));
+        expect(said, contains(spokenDurations(done)));
       } else {
         expect(
           tester.getSemantics(find.text(nb(done))),
-          isSemantics(label: done, isLiveRegion: true),
+          isSemantics(label: spokenDurations(done), isLiveRegion: true),
         );
       }
     }, variant: bothPlatforms);
@@ -714,8 +722,8 @@ void main() {
   group('as time passes', () {
     // Wed 14 Oct 17:00 Manila, the session of seedBasic is 18:00-19:00.
     const later = '2026-10-14 09:00';
-    const before = '1 task has 15 m of work with no session.';
-    const after = '1 task has 1 h 15 m of work with no session.';
+    const before = '1 task has 15 m of work not planned yet.';
+    const after = '1 task has 1 h 15 m of work not planned yet.';
 
     testWidgets('a session ending while Insights is open', (tester) async {
       final h = await harness(tester, seedBasic, now: later);
@@ -895,10 +903,11 @@ void main() {
       await finishedTasks(h, 1);
     });
     await pumpInsights(tester, h);
-    expect(find.text(nb('Not planned 1 h')), findsOneWidget);
+    expect(find.text(nb('Not planned yet 1 h')), findsOneWidget);
     // Only the first chart's legend says "Planned".
     expect(find.text(nb('Planned')), findsOneWidget);
-    expect(find.text(nb('Not planned')), findsOneWidget);
+    // The workload legend and the last section's heading.
+    expect(find.text(nb('Not planned yet')), findsNWidgets(2));
   });
 
   testWidgets('nothing unplanned, so the legend does not name it', (
@@ -913,7 +922,8 @@ void main() {
     expect(find.text(nb('Planned 1 h')), findsOneWidget);
     // Both charts' legends.
     expect(find.text(nb('Planned')), findsNWidgets(2));
-    expect(find.textContaining('Not planned'), findsNothing);
+    // The section's heading only.
+    expect(find.textContaining('Not planned yet'), findsOneWidget);
   });
 
   group('the busiest week', () {

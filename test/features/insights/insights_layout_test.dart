@@ -68,9 +68,10 @@ void main() {
             'Work ahead by subject',
             'Deadlines by week',
             'Estimated and studied time',
-            'Unplanned work',
+            'Not planned yet',
           ])
-            tester.getTopLeft(find.text(title)),
+            // The workload legend says the same words above the section.
+            tester.getTopLeft(find.text(title).last),
         ];
         expect({for (final p in at) p.dx.round()}, hasLength(columns));
         // Reading order: across a row, then down.
@@ -142,10 +143,15 @@ void main() {
           n.label,
       ];
       var last = -1;
-      // Top and bottom of each section, in order.
+      // Top and bottom of each section, in order. This week is behind, so
+      // the unplanned section leads.
       for (final mark in [
         'usually take',
         'Not now',
+        'Not planned yet',
+        'beyond your study time',
+        'Add study time',
+        'Open Plan',
         'Last 7 days',
         'Daily values',
         'Work ahead by subject',
@@ -153,9 +159,7 @@ void main() {
         'Deadlines by week',
         'Week of Mon 19 Oct',
         'Estimated and studied time',
-        'tasks · estimated',
-        'Unplanned work',
-        'Open Plan',
+        'tasks, estimated',
       ]) {
         final at = labels.indexWhere((l) => l.contains(mark));
         expect(at, greaterThan(last), reason: '$mark in $labels');
@@ -193,11 +197,12 @@ void main() {
         [
           nb('Use 2 h 45 m'),
           'Not now',
+          'Add study time',
+          'Open Plan',
           'Daily values',
           'Overdue',
           'Week of Mon 12 Oct',
           'Week of Mon 19 Oct',
-          'Open Plan',
         ],
       );
     }, variant: _both);

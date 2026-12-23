@@ -172,7 +172,7 @@ void main() {
     );
 
     await tapText(tester, 'Open review');
-    expect(find.text(nb('45 m studied of 2 h planned')), findsOneWidget);
+    expect(find.text(nb('45 m studied of 2 h planned.')), findsOneWidget);
   }, variant: bothPlatforms);
 
   testWidgets('the open review moves with time too', (tester) async {
@@ -187,9 +187,9 @@ void main() {
       },
     );
     await tapText(tester, 'Open review');
-    expect(find.text(nb('45 m studied of 1 h planned')), findsOneWidget);
+    expect(find.text(nb('45 m studied of 1 h planned.')), findsOneWidget);
     await _wait(tester, h, const Duration(hours: 3, minutes: 1));
-    expect(find.text(nb('45 m studied of 2 h planned')), findsOneWidget);
+    expect(find.text(nb('45 m studied of 2 h planned.')), findsOneWidget);
   }, variant: bothPlatforms);
 
   testWidgets('a zone change moves it to the local day', (tester) async {

@@ -6,6 +6,7 @@ import 'package:semester_scheduler/semester_scheduler.dart' show TaskType;
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
 import '../../../../core/errors/failure.dart';
+import '../../../../core/time/civil_format.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/failure_feedback.dart';
 import '../../../settings/application/settings_providers.dart';
@@ -25,7 +26,11 @@ class EstimateSuggestionSlot extends ConsumerStatefulWidget {
 }
 
 class _SlotState extends ConsumerState<EstimateSuggestionSlot> {
-  final _noteFocus = FocusNode(debugLabel: 'estimate answer');
+  final _noteFocus = FocusNode(
+    debugLabel: 'estimate answer',
+    // Focused after an answer, never a Tab stop.
+    skipTraversal: true,
+  );
 
   /// The question being answered; it stays put until the write is done.
   CalibrationSuggestion? _answering;
@@ -82,7 +87,7 @@ class _SlotState extends ConsumerState<EstimateSuggestionSlot> {
     if (isCupertinoPlatform(Theme.of(context).platform)) {
       SemanticsService.sendAnnouncement(
         View.of(context),
-        words,
+        spokenDurations(words),
         Directionality.of(context),
       );
     }
@@ -137,7 +142,11 @@ class _SlotState extends ConsumerState<EstimateSuggestionSlot> {
               liveRegion: true,
               child: Padding(
                 padding: const EdgeInsets.only(top: Space.md),
-                child: Text(note, style: theme.textTheme.bodyMedium),
+                child: Text(
+                  note,
+                  semanticsLabel: spokenDurations(note),
+                  style: theme.textTheme.bodyMedium,
+                ),
               ),
             ),
           ),
@@ -163,12 +172,20 @@ class _SlotState extends ConsumerState<EstimateSuggestionSlot> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                InsightsCopy.suggestion(s),
-                style: theme.textTheme.titleMedium,
+              Semantics(
+                header: true,
+                child: Text(
+                  InsightsCopy.suggestion(s),
+                  semanticsLabel: spokenDurations(InsightsCopy.suggestion(s)),
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
               const SizedBox(height: Space.xs),
-              Text(InsightsCopy.current(s), style: theme.textTheme.bodySmall),
+              Text(
+                InsightsCopy.current(s),
+                semanticsLabel: spokenDurations(InsightsCopy.current(s)),
+                style: theme.textTheme.bodySmall,
+              ),
               if (error != null && error.$1 == s.type)
                 Padding(
                   padding: const EdgeInsets.only(top: Space.sm),
@@ -191,6 +208,9 @@ class _SlotState extends ConsumerState<EstimateSuggestionSlot> {
                 children: [
                   AppButton.filled(
                     label: InsightsCopy.use(s.suggestedMinutes),
+                    semanticLabel: spokenDurations(
+                      InsightsCopy.use(s.suggestedMinutes),
+                    ),
                     busy: busy,
                     onPressed: busy ? null : () => _use(s),
                   ),

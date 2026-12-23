@@ -30,6 +30,16 @@ String formatMinutes(int minutes) {
   return '$h h $m m';
 }
 
+/// [text] with every [formatMinutes] duration written out for a screen reader,
+/// "2 h 45 m" as "2 hours 45 minutes". Takes no-break spaces too. Give it the
+/// app's own words, not a title someone typed.
+String spokenDurations(String text) => text
+    .replaceAllMapped(RegExp(r'(\d+)[ \u00a0]([hm])(?![A-Za-z0-9])'), (m) {
+      final unit = m[2] == 'h' ? 'hour' : 'minute';
+      return '${m[1]} $unit${m[1] == '1' ? '' : 's'}';
+    })
+    .replaceAll('\u00a0', ' ');
+
 /// "18:00" for a minute of the day; 1440 (the end of a window that runs to
 /// midnight) reads "24:00". The app shows 24-hour times everywhere.
 String formatMinuteOfDay(int minute) =>

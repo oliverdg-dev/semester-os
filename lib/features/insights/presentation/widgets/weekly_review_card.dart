@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
+import '../../../../core/time/civil_format.dart';
 import '../../../../core/time/civil_time.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/failure_feedback.dart';
@@ -30,7 +31,11 @@ class WeeklyReviewCard extends ConsumerStatefulWidget {
 }
 
 class _WeeklyReviewCardState extends ConsumerState<WeeklyReviewCard> {
-  final _noteFocus = FocusNode(debugLabel: 'weekly review dismissed');
+  final _noteFocus = FocusNode(
+    debugLabel: 'weekly review dismissed',
+    // Focused after "Dismiss", never a Tab stop.
+    skipTraversal: true,
+  );
 
   bool _busy = false;
 
@@ -130,6 +135,7 @@ class _WeeklyReviewCardState extends ConsumerState<WeeklyReviewCard> {
                   const SizedBox(height: Space.xs),
                   Text(
                     ReviewCopy.card(review),
+                    semanticsLabel: spokenDurations(ReviewCopy.card(review)),
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: Space.md),

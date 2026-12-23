@@ -195,8 +195,11 @@ Seven day rows, each with time-range chips ("18:00–21:00") and "+ Add"; "Copy 
 ## 8. Weekly review
 
 Reachable from Plan at any time and as the Today secondary card on weekStartDay (all day, hidden after dismiss or after "Plan this week" is accepted).
-- "Last 7 days: {studied} studied of {planned} planned"
-- "Coming up: {n} deadlines" (overdue listed separately)
+- "Last 7 days: {studied} studied of {planned} planned."
+- "Coming up: {n} deadlines" (overdue listed separately, looking and read as on Today)
+- When work is beyond the study time, the Insights sentence about it, next to the action (below for where)
+- "Plans {today} to {today + 6}." above the action, with the year on a day that is not in today's
+- The page never waits for the check of the study time, and the sentence never moves the action: in the bar pinned to the bottom it sits above "Plan this week" (the bar grows upwards); unpinned and in two columns it sits directly below
 - Action "Plan this week" → proposal for today to today + 6. Sessions after those seven days are not touched. If one of them now ends after its task's deadline, "Your plan needs attention" stays after Accept, until a plan replaces it. Regenerate keeps the week; a new plan from the banner or the Plan screen uses the default range.
 
 Definitions (2026-12-23):
@@ -205,11 +208,13 @@ Definitions (2026-12-23):
 - The Today card shows on the Settings week-start day.
 
 Built (2026-12-23):
-- The review is a page pushed inside the tab it was opened from. The Plan always has a "Weekly review" text button: beside the primary button, or under the page's state when there is none. A deadline row opens the task form in the same tab.
+- The review is a page pushed inside the tab it was opened from (Plan, Today or Insights). The Plan always has a "Weekly review" text button: beside the primary button, or under the page's state when there is none. A deadline row opens the task form in the same tab.
 - The last-seven-days line under its heading uses the wording rules of Insights ("45 m studied of 1 h planned"; more than planned, nothing studied and nothing planned are two sentences), with "Studied time counts finished sessions."
 - "A quiet week" shows when nothing was planned or studied, also when there are deadlines: "Coming up" and "Overdue" stay below it.
-- "Plan this week" is the page's one primary button, under the content, and stays in view under a long list. It asks before dropping an unsaved form in the Plan tab. When the Plan tab would ask "When can you study?" (no study time, open work, no upcoming plan), it goes there without building a plan; with a plan already there, the review opens and offers "Add study time".
-- The Today card says one sentence (the Insights summary; in a week with no time on record and work due, "{n} deadlines in the next 7 days."), with "Open review" and "Dismiss". None on an install with no task and no session. "Dismiss" leaves a line in its place ("Weekly review hidden for this week. You can open it from Plan."), which takes focus and is announced.
+- "Plan this week" is the page's one primary button, in a bar pinned to the bottom; in a window too short to pin it, and on expanded windows, it follows the last-seven-days section. It asks before dropping an unsaved form in the Plan tab. When the Plan tab would ask "When can you study?" (no study time, open work, no upcoming plan), it goes there without building a plan; with a plan already there, the review opens and offers "Add study time".
+- The Today card says one sentence (the Insights summary; in a week with no time on record and work due, "{n} deadlines in the next 7 days."), with "Open review" and "Dismiss". None on an install with no task and no session. "Dismiss" leaves a line in its place ("Weekly review hidden for this week. You can open it from Plan."), which takes focus and is announced. The line is not a Tab stop.
+- Summary lines are sentences and end with full stops. The overdue group says "1 task is overdue." or "{n} tasks are overdue."
+- Screen readers hear durations in words ("2 hours 45 minutes"), here, on the card and on Insights.
 - Hidden for the day after "Dismiss" or an accepted "Plan this week" plan, also across restarts. Accepting another plan, leaving the review, or "Close" on a week plan with nothing to write does not hide it.
 
 ## 9. Insights
@@ -221,20 +226,26 @@ Built (2026-12-23):
 Definitions (2026-12-23):
 - Charts need at least one session with recorded study time, ever.
 - Planned vs studied: the same "Last 7 days" as §8.
-- Workload by subject: two figures per subject ("No subject" included). Planned: minutes left on planned sessions of open tasks that have not ended, including one that should have started (a missed one counts as unplanned; a running or paused session is in neither figure). Not planned: the Plan tray's rule. Largest total first, then name, "No subject" after named subjects; subjects with nothing ahead are left out.
+- Workload by subject: two figures per subject ("No subject" included). Planned: minutes left on planned sessions of open tasks that have not ended, including one that should have started (a missed one counts as unplanned; a running or paused session is in neither figure). Not planned yet: the Plan tray's rule. Largest total first, then name, "No subject" after named subjects; subjects with nothing ahead are left out.
 - Deadline concentration: open tasks by the week of the deadline (week-start setting), in date order; overdue tasks as their own group. Busiest week: named only when one week has more deadlines than every other; the overdue group does not compete.
 - Estimate vs actual: completed tasks with at least 1 tracked minute, per type: count, estimated and tracked totals.
-- Unscheduled work: the Plan tray's tasks and total.
+- Not planned yet: the Plan tray's tasks and total.
 - Work beyond available time: the planner's whole-term shortfall. When the planner fails it reads as unknown, never as zero.
 - Calibration: completed after the last apply (strictly), at least 1 tracked minute, at least 3 per type. Suggestion = current default x (tracked / estimated), nearest 5 (halves up), 15-480. No card when that equals the current default. "Not now" hides it until 3 more tasks qualify than were shown. If the data changed so that the number differs, "Use" writes nothing and the card shows the new number.
 
 **Built (2026-12-23).** `lib/features/insights/presentation/`. Decisions:
 
 - Before the first studied session the page is only the empty state (§13), including the unplanned and beyond-time totals: the headline says insights appear after that session, the Plan and Today already show unplanned work, and a suggestion cannot exist without studied time.
-- Order: suggestion, Last 7 days, Work ahead by subject, Deadlines by week, Estimated and studied time, Unplanned work. Every section is always present; one with nothing to show says so in one sentence.
+- Order: suggestion, Last 7 days, Work ahead by subject, Deadlines by week, Estimated and studied time, Not planned yet. Every section is always present; one with nothing to show says so in one sentence.
+- Shortfall leads: while work is beyond the study time, "Not planned yet" comes first (after the suggestion), with the capacity icon and ink and an "Add study time" action beside "Open Plan". While it fits, is being checked or is unknown, the section stays last. It moves without moving what the reader is looking at, and keeps focus. One exception: at the very end of a page that gets shorter, the view follows the end.
+- One name for work no session covers: "Not planned yet", as on the Plan. "1 task has 15 m of work not planned yet.", "All open work is planned.", "Planned" and "Not planned yet" in the subject rows.
+- The deadline summary always adds "1 task is overdue." or "{n} tasks are overdue." when there are any. The overdue list reads as Today's rows (subject, "Overdue since ...").
+- The estimates section states the largest difference of a type, longer or shorter, ties by the fixed type order: "1 finished assignment took 45 m longer than estimated.", "3 finished assignments together took 2 h 15 m longer than estimated.", "... matched its estimate." Each row ends with its difference ("45 m longer", "10 m shorter", "matched").
+- With nothing studied but something planned in the last 7 days, a "Weekly review" link sits under that sentence.
+- The chart legend is in bar order (Planned, Studied); under it, "The most planned or studied in one day was {time}."
 - One suggestion at a time (types in their fixed order). It says new tasks only: "Tasks you already have keep their estimate." After an answer, a line stays in its place (announced, and it takes keyboard focus); the next type's question may follow under it. A number that changed saves nothing and says "Your tasks changed, so nothing was saved." A failed write shows its code on the card, which stays.
 - The studied total counts finished sessions, and says so. "Daily values" opens the seven days as text.
-- Work by subject has no overall total; the summary names the largest, or says how many subjects share it. Rows and legend say "Planned" and "Not planned"; a part that is zero is left out.
+- Work by subject has no overall total; the summary names the largest, or says how many subjects share it. Rows and legend say "Planned" and "Not planned yet"; a part that is zero is left out.
 - Last 7 days reads "You studied X of Y planned in the last 7 days."; when more was studied than planned, "You studied X in the last 7 days. Y was planned."; with nothing planned, "... Nothing was planned."; with nothing studied, "Nothing was studied in the last 7 days. Y was planned."
 - Deadlines summary: one week only, "N deadlines in the week of D."; a week ahead of every other, "Busiest: the week of D, with N deadlines."; a tie, "The busiest weeks have N deadlines each."; no week over one, "No week has more than 1 deadline."
 - Durations never break between a number and its unit.
@@ -242,7 +253,8 @@ Definitions (2026-12-23):
 - Screen reader and Tab order go section by section in the order above, at every column count. Open rows stay open over resizes, rotation and new data.
 - The answer line under a suggestion goes when that type is asked again.
 - Deadline weeks and the overdue group are closed rows with a count; open one to reach its tasks, which open the task form.
-- Capacity reads "Checking your study time." while it runs, and "...is unknown right now." with Retry when it cannot be worked out. It is never shown as zero.
+- Capacity reads "Checking your study time." while it runs, and "...is unknown right now." with Retry when it cannot be worked out. It is never shown as zero. The result is announced once when it arrives after "Checking" or "Retry", not on later rechecks. A recheck keeps what was last said; a screen opened during a recheck shows the last answer, or "Checking your study time." when there was none. "Retry" stays in place while it runs, and ignores a second press. When it succeeds and "Retry" goes, keyboard focus that was on it moves to "Open Plan".
+- Estimate rows are spoken with commas; the suggestion question is a heading.
 
 ## 10. Backup and restore
 

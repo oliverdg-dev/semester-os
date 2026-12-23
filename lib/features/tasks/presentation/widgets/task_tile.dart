@@ -80,6 +80,9 @@ class TaskTile extends StatelessWidget {
   }
 }
 
+/// "Overdue since Tue 6 Oct".
+String overdueSince(CivilDate date) => 'Overdue since ${formatCivilDate(date)}';
+
 /// The text of a task row: title, subject, deadline, status and progress. The
 /// Tasks list wraps it with the complete toggle and the menu; Today's "Next
 /// deadlines" shows it read-only.
@@ -144,7 +147,7 @@ class TaskSummary extends StatelessWidget {
                   const SizedBox(width: Space.xs),
                   Flexible(
                     child: Text(
-                      'Overdue since ${formatCivilDate(task.deadline.date)}',
+                      overdueSince(task.deadline.date),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: context.semantic.attention,
                       ),

@@ -254,6 +254,9 @@ final class TypeEstimate {
   final int count;
   final int estimatedMinutes;
   final int trackedMinutes;
+
+  /// Studied beyond the estimate; negative when it took less.
+  int get differenceMinutes => trackedMinutes - estimatedMinutes;
 }
 
 /// Completed tasks with at least one tracked minute, per type (in the order of

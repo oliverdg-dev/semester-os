@@ -1,6 +1,7 @@
 @Tags(['golden'])
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/app.dart';
@@ -14,7 +15,10 @@ import '../support/today_ui.dart';
 /// Light and dark goldens of the weekly review (data, empty) and of its card
 /// on Today. Refresh with: flutter test --tags golden --update-goldens
 void main() {
-  setUpAll(loadAppFonts);
+  setUpAll(() async {
+    await loadAppFonts();
+    await loadIosStandInFont();
+  });
 
   Future<void> data(PlanHarness h) async {
     await seedReview(h);
@@ -56,4 +60,33 @@ void main() {
       });
     }
   }
+
+  for (final (name, brightness) in [
+    ('compact_light', Brightness.light),
+    ('compact_dark', Brightness.dark),
+  ]) {
+    testWidgets('weekly review_data, iOS $name', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      final h = todayHarness();
+      await tester.runAsync(() => data(h));
+      await pumpHome(tester, h, width: 390, height: 844);
+      await openFromPlan(tester);
+      await expectLater(
+        find.byType(SemesterOsApp),
+        matchesGoldenFile('weekly_review_data_ios_$name.png'),
+      );
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
+
+  testWidgets('weekly review behind, compact_light', (tester) async {
+    final h = todayHarness();
+    await tester.runAsync(() => seedBehind(h));
+    await pumpHome(tester, h, width: 360, height: 800);
+    await openFromPlan(tester);
+    await expectLater(
+      find.byType(SemesterOsApp),
+      matchesGoldenFile('weekly_review_behind_compact_light.png'),
+    );
+  });
 }

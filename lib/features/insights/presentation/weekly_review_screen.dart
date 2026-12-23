@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../app/theme/tokens.dart';
+import '../../../core/time/civil_format.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -19,14 +20,16 @@ import '../domain/insights_figures.dart';
 import 'insights_copy.dart';
 import 'widgets/figures_clock.dart';
 import 'widgets/insight_parts.dart';
+import 'widgets/insight_sections.dart' show shortfallOf;
 
-/// Below this height the button scrolls with the page: pinned, it would leave
-/// next to nothing to read.
+/// Below this height (at text size 1.0, more with larger text) the action
+/// scrolls with the page: pinned, it would leave next to nothing to read.
 const _pinnedRoom = 320.0;
 
-/// The weekly review (UX_FLOWS §8), pushed inside the Plan or Today tab. The
-/// last seven days, what is coming up, and "Plan this week", which stays in
-/// reach under however long a list.
+/// The weekly review (UX_FLOWS §8), pushed inside the tab it was opened from.
+/// The last seven days, what is coming up, and "Plan this week", which stays
+/// in reach under however long a list. Expanded windows show two columns, each
+/// scrolling on its own, so the action needs no pinning there.
 class WeeklyReviewScreen extends ConsumerWidget {
   const WeeklyReviewScreen({super.key});
 
@@ -64,102 +67,192 @@ class _Review extends ConsumerWidget {
     final theme = Theme.of(context);
     final gutter = pageGutter(context);
     final week = review.lastSevenDays;
+    final today = week.days.last.date;
     final quiet = ReviewCopy.isQuiet(week);
     final busy = ref.watch(planGeneratingProvider);
-    final button = Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: AppButton.filled(
-        label: ReviewCopy.planThisWeek,
-        busy: busy,
-        onPressed: busy
-            ? null
-            : () => startPlanning(
-                GoRouter.of(context),
-                ProviderScope.containerOf(context),
-                thisWeek: true,
+    final short = shortfallOf(ref.watch(capacityProvider)) ?? 0;
+    // The engine's answer may come late, change or go: it sits on the side of
+    // the button that is free to move, so the button never does. Above it in
+    // the bar pinned to the bottom, under it everywhere else.
+    Widget action({required bool pinned}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (pinned && short > 0) ...[
+          CapacityLine(short),
+          const SizedBox(height: Space.sm),
+        ],
+        Text(ReviewCopy.planDates(today), style: theme.textTheme.bodySmall),
+        const SizedBox(height: Space.sm),
+        AppButton.filled(
+          label: ReviewCopy.planThisWeek,
+          busy: busy,
+          onPressed: busy
+              ? null
+              : () => startPlanning(
+                  GoRouter.of(context),
+                  ProviderScope.containerOf(context),
+                  thisWeek: true,
+                ),
+        ),
+        if (!pinned && short > 0) ...[
+          const SizedBox(height: Space.sm),
+          CapacityLine(short),
+        ],
+      ],
+    );
+    Widget words(String text) => Text(
+      text,
+      semanticsLabel: spokenDurations(text),
+      style: theme.textTheme.bodyLarge,
+    );
+    // A push lands on the current tab's navigator whichever branch names the
+    // route, so Today's task form serves the other tabs too.
+    void open(Task t) =>
+        context.pushNamed(Routes.todayTaskEdit, pathParameters: {'id': t.id});
+
+    final first = quiet
+        ? const EmptyState(
+            headline: ReviewCopy.quietHeadline,
+            message: ReviewCopy.quietMessage,
+          )
+        : InsightSection(
+            header: InsightsCopy.lastSevenHeader,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  words(InsightsCopy.lastSevenSummary(week, headed: true)),
+                  const SizedBox(height: Space.xs),
+                  Text(
+                    InsightsCopy.finishedOnly,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
               ),
+            ],
+          );
+    final lists = <Widget>[
+      // A quiet week with nothing due says so once, not twice.
+      if (!quiet || review.comingUp.isNotEmpty)
+        SliverInsightSection(
+          header: ReviewCopy.comingUpHeader,
+          lead: words(ReviewCopy.due(review.comingUp.length)),
+          count: review.comingUp.length,
+          row: (i) {
+            final t = review.comingUp[i];
+            return TaskDeadlineRow(t, onTap: () => open(t));
+          },
+        ),
+      if (review.overdue.isNotEmpty)
+        SliverInsightSection(
+          header: InsightsCopy.overdue,
+          lead: words(InsightsCopy.overdueSentence(review.overdue.length)),
+          count: review.overdue.length,
+          row: (i) {
+            final t = review.overdue[i];
+            return OverdueRow(t, today: today, onTap: () => open(t));
+          },
+        ),
+    ];
+
+    Widget column(Widget child) => Expanded(
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        child: FocusTraversalGroup(child: child),
       ),
     );
-    Widget words(String text) => Text(text, style: theme.textTheme.bodyLarge);
-    Widget task(Task t) => TaskDeadlineRow(
-      t,
-      // A push lands on the current tab's navigator whichever branch names
-      // the route, so Today's task form serves the Plan tab too.
-      onTap: () =>
-          context.pushNamed(Routes.todayTaskEdit, pathParameters: {'id': t.id}),
-    );
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        final pinned = box.maxHeight >= _pinnedRoom;
-        final first = quiet
-            ? const EmptyState(
-                headline: ReviewCopy.quietHeadline,
-                message: ReviewCopy.quietMessage,
-              )
-            : InsightSection(
-                header: InsightsCopy.lastSevenHeader,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      words(InsightsCopy.lastSevenSummary(week, headed: true)),
-                      const SizedBox(height: Space.xs),
-                      Text(
-                        InsightsCopy.finishedOnly,
-                        style: theme.textTheme.bodySmall,
+    if (lists.isNotEmpty &&
+        WidthClass.ofSize(MediaQuery.sizeOf(context)) == WidthClass.expanded) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: gutter),
+        child: Align(
+          alignment: AlignmentDirectional.topStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: Space.maxContentWidth * 3 / 2,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                column(
+                  SingleChildScrollView(
+                    primary: false,
+                    padding: const EdgeInsets.only(bottom: Space.lg),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        first,
+                        const SizedBox(height: Space.lg),
+                        action(pinned: false),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Space.xl),
+                column(
+                  CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.only(bottom: Space.lg),
+                        sliver: SliverMainAxisGroup(slivers: lists),
                       ),
                     ],
                   ),
-                ],
-              );
-        final page = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            first,
-            if (!pinned) ...[const SizedBox(height: Space.lg), button],
-            // A quiet week with nothing due says so once, not twice.
-            if (!quiet || review.comingUp.isNotEmpty)
-              InsightSection(
-                header: ReviewCopy.comingUpHeader,
-                children: [
-                  words(ReviewCopy.due(review.comingUp.length)),
-                  for (final t in review.comingUp) task(t),
-                ],
-              ),
-            if (review.overdue.isNotEmpty)
-              InsightSection(
-                header: InsightsCopy.overdue,
-                children: [
-                  words(InsightsCopy.overdueTasks(review.overdue.length)),
-                  for (final t in review.overdue) task(t),
-                ],
-              ),
-          ],
-        );
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final scale = MediaQuery.textScalerOf(context).scale(100) / 100;
+    return LayoutBuilder(
+      builder: (context, box) {
+        // An expanded window is here only with nothing to list: pinned, the
+        // button would sit alone at the foot of an empty screen.
+        final pinned =
+            box.maxHeight >= _pinnedRoom * scale &&
+            WidthClass.ofSize(MediaQuery.sizeOf(context)) !=
+                WidthClass.expanded;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // As tall as its content, so the button follows a short page and
-            // stays put under a long one.
-            Flexible(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(gutter, 0, gutter, Space.lg),
-                child: Align(
-                  alignment: AlignmentDirectional.topStart,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: Space.maxContentWidth,
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(gutter, 0, gutter, Space.lg),
+                    sliver: SliverConstrainedCrossAxis(
+                      maxExtent: Space.maxContentWidth,
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                first,
+                                if (!pinned) ...[
+                                  const SizedBox(height: Space.lg),
+                                  action(pinned: false),
+                                ],
+                              ],
+                            ),
+                          ),
+                          ...lists,
+                        ],
+                      ),
                     ),
-                    child: page,
                   ),
-                ),
+                ],
               ),
             ),
             if (pinned)
               Padding(
                 padding: EdgeInsets.fromLTRB(gutter, 0, gutter, Space.lg),
-                child: button,
+                child: action(pinned: true),
               ),
           ],
         );

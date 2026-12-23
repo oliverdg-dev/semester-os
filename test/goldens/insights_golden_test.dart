@@ -1,6 +1,7 @@
 @Tags(['golden'])
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/app.dart';
@@ -14,7 +15,10 @@ import '../support/plan_harness.dart';
 /// Light and dark goldens of Insights: empty, with data, and with an estimate
 /// suggestion. Refresh with: flutter test --tags golden --update-goldens
 void main() {
-  setUpAll(loadAppFonts);
+  setUpAll(() async {
+    await loadAppFonts();
+    await loadIosStandInFont();
+  });
 
   Future<void> data(PlanHarness h, {required bool suggestion}) async {
     await seedBasic(h);
@@ -95,4 +99,31 @@ void main() {
       });
     }
   }
+
+  for (final (name, brightness) in [
+    ('compact_light', Brightness.light),
+    ('compact_dark', Brightness.dark),
+  ]) {
+    testWidgets('Insights data, iOS $name', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      final h = PlanHarness();
+      await tester.runAsync(() => data(h, suggestion: false));
+      await pumpInsights(tester, h, width: 390, height: 1750);
+      await expectLater(
+        find.byType(SemesterOsApp),
+        matchesGoldenFile('insights_data_ios_$name.png'),
+      );
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
+
+  testWidgets('Insights behind, compact_light', (tester) async {
+    final h = PlanHarness();
+    await tester.runAsync(() => seedBehind(h));
+    await pumpInsights(tester, h, width: 360, height: 1300);
+    await expectLater(
+      find.byType(SemesterOsApp),
+      matchesGoldenFile('insights_behind_compact_light.png'),
+    );
+  });
 }

@@ -40,6 +40,18 @@ Future<PlanHarness> _seeded(WidgetTester tester) async {
   return h;
 }
 
+/// Scrolls the review until [f] is built and on screen: its rows are lazy.
+Future<void> reach(WidgetTester tester, Finder f) async {
+  if (f.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      f,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+  }
+  await tester.ensureVisible(f);
+}
+
 /// No duration is split across two lines.
 void _expectDurationsWhole(WidgetTester tester) {
   for (final p in tester.renderObjectList<RenderParagraph>(
@@ -66,6 +78,7 @@ void main() {
   });
 
   for (final (width, height) in [
+    (320.0, 568.0),
     (320.0, 640.0),
     (390.0, 844.0),
     (600.0, 900.0),
@@ -103,10 +116,10 @@ void main() {
         expectNoTruncation(tester);
         _expectDurationsWhole(tester);
         // Pinned, or in the scroll where the window is too short to pin it.
-        await tester.ensureVisible(find.text('Plan this week'));
+        await reach(tester, find.text('Plan this week'));
         await tester.pumpAndSettle();
         expect(find.text('Plan this week').hitTestable(), findsOneWidget);
-        await tester.ensureVisible(find.text('Late'));
+        await reach(tester, find.text('Late'));
         await tester.pumpAndSettle();
         expect(find.text('Late').hitTestable(), findsOneWidget);
         await systemBack(tester);

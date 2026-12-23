@@ -111,3 +111,8 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-23: The tests' "now" is 07:00 UTC, 15:00 in Manila. Two tests first passed for the wrong reason because their sessions were already past; plant the defect to notice.
 - 2026-12-23: Calling the resume hook by hand in a test does not prove the app follows midnight. Test the thing that triggers the work, not only the work.
 - 2026-12-23: The iOS `CupertinoTabBar` overflows by 32 px at 3.0 text on 320x640 (seen with no new content on screen), and its 10 pt labels fail `textContrastGuideline` when the SF stand-in font is loaded. Run contrast checks in a file without it.
+- 2026-12-24: In a `Wrap`, an optional first button takes over the next button's focus and state unless both have keys.
+- 2026-12-24: Moving a section and moving focus into it are two steps. After focus moves, check that the focused control is on screen, on a small window, not only on a 2400 dp test one.
+- 2026-12-24: `isLoading` is also true for a recheck that already has a value. Ask `isLoading && !hasValue` for "nothing known yet".
+- 2026-12-24: Put a line that arrives late on the side of a button that can move. Holding the whole page for it means a stuck check blocks the page.
+- 2026-12-24: Turn numbers into spoken words before a name goes into the sentence, or a subject called "Unit 3 h" is read wrong.

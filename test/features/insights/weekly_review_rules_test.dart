@@ -54,13 +54,13 @@ void main() {
       (
         60,
         45,
-        '45 m studied of 1 h planned',
+        '45 m studied of 1 h planned.',
         'You studied 45 m of 1 h planned in the last 7 days.',
       ),
       (
         60,
         60,
-        '1 h studied of 1 h planned',
+        '1 h studied of 1 h planned.',
         'You studied 1 h of 1 h planned in the last 7 days.',
       ),
       (

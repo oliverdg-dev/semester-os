@@ -24,7 +24,8 @@ Content max width is 720 for reading columns; extra space goes to secondary pane
 | Plan | 7-day chip strip with load bars above the agenda of the chosen day | 3-day time grid | 7-day time grid + unscheduled tray on the right |
 | Proposal review | full-screen route | full-screen route | side panel beside the Plan page (the page 5 : panel 6 by `flex`, with a divider); the page beside the panel takes the compact layout (day strip + agenda). In every width the actions are pinned under the scrolling review (at most 40% of its height) |
 | Tasks / Subjects | list → detail route | list → detail route | master-detail (list 360 px + detail) |
-| Insights | stacked sections up to 720 | 2 columns (1 below 440 dp of content at text 1.0, scaled with text) | 2 or 3 columns (a column is at least 270 dp at text 1.0); the suggestion spans them; sections fill rows in reading order |
+| Weekly review | one column, the action pinned below | one column, the action pinned below | 2 columns, each scrolling on its own: last 7 days and the action, then coming up and overdue (rows built lazily) |
+| Insights | stacked sections up to 720 | 2 columns (1 below 440 dp of content at text 1.0, scaled with text) | 2 or 3 columns (a column is at least 270 dp at text 1.0); the suggestion and a leading shortfall span them; sections fill rows in reading order and the last one takes the rest of its row |
 | Onboarding | one column up to 720, start-aligned, every page scrolls (buttons sit at the end of the content, so at 852x393 or text 2.0 they are reached by scrolling); the custom times page pins "Continue" as the Scaffold's bottom bar | same | same |
 | Study times | pushed page inside the current tab (Settings, Plan, review): one column up to 720, start-aligned pills that wrap, the forms scroll | same | same |
 | Settings | page pushed inside the current tab (navigation stays visible) | same | same (master-detail later if Settings grows) |

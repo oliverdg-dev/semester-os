@@ -21,7 +21,9 @@ abstract final class InsightsCopy {
   static const dailyValues = 'Daily values';
 
   static const workloadHeader = 'Work ahead by subject';
-  static const unplanned = 'Not planned';
+
+  /// The one name for work no session covers, as on the Plan (UX_FLOWS §6).
+  static const unplanned = 'Not planned yet';
   static const noSubject = 'No subject';
   static const noWork = 'No work is waiting.';
 
@@ -30,11 +32,10 @@ abstract final class InsightsCopy {
   static const noDeadlines = 'No open deadlines.';
 
   static const estimatesHeader = 'Estimated and studied time';
-  static const estimatesIntro = 'Finished tasks with tracked time.';
   static const noEstimates = 'No finished task has tracked time yet.';
 
-  static const unscheduledHeader = 'Unplanned work';
-  static const allPlanned = 'All open work has a session.';
+  static const unscheduledHeader = unplanned;
+  static const allPlanned = 'All open work is planned.';
   static const checking = 'Checking your study time.';
   static const unknownCapacity =
       'Whether all the work fits your study time is unknown right now.';
@@ -102,7 +103,7 @@ abstract final class InsightsCopy {
     if (studied > planned) {
       return '$said$span. ${minutes(planned)} was planned.';
     }
-    return '$said of ${minutes(planned)} planned${headed ? '' : '$span.'}';
+    return '$said of ${minutes(planned)} planned$span.';
   }
 
   /// "Mon 12 Oct: 45 m studied, 1 h planned".
@@ -110,15 +111,22 @@ abstract final class InsightsCopy {
       '${formatCivilDate(d.date)}: ${minutes(d.studied)} studied, '
       '${minutes(d.planned)} planned';
 
-  static String tallest(int value) => 'The tallest bar is ${minutes(value)}.';
+  /// The largest single figure of the week, planned or studied.
+  static String mostInDay(int value) =>
+      'The most planned or studied in one day was ${minutes(value)}.';
 
   static String subjectName(SubjectWorkload w) => w.subject?.name ?? noSubject;
 
-  /// [work] is in [workloadBySubject] order: largest first.
-  static String workloadSummary(List<SubjectWorkload> work) {
+  /// [work] is in [workloadBySubject] order: largest first. [spoken] writes
+  /// the duration out for a screen reader, never a subject's name.
+  static String workloadSummary(
+    List<SubjectWorkload> work, {
+    bool spoken = false,
+  }) {
     if (work.isEmpty) return noWork;
     final top = work.first;
-    final time = minutes(top.totalMinutes);
+    final written = minutes(top.totalMinutes);
+    final time = spoken ? spokenDurations(written) : written;
     final name = top.subject?.name ?? 'Work with no subject';
     if (work.length == 1) {
       return top.subject == null
@@ -132,7 +140,7 @@ abstract final class InsightsCopy {
     return '$name has the most work ahead: $time.';
   }
 
-  /// The parts that have time, "Planned 2 h" and "Not planned 15 m".
+  /// The parts that have time, "Planned 2 h" and "Not planned yet 15 m".
   static List<String> _parts(SubjectWorkload w) => [
     if (w.scheduledMinutes > 0) '$planned ${minutes(w.scheduledMinutes)}',
     if (w.unplannedMinutes > 0) '$unplanned ${minutes(w.unplannedMinutes)}',
@@ -142,40 +150,42 @@ abstract final class InsightsCopy {
 
   static String subjectLabel(SubjectWorkload w) => [
     subjectName(w),
-    '${minutes(w.totalMinutes)} ahead',
-    for (final part in _parts(w)) part.toLowerCase(),
+    spokenDurations('${minutes(w.totalMinutes)} ahead'),
+    for (final part in _parts(w)) spokenDurations(part.toLowerCase()),
   ].join(', ');
 
   /// "Mon 12 Oct", with the year when it is not [today]'s.
-  static String _date(CivilDate date, CivilDate today) =>
-      date.year == today.year
+  static String date(CivilDate date, CivilDate today) => date.year == today.year
       ? formatCivilDate(date)
       : '${formatCivilDate(date)} ${date.year}';
 
   static String week(DeadlineWeek w, CivilDate today) =>
-      'Week of ${_date(w.firstDay, today)}';
+      'Week of ${date(w.firstDay, today)}';
 
   static String deadlines(int n) => _count(n, 'deadline');
 
   static String overdueTasks(int n) => _count(n, 'task');
 
+  static String overdueSentence(int n) =>
+      n == 1 ? '1 task is overdue.' : '$n tasks are overdue.';
+
   static String deadlineSummary(DeadlineConcentration d, CivilDate today) {
-    final busiest = d.busiest;
-    final late = d.overdue.isEmpty
-        ? null
-        : d.overdue.length == 1
-        ? '1 task is overdue.'
-        : '${d.overdue.length} tasks are overdue.';
+    final late = d.overdue.isEmpty ? null : overdueSentence(d.overdue.length);
     if (d.weeks.isEmpty) {
       return late == null ? noDeadlines : 'No upcoming deadlines. $late';
     }
+    return [_upcoming(d, today), ?late].join(' ');
+  }
+
+  static String _upcoming(DeadlineConcentration d, CivilDate today) {
+    final busiest = d.busiest;
     if (d.weeks.length == 1) {
       final only = d.weeks.single;
       return '${deadlines(only.count)} in the week of '
-          '${_date(only.firstDay, today)}.';
+          '${date(only.firstDay, today)}.';
     }
     if (busiest != null) {
-      return 'Busiest: the week of ${_date(busiest.firstDay, today)}, with '
+      return 'Busiest: the week of ${date(busiest.firstDay, today)}, with '
           '${deadlines(busiest.count)}.';
     }
     final most = d.mostInOneWeek;
@@ -184,15 +194,58 @@ abstract final class InsightsCopy {
         : 'The busiest weeks have ${deadlines(most)} each.';
   }
 
-  static String estimate(TypeEstimate e) =>
-      '${_count(e.count, 'task')} · estimated '
-      '${minutes(e.estimatedMinutes)} · studied '
-      '${minutes(e.trackedMinutes)}';
+  static String _typeNoun(TaskType type, int n) => switch (type) {
+    TaskType.quiz => n == 1 ? 'quiz' : 'quizzes',
+    TaskType.other => n == 1 ? 'other task' : 'other tasks',
+    _ => n == 1 ? type.name : '${type.name}s',
+  };
+
+  /// The type whose totals differ most from its estimates; on a tie, the
+  /// first in the fixed type order [estimates] come in. Several tasks are
+  /// said to differ together, never each.
+  static String estimateFinding(List<TypeEstimate> estimates) {
+    if (estimates.isEmpty) return noEstimates;
+    var top = estimates.first;
+    for (final e in estimates.skip(1)) {
+      if (e.differenceMinutes.abs() > top.differenceMinutes.abs()) top = e;
+    }
+    final difference = top.differenceMinutes;
+    final several = top.count > 1;
+    if (difference == 0 && estimates.length > 1) {
+      return 'Studied time matched the estimated total for every type.';
+    }
+    final who =
+        '${top.count} finished ${_typeNoun(top.type, top.count)}'
+        '${several ? ' together' : ''}';
+    if (difference == 0) {
+      return '$who matched ${several ? 'their total' : 'its'} estimate.';
+    }
+    return '$who took ${minutes(difference.abs())} '
+        '${difference > 0 ? 'longer' : 'shorter'} than estimated.';
+  }
+
+  static List<String> _estimateParts(TypeEstimate e) {
+    final difference = e.differenceMinutes;
+    return [
+      _count(e.count, 'task'),
+      'estimated ${minutes(e.estimatedMinutes)}',
+      'studied ${minutes(e.trackedMinutes)}',
+      difference == 0
+          ? 'matched'
+          : '${minutes(difference.abs())} '
+                '${difference > 0 ? 'longer' : 'shorter'}',
+    ];
+  }
+
+  static String estimate(TypeEstimate e) => _estimateParts(e).join(' · ');
+
+  static String estimateLabel(TypeEstimate e) =>
+      spokenDurations([typePlural(e.type), ..._estimateParts(e)].join(', '));
 
   static String unscheduled(int tasks, int value) => tasks == 0
       ? allPlanned
       : '${_count(tasks, 'task')} ${tasks == 1 ? 'has' : 'have'} '
-            '${minutes(value)} of work with no session.';
+            '${minutes(value)} of work not planned yet.';
 
   static String shortfall(int value) => value == 0
       ? fits
@@ -215,15 +268,22 @@ abstract final class ReviewCopy {
   static bool isQuiet(LastSevenDays week) =>
       week.plannedMinutes == 0 && week.studiedMinutes == 0;
 
-  /// "2 deadlines in the next 7 days", on the page and on the card.
-  static String due(int n) => '${InsightsCopy.deadlines(n)} in the next 7 days';
+  /// "2 deadlines in the next 7 days.", on the page and on the card.
+  static String due(int n) =>
+      '${InsightsCopy.deadlines(n)} in the next 7 days.';
+
+  /// The days "Plan this week" plans, today to today + 6, with the year on a
+  /// day that is not in [today]'s.
+  static String planDates(CivilDate today) =>
+      'Plans ${InsightsCopy.date(today, today)} to '
+      '${InsightsCopy.date(today.addDays(6), today)}.';
 
   /// The card's one sentence. In a week with no time on record the deadlines
   /// are what there is to say.
   static String card(WeeklyReview review) {
     final count = review.comingUp.length;
     if (isQuiet(review.lastSevenDays) && count > 0) {
-      return '${due(count)}.';
+      return due(count);
     }
     return InsightsCopy.lastSevenSummary(review.lastSevenDays);
   }

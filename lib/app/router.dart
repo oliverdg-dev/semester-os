@@ -81,6 +81,7 @@ abstract final class Routes {
   /// Today).
   static const planWeeklyReview = 'plan.weekly';
   static const todayWeeklyReview = 'today.weekly';
+  static const insightsWeeklyReview = 'insights.weekly';
 
   // Forms pushed inside the Tasks tab (UX_FLOWS §1).
   static const taskNew = 'tasks.task.new';
@@ -445,6 +446,12 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
                 Routes.insights,
                 const InsightsScreen(),
                 extra: [
+                  GoRoute(
+                    path: 'weekly-review',
+                    name: Routes.insightsWeeklyReview,
+                    pageBuilder: (_, state) =>
+                        _page(state, const WeeklyReviewScreen()),
+                  ),
                   GoRoute(
                     path: 'task/:id',
                     name: Routes.insightsTaskEdit,

@@ -116,3 +116,23 @@ Future<String> seedBasic(PlanHarness h, {String subject = 'Biology'}) async {
   await h.addSession(task.id, '2026-10-14', 18, 0);
   return task.id;
 }
+
+/// Behind, on Tue 13 Oct 2026: nothing studied in the last 7 days though an
+/// hour was planned, an overdue task, and more work than study time before a
+/// deadline (25 h due Fri 16, an hour a day). Something studied in September
+/// keeps the charts on.
+Future<void> seedBehind(PlanHarness h) async {
+  await h.addDailyWindow(16 * 60, 17 * 60);
+  final s = await h.subjects.create(
+    const SubjectInput(name: 'Biology', colorIndex: 0),
+  );
+  final essay = await h.addTask(
+    'Essay',
+    estimate: 1500,
+    date: '2026-10-16',
+    subjectId: s.id,
+  );
+  await studiedSession(h, essay.id, '2026-09-01');
+  await h.addSession(essay.id, '2026-10-12', 16, 0);
+  await h.addTask('Lab report', date: '2026-10-09', subjectId: s.id);
+}

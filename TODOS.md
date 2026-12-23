@@ -275,6 +275,11 @@
 ## Phase 6 layout pass (2026-12-23)
 
 - `CupertinoTabBar` overflows at large text on narrow iPhones: 32 px at 320 dp with text scale 3.0, 18 px at 2.5 (`lib/core/widgets/adaptive_shell.dart`). `test/features/insights/insights_layout_test.dart` filters that one error; remove the filter with the fix.
+- Insights, keyboard on a small window: when "Retry" of the study-time check succeeds and work does not fit, focus moves to "Open Plan" at the top while the page stays scrolled, so the focused button is off screen (400x500: y = -736). Scroll it into view after the section has moved, with a test at 400x500 and 320x568 and an answer above 0. Left after two fix cycles (Phase 5 design gate).
+- Insights at the very end of the page: when a shortfall arrives the last section moves to the top and out of view (accepted, UX_FLOWS §9).
+- Durations are still read as "45 m" outside Insights and the weekly review: Plan strip, grid, agenda and tray, plan review, Today's next action and studied line, sessions, timer, session bar, tasks, quick add, onboarding. Use `spokenDurations` or a spoken label, never on a title someone typed.
+- `NavigationDrawerDestination` overflows by 52 px at text 3.0 on expanded Android in the test font.
+- No layout reads fold or hinge position.
 - The expanded Today's third region holds only the weekly review card; its "weekly load" (RESPONSIVE_DESIGN §2) is not built.
 
 ## Phase 7 follow-ups (2026-12-23)

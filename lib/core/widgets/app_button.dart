@@ -29,11 +29,13 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.expand = false,
     this.busy = false,
+    this.semanticLabel,
   }) : kind = AppButtonKind.filled,
        flush = false,
        destructive = false,
        icon = null,
-       iosIcon = null;
+       iosIcon = null,
+       focusNode = null;
 
   const AppButton.secondary({
     super.key,
@@ -42,10 +44,12 @@ class AppButton extends StatelessWidget {
     this.expand = false,
     this.busy = false,
   }) : kind = AppButtonKind.secondary,
+       semanticLabel = null,
        flush = false,
        destructive = false,
        icon = null,
-       iosIcon = null;
+       iosIcon = null,
+       focusNode = null;
 
   const AppButton.text({
     super.key,
@@ -56,11 +60,16 @@ class AppButton extends StatelessWidget {
     this.destructive = false,
     this.icon,
     this.iosIcon,
+    this.focusNode,
   }) : kind = AppButtonKind.text,
+       semanticLabel = null,
        busy = false;
 
   final AppButtonKind kind;
   final String label;
+
+  /// What a screen reader says instead of [label].
+  final String? semanticLabel;
 
   /// Null shows the button disabled.
   final VoidCallback? onPressed;
@@ -77,6 +86,9 @@ class AppButton extends StatelessWidget {
   final bool destructive;
   final IconData? icon;
   final IconData? iosIcon;
+
+  /// For a text button that focus is moved to or from.
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +116,7 @@ class AppButton extends StatelessWidget {
         Flexible(
           child: Text(
             label,
+            semanticsLabel: semanticLabel,
             textAlign: flush ? TextAlign.start : TextAlign.center,
           ),
         ),
@@ -128,6 +141,7 @@ class AppButton extends StatelessWidget {
       child: child,
     ),
     AppButtonKind.text => TextButton(
+      focusNode: focusNode,
       style: TextButton.styleFrom(
         padding: flush && !expand ? EdgeInsets.zero : null,
         alignment: flush && !expand
@@ -176,6 +190,7 @@ class AppButton extends StatelessWidget {
       case AppButtonKind.text:
         final aligned = flush && !expand;
         return CupertinoButton(
+          focusNode: focusNode,
           minimumSize: size,
           padding: aligned
               ? const EdgeInsets.symmetric(vertical: Space.sm)

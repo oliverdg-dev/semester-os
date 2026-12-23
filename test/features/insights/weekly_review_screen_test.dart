@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/insights/application/insights_providers.dart';
@@ -16,6 +17,9 @@ import '../../support/plan_ui.dart';
 import '../../support/review_ui.dart';
 import '../../support/today_ui.dart';
 import '../../support/ui_helpers.dart';
+
+/// For tests that count engine runs: only plans are left to run it.
+final _noCapacity = [capacityProvider.overrideWith((ref) async => null)];
 
 Finder _plan() => appButton(AppButtonKind.filled, 'Plan this week');
 
@@ -33,10 +37,17 @@ Future<PlanHarness> _open(
   Future<void> Function(PlanHarness h) seeding, {
   SchedulerRunner? runner,
   double height = 2000,
+  List<Override> overrides = const [],
 }) async {
   final h = todayHarness();
   await tester.runAsync(() => seeding(h));
-  await pumpPlan(tester, h, height: height, runner: runner);
+  await pumpPlan(
+    tester,
+    h,
+    height: height,
+    runner: runner,
+    overrides: overrides,
+  );
   await tapReviewLink(tester);
   return h;
 }
@@ -47,17 +58,17 @@ void main() {
       tester,
     ) async {
       await _open(tester, _deadlines);
-      expect(find.text(nb('45 m studied of 1 h planned')), findsOneWidget);
+      expect(find.text(nb('45 m studied of 1 h planned.')), findsOneWidget);
       expect(
         find.text('Studied time counts finished sessions.'),
         findsOneWidget,
       );
-      expect(find.text('2 deadlines in the next 7 days'), findsOneWidget);
+      expect(find.text('2 deadlines in the next 7 days.'), findsOneWidget);
       expect(find.text('Essay'), findsOneWidget);
       expect(find.text('Soon'), findsOneWidget);
       expect(find.text('Far'), findsNothing);
       expect(find.text('Overdue'), findsOneWidget);
-      expect(find.text('2 tasks'), findsOneWidget);
+      expect(find.text('2 tasks are overdue.'), findsOneWidget);
       // Overdue rows stand under the overdue heading, not in the count above.
       expect(
         tester.getTopLeft(find.text('Late')).dy,
@@ -74,7 +85,7 @@ void main() {
       tester,
     ) async {
       await _open(tester, seedReview);
-      expect(find.text('1 deadline in the next 7 days'), findsOneWidget);
+      expect(find.text('1 deadline in the next 7 days.'), findsOneWidget);
       expect(find.text('Overdue'), findsNothing);
     }, variant: bothPlatforms);
 
@@ -85,7 +96,7 @@ void main() {
         final essay = await seedReview(h);
         await h.tasks.complete(essay);
       });
-      expect(find.text('0 deadlines in the next 7 days'), findsOneWidget);
+      expect(find.text('0 deadlines in the next 7 days.'), findsOneWidget);
       expect(find.text('A quiet week'), findsNothing);
     }, variant: bothPlatforms);
 
@@ -107,9 +118,9 @@ void main() {
         await h.addTask('Late', date: '2026-10-09');
       });
       expect(find.text('A quiet week'), findsOneWidget);
-      expect(find.text('1 deadline in the next 7 days'), findsOneWidget);
+      expect(find.text('1 deadline in the next 7 days.'), findsOneWidget);
       expect(find.text('Soon'), findsOneWidget);
-      expect(find.text('1 task'), findsOneWidget);
+      expect(find.text('1 task is overdue.'), findsOneWidget);
       expect(find.text('Late'), findsOneWidget);
     }, variant: bothPlatforms);
 
@@ -130,9 +141,14 @@ void main() {
           await h.addTask('Task ${'$i'.padLeft(2, '0')}', date: '2026-10-19');
         }
       }, height: 800);
-      expect(find.text('60 deadlines in the next 7 days'), findsOneWidget);
+      expect(find.text('60 deadlines in the next 7 days.'), findsOneWidget);
       expect(_plan().hitTestable(), findsOneWidget);
-      await tester.ensureVisible(find.text('Task 59'));
+      // Rows are built as they are reached.
+      await tester.scrollUntilVisible(
+        find.text('Task 59'),
+        400,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.pumpAndSettle();
       expect(find.text('Task 59').hitTestable(), findsOneWidget);
       expect(_plan().hitTestable(), findsOneWidget);
@@ -142,7 +158,7 @@ void main() {
       final h = await _open(tester, seedReview);
       await seed(tester, () => h.addTask('New one', date: '2026-10-15'));
       await tester.pumpAndSettle();
-      expect(find.text('2 deadlines in the next 7 days'), findsOneWidget);
+      expect(find.text('2 deadlines in the next 7 days.'), findsOneWidget);
       expect(find.text('New one'), findsOneWidget);
     }, variant: bothPlatforms);
   });
@@ -237,6 +253,7 @@ void main() {
       await _open(
         tester,
         seedReview,
+        overrides: _noCapacity,
         runner: (input) async {
           runs++;
           return sched.plan(input);
@@ -312,6 +329,7 @@ void main() {
       await pumpHome(
         tester,
         h,
+        overrides: _noCapacity,
         runner: (input) async {
           runs++;
           return sched.plan(input);

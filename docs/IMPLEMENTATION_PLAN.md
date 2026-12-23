@@ -15,7 +15,7 @@ Companion docs: [ARCHITECTURE](ARCHITECTURE.md) · [SCHEDULING_ALGORITHM](SCHEDU
 | 2. Database and core data | Done (2026-12-24) |
 | 3. Scheduling engine | **Done** (2026-10-13) |
 | 4. Dashboard, planner, sessions | Done (2026-12-24); device gaps listed in its summary |
-| 5. Rescheduling and insights | Every item built; design gate fixes uncommitted, waiting for the owner on one keyboard focus fix |
+| 5. Rescheduling and insights | Every item built and design gate run; open: device check of the gate fixes, suggestion wording (owner), summary |
 | 6-9 | Not started |
 
 ## 0. Repository audit (2026-10-12)
@@ -182,6 +182,8 @@ Phase 5 device check, 2026-12-23, on `1111f19`: Pixel Fold emulator unfolded, da
 Phase 5 security review (built-in `/security-review`, 2026-12-23, `1111f19`): no high or medium findings. By reading only, no build or device; release permissions inferred from the source manifest and debug output. Noted, below the bar: another installed Android app can open a route by explicit intent; every route only reads until the student taps.
 
 Phase 5 `/cso` (2026-12-23, run `1798039635835-12ce6420bc312fa4`, diff `73cfa4a..3480b18`, daily, offline): no supported findings; completeness partial. Gaps: no scanner ran, no advisory lookup for locked packages, third-party package source and GitHub repository settings not read, agent configuration excluded from the snapshot, no device test of a route opened by another app.
+
+Phase 5 design gate, 2026-12-23 to 24: `/impeccable critique` 26/40 (two isolated reviewers) and native audit 16/20, tasteskill pre-flight applied by the reviewer. All findings fixed (`insights_gate_test.dart`, six new goldens) except: the suggestion wording, which can be untrue and waits for the owner. Independent QA: FAIL (names altered for screen readers, stale docs), FAIL (a recheck shown as "Checking"), then FAIL on one point after fix cycle 2: keyboard focus can land off screen after "Retry" on a small window. The two-cycle limit was reached, so it is logged in TODOS.md for the Phase 6 layout pass. `./tool/check.sh`: 5194 app + 459 scheduler tests, all passed. These fixes are not yet seen on a device.
 
 Audit of the whole repository (`/ponytail-audit`, 2026-12-23): no must-fix. Fixed: the recovery screen shows the backup's date, the effort rule runs once, ten unused members deleted. Open: `Motion` tokens are unused (Phase 6). `/ponytail-debt`: no `shortcut:` or `ponytail:` comments in the code.
 
