@@ -21,8 +21,7 @@ abstract final class TodayCopy {
 
   /// A day-level test, the same as the Tasks row's "Overdue since": a task due
   /// today is not overdue until today is over.
-  static bool isOverdue(Task task, CivilDate today) =>
-      task.deadline.date.isBefore(today);
+  static bool isOverdue(Task task, CivilDate today) => task.isOverdueOn(today);
 
   /// First supporting line: the task. A late task is "Overdue", not "next".
   static String nextDeadline(Task task, CivilDate today) =>

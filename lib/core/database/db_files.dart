@@ -54,6 +54,16 @@ class DbFiles {
           ).status ==
           DbGuardStatus.ok;
 
+  /// When the backup was written, in the device's time zone; null when the
+  /// file system cannot say.
+  DateTime? get backupTime {
+    try {
+      return File(backupPath).lastModifiedSync();
+    } on FileSystemException {
+      return null;
+    }
+  }
+
   /// "Start fresh": moves the database, `-wal`, `-shm` and `-journal` together to a
   /// timestamped name (`semesteros.20261013T101530Z.db` plus sidecars, which
   /// keeps them a set SQLite could open). Files that do not exist are skipped.

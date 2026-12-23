@@ -233,4 +233,12 @@ void main() {
   test('createBackup is false when there is no database', () {
     expect(files.createBackup(), isFalse);
   });
+
+  test('backupTime is the backup file date, null without one', () {
+    expect(files.backupTime, isNull);
+    File(files.backupPath)
+      ..writeAsStringSync('x')
+      ..setLastModifiedSync(DateTime(2026, 3, 6, 12));
+    expect(files.backupTime, DateTime(2026, 3, 6, 12));
+  });
 }

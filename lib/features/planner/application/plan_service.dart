@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:semester_scheduler/semester_scheduler.dart' as sched;
 
 import '../../../core/database/repository_support.dart';
+import '../../../core/errors/error_log.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
@@ -30,6 +31,7 @@ class PlanService {
     required this._zone,
     required this._config,
     this._runner = runSchedulerInIsolate,
+    this._errorLog,
     IdGenerator? ids,
   }) : _ids = ids ?? newId;
 
@@ -38,6 +40,7 @@ class PlanService {
   final ZoneConverter _zone;
   final sched.SchedulerConfig _config;
   final SchedulerRunner _runner;
+  final ErrorLog? _errorLog;
   final IdGenerator _ids;
 
   final _committing = ValueNotifier<bool>(false);
@@ -137,6 +140,26 @@ class PlanService {
       );
     } finally {
       if (!_disposed) _generating.value--;
+    }
+  }
+
+  /// The engine's whole-term capacity report over what is stored now, without
+  /// making a proposal (Insights, "work beyond available time"). Null when the
+  /// engine fails: unknown, never zero. A database failure passes through.
+  Future<sched.CapacitySummary?> capacity() async {
+    final snapshot = await _repository.snapshot();
+    try {
+      final input = buildSchedulerInput(
+        snapshot,
+        nowUtcMs: toEpochMs(_clock.now()),
+        zone: sched.OffsetZoneConverter(_zone.offsetAt),
+        config: _config,
+      );
+      return (await _runner(input)).capacity;
+    } on Object catch (error) {
+      // No stack: code and type are enough.
+      _errorLog?.record(error);
+      return null;
     }
   }
 

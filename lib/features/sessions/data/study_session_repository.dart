@@ -15,6 +15,11 @@ import '../domain/session_state_machine.dart';
 import '../domain/study_now.dart';
 import '../domain/study_session.dart';
 
+/// The significant-difference rule's answer for a finished session, given
+/// inside the transaction that saves it. Act on it only after the write
+/// returned: it may still roll back.
+typedef EffortJudged = void Function(StudySession done, bool significant);
+
 /// Reads and writes study sessions (ARCHITECTURE §3, §5, §7). Every read hides
 /// soft-deleted rows; writes run in one transaction and fail with a coded
 /// [Failure]. It stores and reads the columns, runs the lifecycle (start,
@@ -215,6 +220,7 @@ class StudySessionRepository {
     String id, {
     SwitchMode? switchMode,
     int? finishedMinutes,
+    EffortJudged? onEffort,
   }) async {
     _requireMinutes(finishedMinutes);
     return runWrite(_db, () async {
@@ -227,6 +233,7 @@ class StudySessionRepository {
         keeping: id,
         switchMode: switchMode,
         finishedMinutes: finishedMinutes,
+        onEffort: onEffort,
       );
       final started = await _apply(target, SessionCommand.start);
       await markTaskInProgress(_db, started.taskId, nowMs(_clock));
@@ -249,7 +256,11 @@ class StudySessionRepository {
   /// active or paused -> completed. [actualMinutes] defaults to the elapsed
   /// time rounded to the nearest minute; 0 is allowed ("I didn't really
   /// study"). The long-running guard is the service's job, not this layer's.
-  Future<StudySession> complete(String id, {int? actualMinutes}) async {
+  Future<StudySession> complete(
+    String id, {
+    int? actualMinutes,
+    EffortJudged? onEffort,
+  }) async {
     _requireMinutes(actualMinutes);
     return runWrite(
       _db,
@@ -257,19 +268,25 @@ class StudySessionRepository {
         await _requireLive(id),
         SessionCommand.complete,
         actualMinutes: actualMinutes,
+        onEffort: onEffort,
       ),
     );
   }
 
   /// planned, active or paused -> skipped. [actualMinutes] is "Studied some"
   /// minutes, 0 for "Didn't start".
-  Future<StudySession> skip(String id, {int actualMinutes = 0}) async {
+  Future<StudySession> skip(
+    String id, {
+    int actualMinutes = 0,
+    EffortJudged? onEffort,
+  }) async {
     _requireMinutes(actualMinutes);
     return runWrite(_db, () async {
       final skipped = await _apply(
         await _requireLive(id),
         SessionCommand.skip,
         actualMinutes: actualMinutes,
+        onEffort: onEffort,
       );
       await recordAttention(_db, [
         AttentionReason(AttentionKind.sessionSkipped, id),
@@ -347,6 +364,7 @@ class StudySessionRepository {
     required DateTime end,
     SwitchMode? switchMode,
     int? finishedMinutes,
+    EffortJudged? onEffort,
   }) async {
     if (!end.isAfter(start)) {
       throw const InvalidInputFailure([
@@ -363,6 +381,7 @@ class StudySessionRepository {
         keeping: null,
         switchMode: switchMode,
         finishedMinutes: finishedMinutes,
+        onEffort: onEffort,
       );
 
       final startMs = toEpochMs(start);
@@ -471,16 +490,22 @@ class StudySessionRepository {
     required String? keeping,
     required SwitchMode? switchMode,
     required int? finishedMinutes,
+    required EffortJudged? onEffort,
   }) async {
     final row = await _liveQuery().getSingleOrNull();
     if (row == null || row.id == keeping) return;
     if (switchMode == null) {
       throw LiveSessionExistsFailure(liveSessionId: row.id);
     }
-    await _apply(sessionFromRow(row), switch (switchMode) {
-      SwitchMode.park => SessionCommand.park,
-      SwitchMode.finish => SessionCommand.complete,
-    }, actualMinutes: finishedMinutes);
+    await _apply(
+      sessionFromRow(row),
+      switch (switchMode) {
+        SwitchMode.park => SessionCommand.park,
+        SwitchMode.finish => SessionCommand.complete,
+      },
+      actualMinutes: finishedMinutes,
+      onEffort: onEffort,
+    );
   }
 
   /// Runs [command] through the state machine and writes the result. An
@@ -489,6 +514,7 @@ class StudySessionRepository {
     StudySession session,
     SessionCommand command, {
     int? actualMinutes,
+    EffortJudged? onEffort,
   }) async {
     final SessionPatch patch;
     try {
@@ -521,28 +547,31 @@ class StudySessionRepository {
     final stored = sessionFromRow(changed.single);
     if (command == SessionCommand.complete ||
         (command == SessionCommand.skip && (actualMinutes ?? 0) > 0)) {
-      await _recordEffort(stored);
+      final significant = await _recordEffort(stored);
+      onEffort?.call(stored, significant);
     }
     return stored;
   }
 
   /// The significant-difference rule (Settings > Planning defaults), recorded
-  /// with the minutes it judges.
-  Future<void> _recordEffort(StudySession done) async {
+  /// with the minutes it judges. True when the difference is significant.
+  Future<bool> _recordEffort(StudySession done) async {
     final defaults = await SettingsRepository(
       _db,
       clock: _clock,
     ).planningDefaults();
-    if (isSignificantDifference(
+    final significant = isSignificantDifference(
       plannedMinutes: done.plannedMinutes,
       actualMinutes: done.actualMinutes ?? 0,
       pct: defaults.significantDiffPct,
       minutes: defaults.significantDiffMinutes,
-    )) {
+    );
+    if (significant) {
       await recordAttention(_db, [
         AttentionReason(AttentionKind.effortDifference, done.id),
       ]);
     }
+    return significant;
   }
 
   Future<StudySession> _requireLive(String id) async =>

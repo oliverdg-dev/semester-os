@@ -369,10 +369,16 @@ void main() {
       (tester) async {
         createHealthyDb(files.dbPath, rows: 3, version: 5);
         createHealthyDb(files.backupPath, rows: 8, schemaTables: true);
+        File(files.backupPath).setLastModifiedSync(DateTime(2020, 3, 6, 12));
         final initial = await tester.runAsync(open);
         expect(initial!.failure, isA<DatabaseTooNewFailure>());
         expect(initial.canRestore, isTrue);
         await pumpHost(tester, initial);
+        // The guard's look at the backup did not touch its date.
+        expect(
+          find.text('Use the backup saved on this device on Fri 6 Mar 2020.'),
+          findsOneWidget,
+        );
 
         await tester.tap(find.text('Restore from a backup'));
         await settleUntil(tester, find.text('app is running'));

@@ -34,9 +34,13 @@ int roundUpToMinutes(int utcMs, int minutes) {
 /// The horizon for a run (SCHEDULING_ALGORITHM §3).
 ///
 /// Defaults: starts today (the civil date of [nowUtcMs] in [zone]) and ends at
-/// `max(latest deadline date, today + 6)`, capped at
-/// `today + config.defaultHorizonCapDays`. A deadline in the past never pulls
-/// the end earlier than today + 6. With no tasks the horizon is today..today+6.
+/// `max(latest deadline date, today + 6, latest date of an upcoming planned
+/// session a plan may replace)`, capped at
+/// `today + config.defaultHorizonCapDays`. The last term matters when a
+/// deadline moves earlier or a task is completed: without it the old sessions
+/// would sit beyond the new horizon, count as planned work and never be
+/// replaced. A deadline in the past never pulls the end earlier than
+/// today + 6. With no tasks and no sessions the horizon is today..today+6.
 ///
 /// An explicit [explicitStart] or [explicitEnd] replaces that default and is
 /// not capped (the caller chose it). If the end ends up before the start, the
@@ -46,6 +50,7 @@ Horizon resolveHorizon({
   required int nowUtcMs,
   required Iterable<PlanTask> tasks,
   required SchedulerConfig config,
+  Iterable<ExistingSession> sessions = const [],
   CivilDate? explicitStart,
   CivilDate? explicitEnd,
 }) {
@@ -56,6 +61,16 @@ Horizon resolveHorizon({
     var latest = today.addDays(minimumHorizonDaysAfterToday);
     for (final t in tasks) {
       if (t.deadline.date.isAfter(latest)) latest = t.deadline.date;
+    }
+    for (final s in sessions) {
+      if (s.status != SessionStatus.planned ||
+          s.isPinned ||
+          s.isAdHoc ||
+          s.plannedStartUtcMs < nowUtcMs) {
+        continue;
+      }
+      final date = zone.fromInstant(s.plannedStartUtcMs).date;
+      if (date.isAfter(latest)) latest = date;
     }
     final cap = today.addDays(config.defaultHorizonCapDays);
     end = latest.isAfter(cap) ? cap : latest;

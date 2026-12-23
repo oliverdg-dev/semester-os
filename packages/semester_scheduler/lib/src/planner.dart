@@ -40,6 +40,7 @@ ScheduleResult plan(SchedulerInput input) {
     zone: zone,
     nowUtcMs: input.nowUtcMs,
     tasks: input.tasks,
+    sessions: input.sessions,
     config: config,
     explicitStart: input.horizonStart,
     explicitEnd: input.horizonEnd,

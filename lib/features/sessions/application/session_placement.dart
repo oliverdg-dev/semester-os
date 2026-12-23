@@ -40,8 +40,6 @@ final class PlacementCheck {
 
   /// Refused with SEM-SESSION-004 (outside study times or inside a busy time).
   bool get blockedByStudyTimes => outsideStudyTimes || insideBusyTime;
-
-  bool get isBlocked => blockedByOverlap || blockedByStudyTimes;
 }
 
 /// Checks `[startUtcMs, endUtcMs)` for [session] against everything else.

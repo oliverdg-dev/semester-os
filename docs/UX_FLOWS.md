@@ -107,7 +107,7 @@ When 2 or more sessions slipped by and no plan has been accepted since ("since t
 
 **Weekly repeat** (new tasks only): the "Repeat weekly" switch reveals "Repeat until" (a date) and the live preview "Creates 10 tasks, Mondays 09:00, until Dec 15" ("Mondays, end of day" for a date-only deadline; "Creates 1 task" when the end is within the first week). The first task is on the deadline date, then one every 7 days while the date is not after the end date. At most 26 tasks: 27 or more is refused (the preview still says what was asked, Save shows the error), as is an end before the first deadline. The tasks are independent: each is its own task with its own milestones (copied unchecked after the first), created in one transaction (all or none). Deadlines are civil values, so every task keeps the first one's time of day across daylight saving changes (09:00 stays 09:00 on the wall clock; the instants are 7 days plus or minus an hour apart). A time that does not exist on one date (02:30 on a spring-forward day) stays as entered and moves to the first valid minute only when something needs the instant. Snackbar "10 tasks added."
 
-**Progress:** tracked minutes (completed and skipped sessions) / estimate as a bar with "1 h 45 m of 2 h" under it (no "tracked", no percentage; a screen reader says "Studied 1 h 45 m of 2 h estimated"). The bar never passes full; over the estimate the numbers say how far ("3 h of 1 h"). Milestones are counted separately and show "2 of 5 done", with no effect on the bar. Task rows show the time line once something is tracked and the milestone line once there are milestones; the edit form always has a Progress section ("0 m of 2 h") whose milestone count follows the checkboxes. Status becomes In progress automatically on the first session start (`TaskRepository.markInProgress`, or `markTaskInProgress` inside the session service's transaction; the UI trigger arrives with sessions in Phase 4). Later starts and a Completed task change nothing. Completing sets Completed; "Reopen" returns it to Incomplete.
+**Progress:** tracked minutes (completed and skipped sessions) / estimate as a bar with "1 h 45 m of 2 h" under it (no "tracked", no percentage; a screen reader says "Studied 1 h 45 m of 2 h estimated"). The bar never passes full; over the estimate the numbers say how far ("3 h of 1 h"). Milestones are counted separately and show "2 of 5 done", with no effect on the bar. Task rows show the time line once something is tracked and the milestone line once there are milestones; the edit form always has a Progress section ("0 m of 2 h") whose milestone count follows the checkboxes. Status becomes In progress automatically on the first session start (`markTaskInProgress` inside the session repository's start transaction). Later starts and a Completed task change nothing. Completing sets Completed; "Reopen" returns it to Incomplete.
 
 **Unsaved changes:** leaving any form (quick add, task, subject, planning defaults) with edits asks "Discard changes?" ("Your changes haven't been saved.") with "Keep editing" / "Discard". Keep editing leaves every field as it was. "Edits" means a difference from how the form opened: typing and then restoring the text is no change, and an estimate that only followed the type is no change. Covered: the back button and chevron, Android back and predictive back, and the iOS edge swipe (Flutter turns the native swipe off for a page that vetoes leaving, so with edits the guard adds its own left-edge swipe that opens the prompt; without edits the native swipe works). Saving closes without asking; a failed save keeps the prompt armed.
 
@@ -197,13 +197,28 @@ Seven day rows, each with time-range chips ("18:00–21:00") and "+ Add"; "Copy 
 Reachable from Plan at any time and as the Today secondary card on weekStartDay (all day, hidden after dismiss or after "Plan this week" is accepted).
 - "Last 7 days: {studied} studied of {planned} planned"
 - "Coming up: {n} deadlines" (overdue listed separately)
-- Action "Plan this week" → proposal for today to today + 6.
+- Action "Plan this week" → proposal for today to today + 6. Sessions after those seven days are not touched. If one of them now ends after its task's deadline, "Your plan needs attention" stays after Accept, until a plan replaces it. Regenerate keeps the week; a new plan from the banner or the Plan screen uses the default range.
+
+Definitions (2026-12-23):
+- "Last 7 days" is today - 6 to today. Studied: minutes recorded on completed and skipped sessions, on the day the session started (else was planned). A running, paused or parked session counts once it is finished, so this can be lower than Today's "studied today" line. Planned: planned minutes on the planned day, missed and skipped included, "Study now" excluded, pinned sessions still ahead of a completed task excluded.
+- "Coming up": open tasks due today to today + 6. A task due earlier today is still here; overdue starts the next day, as on Today and Tasks. Overdue tasks are listed separately.
+- The Today card shows on the Settings week-start day.
 
 ## 9. Insights
 
 - Planned vs studied (7 paired bars), workload by subject (horizontal bars), deadline concentration (list by week with counts), estimate vs actual (per type, plain text).
 - Calibration card (≥ 3 qualifying tasks of a type): "Your Assignments usually take about 2 h 45 m. Use that for new ones?" Buttons "Use 2 h 45 m" / "Not now".
 - Every chart has a one-sentence summary above it.
+
+Definitions (2026-12-23):
+- Charts need at least one session with recorded study time, ever.
+- Planned vs studied: the same "Last 7 days" as §8.
+- Workload by subject: two figures per subject ("No subject" included). Scheduled: minutes left on planned sessions of open tasks that have not ended, including one that should have started (a missed one counts as unplanned; a running or paused session is in neither figure). Unplanned: the Plan tray's rule. Largest total first, then name, "No subject" after named subjects; subjects with nothing ahead are left out.
+- Deadline concentration: open tasks by the week of the deadline (week-start setting), in date order; overdue tasks as their own group. Busiest week: most deadlines, the earliest week on a tie; the overdue group does not compete.
+- Estimate vs actual: completed tasks with at least 1 tracked minute, per type: count, estimated and tracked totals.
+- Unscheduled work: the Plan tray's tasks and total.
+- Work beyond available time: the planner's whole-term shortfall. When the planner fails it reads as unknown, never as zero.
+- Calibration: completed after the last apply (strictly), at least 1 tracked minute, at least 3 per type. Suggestion = current default x (tracked / estimated), nearest 5 (halves up), 15-480. No card when that equals the current default. "Not now" hides it until 3 more tasks qualify than were shown. If the data changed so that the number differs, "Use" writes nothing and the card shows the new number.
 
 ## 10. Backup and restore
 
@@ -217,7 +232,7 @@ Shown instead of the app when the data file is refused at start, or when corrupt
 
 When a new version cannot update the data (no backup could be written, or the update failed and was undone) the message is "Couldn't update your data. It is safe and unchanged." plus "You can try again now.", or only when the device is out of storage "Your device is out of storage. Free up some space, then try again.", and the list starts with "Try again"; there is no "Restore from a backup".
 
-- "Restore from a backup" ("Use the backup saved on this device."): present only when a backup file exists and passes the same integrity check; absent otherwise, so every visible control works. Moves the current files aside, installs the backup (which stays), reopens the app.
+- "Restore from a backup" ("Use the backup saved on this device on Fri 16 Oct.", the day the backup file was last written in the device's zone, with the year when it is not the current one; "Use the backup saved on this device." when the date cannot be read; the backup is written only before a database upgrade, so it can be months old): present only when a backup file exists and passes the same integrity check; absent otherwise, so every visible control works. Moves the current files aside, installs the backup (which stays), reopens the app.
 - "Start fresh" ("Your current data stays saved as a file; nothing is deleted."): moves the database and its `-wal`, `-shm` and `-journal` files together to a timestamped name, then opens an empty database.
 - "Show details" / "Hide details": reveals "Error code SEM-DB-001" and nothing else (no file content, no version dump).
 

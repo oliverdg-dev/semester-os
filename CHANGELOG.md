@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 5: Rescheduling and insights (in progress)
+
+- Added: the figures behind Insights and the weekly review, and the rule that suggests a better default estimate. No screens yet.
+- Fixed: after a deadline moved earlier, old sessions past it could stay in the next plan and hide work that still needed time.
+- Changed: figures and missed sessions follow local midnight while the app is open.
+- Changed: "Restore from a backup" says when the backup was made.
+- Fixed: a read error right after saving a session could make the saved session look failed.
+
 ### Phase 4: Dashboard, planner, sessions (in progress)
 - Plan generation off the UI thread, a diff against the current plan, and an all-or-nothing Accept that refuses stale proposals (data changed, or a session start already passed); study times and sessions data layer.
 - Study sessions logic: start, pause, resume, complete and skip with an exact elapsed model (restarts, clock changes, midnight), switching between sessions, a long-session check, pin and edit time, Study now, missed sessions, recalculation on resume or a time-zone change, and the "plan needs attention" triggers.

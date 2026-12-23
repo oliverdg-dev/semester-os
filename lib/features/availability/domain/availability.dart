@@ -35,8 +35,6 @@ final class StudyWindow {
   final bool isEnabled;
   final DateTime createdAt;
   final DateTime updatedAt;
-
-  int get lengthMinutes => endMinute - startMinute;
 }
 
 /// Whether two days hold the same study times (start, end and on/off), in any

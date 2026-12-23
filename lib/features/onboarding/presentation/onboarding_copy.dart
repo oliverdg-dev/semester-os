@@ -27,7 +27,6 @@ abstract final class OnboardingCopy {
       'A preset replaces the times on its days. You can change study times '
       'any time in Settings.';
   static const custom = 'Custom times';
-  static const customSubtitle = 'Set your own times for each day';
   static const customFooter =
       'Opens the study times editor, the same one as in Settings.';
   static const continueLabel = 'Continue';

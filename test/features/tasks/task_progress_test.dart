@@ -5,6 +5,7 @@ import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/domain/validation.dart';
 import 'package:semester_os/core/errors/failure.dart';
 import 'package:semester_os/core/time/civil_time.dart';
+import 'package:semester_os/features/tasks/data/task_repository.dart';
 import 'package:semester_os/features/tasks/domain/milestone.dart';
 import 'package:semester_os/features/tasks/domain/task.dart';
 import 'package:semester_os/features/tasks/domain/task_progress.dart';
@@ -46,6 +47,22 @@ Future<List<Map<String, Object?>>> milestoneRows(RepoHarness h) async => [
     r.data,
 ];
 
+/// What a session start does to the task, with the row read back.
+Future<Task> _started(RepoHarness h, String id) async {
+  await markTaskInProgress(h.db, id, h.now.millisecondsSinceEpoch);
+  return (await h.tasks.find(id))!;
+}
+
+/// [task] as an edit form would save it with [milestones] as the checklist.
+TaskInput _withChecklist(Task task, List<MilestoneInput> milestones) =>
+    TaskInput(
+      title: task.title,
+      type: task.type,
+      deadline: task.deadline,
+      estimatedMinutes: task.estimatedMinutes,
+      milestones: milestones,
+    );
+
 void main() {
   group('TaskProgress: tracked minutes against the estimate', () {
     test('no sessions: 0 %, nothing tracked', () {
@@ -53,22 +70,16 @@ void main() {
       expect(p.fraction, 0);
       expect(p.percent, 0);
       expect(p.hasTrackedTime, isFalse);
-      expect(p.isOverEstimate, isFalse);
     });
 
     test('half way, exactly done, and over 100 %', () {
       expect(progress(60, 120).fraction, 0.5);
       expect(progress(60, 120).percent, 50);
       final done = progress(120, 120);
-      expect(
-        (done.fraction, done.percent, done.isOverEstimate),
-        (1.0, 100, false),
-      );
+      expect((done.fraction, done.percent), (1.0, 100));
       final over = progress(180, 120);
       expect(over.fraction, 1.0, reason: 'the bar never passes full');
       expect(over.percent, 150, reason: 'the number tells the truth');
-      expect(over.isOverEstimate, isTrue);
-      expect(progress(121, 120).isOverEstimate, isTrue);
     });
 
     test('a zero or invalid estimate never divides by zero', () {
@@ -77,7 +88,6 @@ void main() {
         expect(p.fraction, 0);
         expect(p.percent, 0);
         expect(p.fraction.isNaN, isFalse);
-        expect(p.isOverEstimate, isFalse);
       }
     });
 
@@ -129,7 +139,7 @@ void main() {
     });
   });
 
-  group('TaskRepository.markInProgress (the session service calls this)', () {
+  group('markTaskInProgress (a session start calls this)', () {
     test(
       'the first session start sets In progress and leaves the rest',
       () async {
@@ -137,7 +147,7 @@ void main() {
         final t = await h.tasks.create(taskInput('Essay'));
         expect(t.status, TaskStatus.incomplete);
         h.advance(const Duration(minutes: 5));
-        final started = await h.tasks.markInProgress(t.id);
+        final started = await _started(h, t.id);
         expect(started.status, TaskStatus.inProgress);
         expect(started.completedAt, isNull);
         expect(started.title, 'Essay');
@@ -148,9 +158,9 @@ void main() {
     test('a second start changes nothing, not even updatedAt', () async {
       final h = RepoHarness();
       final t = await h.tasks.create(taskInput('Essay'));
-      final first = await h.tasks.markInProgress(t.id);
+      final first = await _started(h, t.id);
       h.advance(const Duration(minutes: 5));
-      final second = await h.tasks.markInProgress(t.id);
+      final second = await _started(h, t.id);
       expect(second.status, TaskStatus.inProgress);
       expect(second.updatedAt, first.updatedAt);
     });
@@ -160,7 +170,7 @@ void main() {
       final t = await h.tasks.create(taskInput('Essay'));
       final done = await h.tasks.complete(t.id);
       h.advance(const Duration(minutes: 5));
-      final after = await h.tasks.markInProgress(t.id);
+      final after = await _started(h, t.id);
       expect(after.status, TaskStatus.completed);
       expect(after.completedAt, done.completedAt);
     });
@@ -169,20 +179,14 @@ void main() {
       final h = RepoHarness();
       final t = await h.tasks.create(taskInput('Essay'));
       await h.tasks.delete(t.id);
-      await expectLater(
-        h.tasks.markInProgress(t.id),
-        throwsA(isA<NotFoundFailure>()),
-      );
-      await expectLater(
-        h.tasks.markInProgress('nope'),
-        throwsA(isA<NotFoundFailure>()),
-      );
+      await expectLater(_started(h, t.id), throwsA(isA<NotFoundFailure>()));
+      await expectLater(_started(h, 'nope'), throwsA(isA<NotFoundFailure>()));
     });
 
     test('completing an in-progress task and reopening it returns it to Incomplete', () async {
       final h = RepoHarness();
       final t = await h.tasks.create(taskInput('Essay'));
-      await h.tasks.markInProgress(t.id);
+      await _started(h, t.id);
       expect((await h.tasks.complete(t.id)).status, TaskStatus.completed);
       expect((await h.tasks.reopen(t.id)).status, TaskStatus.incomplete);
     });
@@ -374,7 +378,7 @@ void main() {
       h.advance(const Duration(minutes: 1));
       await h.tasks.update(
         t.id,
-        TaskInput.fromTask(t).replaceMilestones([
+        _withChecklist(t, [
           MilestoneInput(id: three.id, title: 'three!', isCompleted: true),
           MilestoneInput(id: one.id, title: 'one'),
           const MilestoneInput(title: 'four'),
@@ -429,9 +433,7 @@ void main() {
         await expectLater(
           h.tasks.update(
             b.id,
-            TaskInput.fromTask(
-              b,
-            ).replaceMilestones([MilestoneInput(id: a1.id, title: 'stolen')]),
+            _withChecklist(b, [MilestoneInput(id: a1.id, title: 'stolen')]),
           ),
           throwsA(isA<NotFoundFailure>()),
         );

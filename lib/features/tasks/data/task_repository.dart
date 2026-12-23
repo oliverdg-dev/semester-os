@@ -307,15 +307,6 @@ class TaskRepository {
     return taskFromRow(changed.single);
   });
 
-  /// Records that a session of the task started: the first one turns
-  /// Incomplete into In progress; later ones, and a Completed task, change
-  /// nothing (UX_FLOWS §4). The session service calls this, or
-  /// [markTaskInProgress] inside its own transaction, when a session starts.
-  Future<Task> markInProgress(String id) => _write(() async {
-    await markTaskInProgress(_db, id, nowMs(_clock));
-    return taskFromRow(await _liveRow(id));
-  });
-
   /// What deleting the task would remove, for the confirmation dialog.
   Future<TaskDeletionImpact> deletionImpact(String id) async {
     final s = _db.studySessions;

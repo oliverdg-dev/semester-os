@@ -60,7 +60,8 @@ final class RecomputeEvent {
 /// app came back, so derived state is recomputed: missed sessions, Today,
 /// nudges (ARCHITECTURE §6). Independent of the widget lifecycle: [check] is
 /// plain code with an injected clock, zone and probe; [LifecycleRecompute]
-/// calls it on resume, and a screen with a midnight timer may call it too.
+/// calls it on resume, and between [follow] and [unfollow] one timer calls it
+/// at the next local midnight.
 ///
 /// Planned sessions are instants and keep their meaning across a zone change;
 /// civil values (deadlines, study times, busy times) keep their local
@@ -84,13 +85,38 @@ class RecomputeService {
 
   late CivilDate _date;
   late TimeZoneReading _reading;
+  Timer? _midnight;
+  bool _following = false;
+
+  /// Keeps one timer on the next local midnight, moved by every [check] (so a
+  /// resume, a zone change or a clock change re-aims it). A change of zone or
+  /// clock is only noticed by a check; nothing polls for it.
+  void follow() {
+    _following = true;
+    _arm();
+  }
+
+  /// No timer until [follow] again (the app is in the background).
+  void unfollow() {
+    _following = false;
+    _midnight?.cancel();
+    _midnight = null;
+  }
+
+  void _arm() {
+    _midnight?.cancel();
+    final now = _clock.now().toUtc().millisecondsSinceEpoch;
+    final tomorrow = _zone.fromInstant(now).date.addDays(1);
+    final wait = _zone.toInstant(CivilDateTime(tomorrow, 0)) - now;
+    // Never zero, so a strange zone rule cannot spin.
+    _midnight = Timer(Duration(milliseconds: wait > 0 ? wait : 1000), check);
+  }
 
   /// Every recompute, in order.
   Stream<RecomputeEvent> get events => _events.stream;
 
   /// The local date and zone seen last.
   CivilDate get lastDate => _date;
-  TimeZoneReading get lastZone => _reading;
 
   /// Compares now with what was seen last and publishes an event when there is
   /// a reason: [resumed] (the app returned to the foreground, always a
@@ -110,6 +136,7 @@ class RecomputeService {
     };
     _date = date;
     _reading = reading;
+    if (_following) _arm();
     if (reasons.isEmpty) return null;
     final event = RecomputeEvent(
       reasons: reasons,
@@ -121,7 +148,10 @@ class RecomputeService {
     return event;
   }
 
-  void dispose() => unawaited(_events.close());
+  void dispose() {
+    unfollow();
+    unawaited(_events.close());
+  }
 }
 
 /// The zone probe the app uses (the OS's answer); tests override it.
@@ -156,20 +186,32 @@ class _Revision extends Notifier<int> {
   }
 }
 
-/// Calls [RecomputeService.check] when the app resumes. The only widget-world
+/// Calls [RecomputeService.check] when the app resumes, and lets the service
+/// follow midnight only while the app is not paused. The only widget-world
 /// piece; it holds no UI.
 class LifecycleRecompute with WidgetsBindingObserver {
   LifecycleRecompute(this._service);
 
   final RecomputeService _service;
 
-  void attach() => WidgetsBinding.instance.addObserver(this);
+  void attach() {
+    WidgetsBinding.instance.addObserver(this);
+    _service.follow();
+  }
 
-  void detach() => WidgetsBinding.instance.removeObserver(this);
+  void detach() {
+    WidgetsBinding.instance.removeObserver(this);
+    _service.unfollow();
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _service.check(resumed: true);
+    if (state == AppLifecycleState.paused) _service.unfollow();
+    if (state == AppLifecycleState.resumed) {
+      _service
+        ..follow()
+        ..check(resumed: true);
+    }
   }
 }
 

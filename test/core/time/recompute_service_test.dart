@@ -7,6 +7,8 @@ import 'package:semester_os/core/time/clock_provider.dart';
 import 'package:semester_os/core/time/recompute_service.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
 
+import '../../support/fake_zones.dart';
+
 /// A phone whose clock and zone the test moves by hand.
 class _Phone {
   _Phone({String utc = '2026-10-14T15:30:00', Duration? offset, String? name})
@@ -103,7 +105,7 @@ void main() {
         final service = phone.service();
         phone.name = '+08 Singapore';
         expect(service.check()!.reasons, {RecomputeReason.timeZoneChanged});
-        expect(service.lastZone.name, '+08 Singapore');
+        expect(service.check(), isNull, reason: 'the new name is remembered');
       },
     );
 
@@ -230,6 +232,7 @@ void main() {
       expect(events, hasLength(1));
       expect(events.single.reasons, contains(RecomputeReason.resumed));
       expect(events.single.reasons, contains(RecomputeReason.dateChanged));
+      hook.detach(); // the midnight timer must not outlive the test
     });
 
     testWidgets('detach stops it, and the provider detaches on dispose', (
@@ -256,6 +259,118 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(events, hasLength(1), reason: 'no observer left after dispose');
+    });
+  });
+
+  group('the midnight timer', () {
+    /// Moves the phone's clock and the test's timers together.
+    Future<void> elapse(WidgetTester tester, _Phone phone, Duration by) async {
+      phone.now = phone.now.add(by);
+      await tester.pump(by);
+    }
+
+    (RecomputeService, LifecycleRecompute, List<RecomputeEvent>) running(
+      _Phone phone, {
+      RecomputeService? service,
+    }) {
+      final s = service ?? phone.service();
+      final events = <RecomputeEvent>[];
+      s.events.listen(events.add);
+      final hook = LifecycleRecompute(s)..attach();
+      return (s, hook, events);
+    }
+
+    testWidgets('fires at local midnight, and again the next night', (
+      tester,
+    ) async {
+      final phone = _Phone()..setLocal('2026-10-14T23:59:00');
+      final (_, hook, events) = running(phone);
+      await elapse(tester, phone, const Duration(seconds: 59));
+      expect(events, isEmpty);
+      await elapse(tester, phone, const Duration(seconds: 2));
+      expect(events.single.reasons, {RecomputeReason.dateChanged});
+      expect(events.single.date, CivilDate.parse('2026-10-15'));
+      await elapse(tester, phone, const Duration(hours: 24));
+      expect(events, hasLength(2));
+      hook.detach();
+    });
+
+    for (final (day, hours) in [('2027-03-14', 23), ('2026-11-01', 25)]) {
+      testWidgets('the $hours hour day of $day', (tester) async {
+        final zone = newYork();
+        final phone = _Phone();
+        phone.now = DateTime.fromMillisecondsSinceEpoch(
+          zone.toInstant(CivilDateTime(CivilDate.parse(day), 0)),
+          isUtc: true,
+        ).add(const Duration(seconds: 30));
+        final service = RecomputeService(
+          clock: phone.clock,
+          zone: zone,
+          probe: (at) =>
+              (offset: zone.offsetAt(at.millisecondsSinceEpoch), name: 'NY'),
+        );
+        final (_, hook, events) = running(phone, service: service);
+        await elapse(tester, phone, Duration(hours: hours, minutes: -1));
+        expect(events.where((e) => e.dateChanged), isEmpty);
+        await elapse(tester, phone, const Duration(seconds: 31));
+        expect(events.where((e) => e.dateChanged), hasLength(1));
+        hook.detach();
+      });
+    }
+
+    testWidgets('a zone change seen by a check moves the timer', (
+      tester,
+    ) async {
+      final phone = _Phone()..setLocal('2026-10-14T20:00:00');
+      final (service, hook, events) = running(phone);
+      phone.offset = const Duration(hours: 10); // now 22:00
+      service.check();
+      await tester.pump();
+      events.clear();
+      await elapse(tester, phone, const Duration(hours: 2, seconds: 1));
+      expect(events.single.dateChanged, isTrue);
+      hook.detach();
+    });
+
+    testWidgets('a clock set back waits for the real midnight', (tester) async {
+      final phone = _Phone()..setLocal('2026-10-14T23:00:00');
+      final (_, hook, events) = running(phone);
+      phone.now = phone.now.subtract(const Duration(hours: 2)); // 21:00
+      await elapse(tester, phone, const Duration(hours: 1)); // fires: 22:00
+      expect(events, isEmpty);
+      await elapse(tester, phone, const Duration(hours: 2, seconds: 1));
+      expect(events.single.dateChanged, isTrue);
+      hook.detach();
+    });
+
+    testWidgets('paused over midnight: one recompute, on resume', (
+      tester,
+    ) async {
+      final phone = _Phone()..setLocal('2026-10-14T23:00:00');
+      final (_, hook, events) = running(phone);
+      for (final s in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await elapse(tester, phone, const Duration(hours: 3));
+      expect(events, isEmpty);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(events, hasLength(1));
+      // And it follows the next midnight again.
+      await elapse(tester, phone, const Duration(hours: 22, seconds: 1));
+      expect(events, hasLength(2));
+      hook.detach();
+    });
+
+    testWidgets('dispose leaves no timer behind', (tester) async {
+      final phone = _Phone();
+      final service = phone.service()..follow();
+      service.dispose();
+      // testWidgets fails on a pending timer.
     });
   });
 }

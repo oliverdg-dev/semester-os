@@ -29,7 +29,6 @@ SessionService sessionServiceFor(PlanHarness h, AttentionSink attention) =>
       sessions: h.sessions,
       availability: h.availability,
       tasks: h.tasks,
-      settings: h.settings,
       scheduling: h.scheduling,
       clock: h.clock,
       zone: h.zone,

@@ -12,7 +12,7 @@ import '../application/proposal_review.dart';
 /// after the page that showed the snackbar is gone.
 void startPlanning(GoRouter router, ProviderContainer container) {
   final review = container.read(proposalReviewProvider.notifier);
-  unawaited(review.generate());
+  unawaited(review.generate(thisWeek: false));
   // Going to the Plan root would remove a review route that is already open
   // and look like a Back; its own location keeps the one open page.
   router.goNamed(review.routeOpen ? Routes.planReview : Routes.plan);

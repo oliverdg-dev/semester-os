@@ -87,12 +87,13 @@ Precise rules (implemented):
 
 ## 3. Horizon
 
-- Default for "Generate plan": today through `max(latest incomplete deadline date, today + 6)`, capped at `today + 55` (8 weeks).
+- Default for "Generate plan": today through `max(latest incomplete deadline date, today + 6, latest date of an upcoming planned session the plan may replace)`, capped at `today + 55` (8 weeks).
 - "Plan this week": today through today + 6.
 - Generated sessions never start before `now` rounded up to the next 5 minutes.
 
 Precise rules (implemented):
-- "Today" is the civil date of `now` in the converter's zone. No tasks, or only overdue tasks, give today..today+6 (a past deadline never shortens the horizon). A deadline exactly on `today + 55` is kept; later ones are capped. The cap is `SchedulerConfig.defaultHorizonCapDays`.
+- The session term (status planned, not pinned, not ad-hoc, starting at or after `now`; 2026-12-23): when a deadline moves earlier or a task is completed, old sessions can lie past every deadline. Outside the horizon they would count as planned work (§2) and never be replaced, so the task would not be re-planned in full. An explicit end ("Plan this week") does not stretch: sessions past it stay, count as planned work and block their time.
+- "Today" is the civil date of `now` in the converter's zone. No tasks and no upcoming sessions, or only overdue tasks, give today..today+6 (a past deadline never shortens the horizon). A deadline exactly on `today + 55` is kept; later ones are capped. The cap is `SchedulerConfig.defaultHorizonCapDays`.
 - An explicit `horizonStart` or `horizonEnd` replaces that default and is **not** capped (the caller chose it). If an explicit start puts the default end before the start, the horizon is one day.
 - Rounding works on absolute time: `ceil(now / 5 min) × 5 min`, so 11:57 becomes 12:00, exactly 12:00:00.000 stays, and 12:00:00.001 becomes 12:05. This equals wall-clock rounding for every zone whose offset is a multiple of 5 minutes. Slots are cut at the rounded value; the rounded instant is also returned as `earliestStartUtcMs`.
 - Tasks whose deadline is after `horizonEnd` are labeled **planned later (from <date>)** (`beyondPlanningWindow`, `plannedLaterFrom` = the day after the horizon end) when the whole-term capacity check (§6) says they fit, and **notEnoughTime** when it does not.

@@ -100,3 +100,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-23: A test that holds on to a `ScrollableState` keeps reading the old offset after a remount. Look the state up again before every expect.
 - 2026-12-23: Keep a device with old, half-finished data (a session left open for a day). It showed a planning bug that 4,500 tests on tidy data missed.
 - 2026-12-23: "Time" has two meanings: clock time blocks a slot, studied minutes fill a limit. Name which one a field holds, and never use one for the other.
+- 2026-12-23: A plan for part of the horizon leaves things behind. After any Accept, ask what it did not cover before clearing a warning.
+- 2026-12-23: The tests' "now" is 07:00 UTC, 15:00 in Manila. Two tests first passed for the wrong reason because their sessions were already past; plant the defect to notice.
+- 2026-12-23: Calling the resume hook by hand in a test does not prove the app follows midnight. Test the thing that triggers the work, not only the work.

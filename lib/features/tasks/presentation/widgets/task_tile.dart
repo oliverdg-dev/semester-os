@@ -95,7 +95,7 @@ class TaskSummary extends StatelessWidget {
     final cupertino = isCupertinoPlatform(theme.platform);
     final task = item.task;
     final subject = item.subject;
-    final overdue = !task.isCompleted && task.deadline.date.isBefore(today);
+    final overdue = task.isOverdueOn(today);
     final muted = theme.colorScheme.onSurfaceVariant;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

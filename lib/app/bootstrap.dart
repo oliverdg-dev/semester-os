@@ -214,6 +214,7 @@ class _AppHostState extends State<AppHost> {
         key: ValueKey('recovery-$_generation'),
         failure: _state.failure!,
         canRestore: _state.canRestore,
+        backupTime: _state.canRestore ? widget.files.backupTime : null,
         onRestore: () => _recover(widget.files.restoreFromBackup),
         onStartFresh: () => _recover(widget.files.moveAside),
         onRetry: () => _recover(() {}),

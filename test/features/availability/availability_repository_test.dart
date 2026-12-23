@@ -113,7 +113,7 @@ void main() {
           endMinute: AppLimits.minutesPerDay,
         ),
       );
-      expect(w.lengthMinutes, 1440);
+      expect((w.startMinute, w.endMinute), (0, 1440));
       final last = await h.availability.addWindow(
         const StudyWindowInput(
           dayOfWeek: 1,
@@ -121,7 +121,7 @@ void main() {
           endMinute: 1440,
         ),
       );
-      expect(last.lengthMinutes, 15);
+      expect((last.startMinute, last.endMinute), (1425, 1440));
     });
 
     test('delete hides the window, Undo brings back only it', () async {

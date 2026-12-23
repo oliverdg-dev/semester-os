@@ -48,6 +48,11 @@ final class Task {
   final DateTime updatedAt;
 
   bool get isCompleted => status == TaskStatus.completed;
+
+  /// Due before [today]: a task due today is not overdue until the day is
+  /// over (the rule of Today, Tasks and Insights).
+  bool isOverdueOn(CivilDate today) =>
+      !isCompleted && deadline.date.isBefore(today);
 }
 
 /// What the student enters for a task. Create, edit and quick add all go
@@ -141,19 +146,6 @@ final class TaskInput {
     for (var i = 0; i < milestones.length; i++) ?milestones[i].validate(i),
   ];
 
-  /// This input with [milestones] as its checklist.
-  TaskInput replaceMilestones(List<MilestoneInput> milestones) => TaskInput(
-    title: title,
-    type: type,
-    deadline: deadline,
-    estimatedMinutes: estimatedMinutes,
-    subjectId: subjectId,
-    description: description,
-    priority: priority,
-    gradeWeightPct: gradeWeightPct,
-    milestones: milestones,
-  );
-
   /// This input with every milestone unchecked and without ids: the copy a
   /// repeated task starts from.
   TaskInput withUncheckedMilestones() => TaskInput(
@@ -242,12 +234,4 @@ final class TaskDeletionImpact {
   /// A session is in progress (active or paused): the delete is refused until
   /// it is finished or skipped.
   final bool hasLiveSession;
-}
-
-/// The factory estimate of each type: the settings column defaults
-/// (ARCHITECTURE §5). What a new task actually starts with is the student's
-/// Settings > Planning defaults, read through `planningDefaultsProvider`.
-abstract final class TaskDefaults {
-  static int estimateMinutes(TaskType type) =>
-      PlanningDefaults.standard.estimateFor(type);
 }

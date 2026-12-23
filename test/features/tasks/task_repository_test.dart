@@ -4,6 +4,7 @@ import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/domain/validation.dart';
 import 'package:semester_os/core/errors/failure.dart';
 import 'package:semester_os/core/time/civil_time.dart';
+import 'package:semester_os/features/settings/domain/planning_defaults.dart';
 import 'package:semester_os/features/subjects/domain/subject.dart';
 import 'package:semester_os/features/tasks/domain/task.dart';
 import 'package:semester_scheduler/semester_scheduler.dart'
@@ -53,7 +54,7 @@ void main() {
       expect(
         {
           for (final type in TaskType.values)
-            type: TaskDefaults.estimateMinutes(type),
+            type: PlanningDefaults.standard.estimateFor(type),
         },
         {
           TaskType.assignment: 120,
@@ -78,7 +79,7 @@ void main() {
         TaskType.other: 'default_estimate_other',
       }.entries) {
         expect(
-          TaskDefaults.estimateMinutes(entry.key),
+          PlanningDefaults.standard.estimateFor(entry.key),
           row.read<int>(entry.value),
           reason: entry.key.name,
         );

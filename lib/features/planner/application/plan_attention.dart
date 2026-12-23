@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -37,10 +38,11 @@ import 'plan_providers.dart';
 ///
 /// The reasons are stored (`attention_reasons`), so they survive a restart.
 /// Repositories record them in the transaction of the change itself; this
-/// notifier reads them back at start and stores the one kind no write causes,
-/// a missed session. Accept (and "Close" on a plan that changes nothing)
-/// empties the table in its own transaction and leaves the time it did, so
-/// misses answered by it stay answered.
+/// notifier reads them back at start and after Accept, and stores the one kind
+/// no write causes, a missed session. Accept (and "Close" on a plan that
+/// changes nothing) empties the table in its own transaction, leaves the time
+/// it did, so misses answered by it stay answered, and puts back what the new
+/// plan did not solve.
 ///
 /// The app root reads [planAttentionProvider] once so the watchers run.
 class PlanAttentionNotifier extends Notifier<PlanAttention>
@@ -50,8 +52,12 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
   Set<String>? _busy;
   late int _missedBaselineMs;
 
-  /// Bumped on every build and clear: a read that began before is dropped.
+  /// Bumped on every build, Accept and clear: a read that began before is
+  /// dropped.
   int _epoch = 0;
+
+  /// Raised while an Accept is being read back, so none of them is lost.
+  Set<AttentionReason>? _meanwhile;
 
   @override
   PlanAttention build() {
@@ -74,7 +80,10 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     _subscribe(availability.watchWindows(), _onWindows);
     _subscribe(availability.watchBusyTimes(), _onBusyTimes);
 
-    _subscribe(ref.watch(planServiceProvider).accepted, (_) => clear());
+    _subscribe(
+      ref.watch(planServiceProvider).accepted,
+      (_) => unawaited(_afterAccept()),
+    );
     ref.listen(
       recomputeRevisionProvider,
       (_, _) => unawaited(evaluateMissed()),
@@ -96,6 +105,28 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
       if (ref.mounted) ref.read(errorLogProvider).record(error, stack);
     }
   }
+
+  /// Takes what Accept left in the table. Sessions missed up to now are part
+  /// of the accepted plan. When the read fails the banner stays as it is.
+  Future<void> _afterAccept() async {
+    final epoch = ++_epoch;
+    _missedBaselineMs = _nowMs();
+    final meanwhile = _meanwhile = <AttentionReason>{};
+    try {
+      final stored = await readAttention(ref.read(appDatabaseProvider));
+      if (!ref.mounted || epoch != _epoch) return;
+      state = PlanAttention([
+        ...{...stored, ...meanwhile},
+      ]);
+    } on Object catch (error, stack) {
+      if (ref.mounted) ref.read(errorLogProvider).record(error, stack);
+    } finally {
+      // A newer Accept's read owns the set now; leave it.
+      if (identical(_meanwhile, meanwhile)) _meanwhile = null;
+    }
+  }
+
+  int _nowMs() => ref.read(clockProvider).now().toUtc().millisecondsSinceEpoch;
 
   /// The sessions that slipped by while the app was closed and that no plan
   /// has been accepted since.
@@ -138,6 +169,7 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
   bool raise(AttentionKind kind, [String? subjectId]) {
     if (!ref.mounted) return false;
     final reason = AttentionReason(kind, subjectId);
+    _meanwhile?.add(reason);
     if (state.reasons.contains(reason)) return false;
     state = PlanAttention([...state.reasons, reason]);
     // Every other kind was stored by the write that caused it.
@@ -149,16 +181,12 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     await recordAttention(ref.read(appDatabaseProvider), [reason]);
   }
 
-  /// Hides the banner: the plan was accepted. Sessions missed up to now are
-  /// part of that plan and do not raise it again.
+  /// Empties the banner without touching the table.
+  @visibleForTesting
   void clear() {
     if (!ref.mounted) return;
     _epoch++;
-    _missedBaselineMs = ref
-        .read(clockProvider)
-        .now()
-        .toUtc()
-        .millisecondsSinceEpoch;
+    _missedBaselineMs = _nowMs();
     if (state.needsAttention) state = const PlanAttention();
   }
 

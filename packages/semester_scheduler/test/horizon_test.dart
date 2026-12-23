@@ -17,10 +17,12 @@ Horizon _horizon(
   CivilDate? start,
   CivilDate? end,
   SchedulerConfig config = _config,
+  List<ExistingSession> sessions = const [],
 }) => resolveHorizon(
   zone: zone ?? sendableManila,
   nowUtcMs: now ?? _now,
   tasks: tasks,
+  sessions: sessions,
   config: config,
   explicitStart: start,
   explicitEnd: end,
@@ -30,6 +32,54 @@ PlanTask _due(String key, CivilDate d) =>
     task(key, deadline: CivilDateTime.endOfDay(d));
 
 void main() {
+  group('upcoming sessions a plan may replace keep the horizon open', () {
+    ExistingSession at(
+      int days, {
+      bool pinned = false,
+      bool adHoc = false,
+      SessionStatus status = SessionStatus.planned,
+    }) => session(
+      's$days',
+      'a',
+      start: utcMs(2026, 10, 13 + days, 10),
+      pinned: pinned,
+      adHoc: adHoc,
+      status: status,
+    );
+
+    test('the latest one sets the end', () {
+      final h = _horizon(const [], sessions: [at(12), at(9)]);
+      expect(h.end, _today.addDays(12));
+    });
+
+    test('pinned, ad-hoc, finished and past ones do not', () {
+      final h = _horizon(
+        const [],
+        sessions: [
+          at(12, pinned: true),
+          at(13, adHoc: true),
+          at(14, status: SessionStatus.completed),
+          at(-1),
+        ],
+      );
+      expect(h.end, _today.addDays(6));
+    });
+
+    test('a session on today + 55 is reached, one on today + 56 capped', () {
+      expect(_horizon(const [], sessions: [at(54)]).end, _today.addDays(54));
+      expect(_horizon(const [], sessions: [at(55)]).end, _today.addDays(55));
+      expect(_horizon(const [], sessions: [at(56)]).end, _today.addDays(55));
+    });
+
+    test('the cap still holds, and an explicit end wins', () {
+      expect(_horizon(const [], sessions: [at(90)]).end, _today.addDays(55));
+      expect(
+        _horizon(const [], sessions: [at(12)], end: _today.addDays(6)).end,
+        _today.addDays(6),
+      );
+    });
+  });
+
   group('default horizon', () {
     test('with no tasks it is today through today + 6', () {
       final h = _horizon(const []);

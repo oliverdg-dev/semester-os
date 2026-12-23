@@ -56,6 +56,7 @@ class PlanHarness {
     plans = PlanRepository(
       db,
       clock: clock,
+      zone: this.zone,
       sessions: sessions,
       availability: availability,
       settings: scheduling,

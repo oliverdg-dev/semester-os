@@ -4,11 +4,13 @@ import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/repository_support.dart';
 import '../../../core/errors/failure.dart';
+import '../../../core/time/zone_converter.dart';
 import '../../availability/data/availability_repository.dart';
 import '../../sessions/data/study_session_repository.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/domain/task.dart';
+import '../domain/plan_attention.dart';
 import '../domain/plan_snapshot.dart';
 import '../domain/proposal.dart';
 import '../domain/stored_reasons.dart';
@@ -22,6 +24,7 @@ class PlanRepository {
   PlanRepository(
     this._db, {
     required this._clock,
+    required this._zone,
     required this.sessions,
     required this.availability,
     required this.settings,
@@ -29,6 +32,7 @@ class PlanRepository {
 
   final AppDatabase _db;
   final Clock _clock;
+  final ZoneConverter _zone;
   final StudySessionRepository sessions;
   final AvailabilityRepository availability;
   final SchedulingSettingsRepository settings;
@@ -44,6 +48,11 @@ class PlanRepository {
     if (row == null) throw const NotFoundFailure();
     return row.value;
   }
+
+  /// [dataVersion], again after every change the triggers count.
+  Stream<int> watchDataVersion() => (_db.select(
+    _db.dataVersion,
+  )..where((d) => d.id.equals(1))).watchSingle().map((row) => row.value);
 
   /// Every scheduler input in one transaction, so the [PlanSnapshot.dataVersion]
   /// is the version of exactly the rows returned. Live rows only: deleted
@@ -85,7 +94,9 @@ class PlanRepository {
   ///    new ids and the reasons about each one and its task
   ///    ([encodeReasons]); other sessions are not written;
   /// 5. the outstanding plan-attention reasons are cleared and the time is
-  ///    kept ([markAnswered]).
+  ///    kept ([markAnswered]); a task that still has a session the plan could
+  ///    have replaced, past its deadline, keeps its "deadline changed" reason
+  ///    ([_stillPastDeadline]); an overdue one only if it already had it.
   ///
   /// A proposal with nothing to place or remove writes only step 5: that is how
   /// "Close" acknowledges it.
@@ -145,8 +156,16 @@ class PlanRepository {
       );
       inserted.add(created.id);
     }
-    // The new plan accounts for every outstanding reason.
-    await markAnswered(_db, now);
+    // The new plan accounts for every outstanding reason it could solve.
+    await markAnswered(
+      _db,
+      now,
+      outstanding: await _stillPastDeadline(
+        proposal.generatedAtUtcMs,
+        now,
+        inserted.toSet(),
+      ),
+    );
     return PlanAccepted(
       proposalId: proposal.id,
       acceptedAtUtcMs: now,
@@ -154,4 +173,41 @@ class PlanRepository {
       replacedSessionIds: replaced,
     );
   });
+
+  /// Read from the rows: open tasks with an upcoming, unpinned, replaceable
+  /// session that ends after the deadline and that this Accept neither removed
+  /// nor just [inserted]. A week plan leaves sessions after its seven days.
+  /// Pinned ones are the student's own choice and are not counted. An overdue
+  /// task's sessions are all past its deadline, so it counts only when the
+  /// reason was stored before this Accept (the deadline was moved to the past),
+  /// never because a shorter plan left some behind. Call before [markAnswered].
+  Future<List<AttentionReason>> _stillPastDeadline(
+    int fromUtcMs,
+    int nowUtcMs,
+    Set<String> inserted,
+  ) async {
+    final stored = (await readAttention(_db)).toSet();
+    final deadlines = {
+      for (final row in await _db.selectLive(_db.tasks).get())
+        if (taskFromRow(row) case final task when !task.isCompleted)
+          if (_zone.toInstant(task.deadline) case final deadline
+              when deadline >= nowUtcMs ||
+                  stored.contains(
+                    AttentionReason(AttentionKind.deadlineChanged, task.id),
+                  ))
+            task.id: deadline,
+    };
+    return [
+      for (final id in {
+        for (final s in await sessions.listAll())
+          if (s.planMayReplace &&
+              !inserted.contains(s.id) &&
+              s.plannedStart.millisecondsSinceEpoch >= fromUtcMs &&
+              deadlines[s.taskId] != null &&
+              s.plannedEnd.millisecondsSinceEpoch > deadlines[s.taskId]!)
+            s.taskId,
+      })
+        AttentionReason(AttentionKind.deadlineChanged, id),
+    ];
+  }
 }

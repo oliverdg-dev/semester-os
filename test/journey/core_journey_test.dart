@@ -191,7 +191,6 @@ class _Journey {
   Future<void> run() async {
     final semantics = tester.ensureSemantics();
     // 1. Fresh install: Welcome, nothing stored.
-    debugPrint('STEP 1');
     await open(DateTime.utc(2026, 10, 12, 9, 40)); // Mon 17:40 Manila
     await pumpApp_();
     await until(find.text(OnboardingCopy.welcomeHeadline));
@@ -205,7 +204,6 @@ class _Journey {
     await version('install');
 
     // 2. Onboarding with the weekday-evenings preset and the defaults.
-    debugPrint('STEP 2');
     await tap(find.text(OnboardingCopy.getStarted));
     await until(find.text(OnboardingCopy.studyTimesHeadline));
     await tap(find.text(StudyPreset.weekdayEvenings.label));
@@ -232,7 +230,6 @@ class _Journey {
     await version('onboarding');
 
     // 3. Two tasks from quick add: Essay due tomorrow, Report on the 23rd.
-    debugPrint('STEP 3');
     await tester.enterText(find.byType(EditableText).first, 'Essay');
     await tester.pump();
     await tap(find.text('Tomorrow').last);
@@ -270,7 +267,6 @@ class _Journey {
     expect(versions.last.$2, greaterThan(versions.first.$2));
 
     // 4. Generate the first plan and accept it.
-    debugPrint('STEP 4');
     await goToTab(tester, 'Plan');
     await until(find.text('Generate plan'));
     await tap(appButton(AppButtonKind.filled, 'Generate plan'), settle: false);
@@ -330,7 +326,6 @@ class _Journey {
     expect(firstPlanned, 50);
 
     // 5. 18:00: start the first session, study 12 minutes, pause.
-    debugPrint('STEP 5');
     await goToTab(tester, 'Today');
     await jump(const Duration(minutes: 20));
     expect(find.text('Next: Essay'), findsOneWidget);
@@ -374,7 +369,6 @@ class _Journey {
     await version('pause');
 
     // 6. Restart #1, closed for 30 minutes: still paused, still 12 minutes.
-    debugPrint('STEP 6');
     final beforeKill = await dump();
     await restart(downtime: const Duration(minutes: 30));
     await until(find.text('Paused: Essay'));
@@ -386,7 +380,6 @@ class _Journey {
     expect(versions.last.$2, versions[versions.length - 2].$2);
 
     // 7. Resume, study 10 more minutes, complete with 20.
-    debugPrint('STEP 7');
     await tap(blockText('Resume'));
     ticking = true;
     await untilDb(
@@ -427,16 +420,33 @@ class _Journey {
     await version('complete');
 
     // 8. Midnight passes with the app open: the date moves, nothing is written.
-    debugPrint('STEP 8');
     expect(find.text('Monday 12 October'), findsOneWidget);
     final beforeMidnight = await dump();
     await jump(const Duration(hours: 5, minutes: 13)); // Tue 00:05
+    // The midnight recompute stores the missed reasons: let that write end.
+    await wait();
     expect(find.text('Tuesday 13 October'), findsOneWidget);
-    expect(await dump(), beforeMidnight, reason: 'missed is derived');
+    final afterMidnight = await dump();
+    // Exactly the first plan's sessions that ended unstarted are added.
+    String reason(Map<String, Object?> r) => '${r['kind']} ${r['subject_id']}';
+    final slipped = [
+      for (final p in plan)
+        if (p['id'] != firstId &&
+            (p['planned_end']! as int) <= h.now.millisecondsSinceEpoch)
+          'sessionMissed ${p['id']}',
+    ];
+    expect(slipped, isNotEmpty);
+    expect(
+      afterMidnight.remove('attention_reasons')!.map(reason),
+      unorderedEquals([
+        ...beforeMidnight.remove('attention_reasons')!.map(reason),
+        ...slipped,
+      ]),
+    );
+    expect(afterMidnight, beforeMidnight, reason: 'missed is derived');
     expect(find.text('Your plan needs attention'), findsOneWidget);
 
     // 9. Update plan and accept: the banner goes, the finished session stays.
-    debugPrint('STEP 9');
     await goToTab(tester, 'Plan');
     await tap(appButton(AppButtonKind.filled, 'Update plan'), settle: false);
     await until(appButton(AppButtonKind.filled, 'Accept'));
@@ -484,7 +494,6 @@ class _Journey {
     expect(versions.last.$2, greaterThan(beforeReplan));
 
     // 10. Skip the next session (Tue 18:00).
-    debugPrint('STEP 10');
     await goToTab(tester, 'Today');
     await jump(const Duration(hours: 17, minutes: 55)); // Tue 18:00
     expect(find.text('Next: Essay'), findsOneWidget);
@@ -518,7 +527,6 @@ class _Journey {
     );
 
     // 11. Move Wednesday's short Report session to 20:00-20:50.
-    debugPrint('STEP 11');
     await goToTab(tester, 'Plan');
     await tap(find.bySemanticsLabel(RegExp(r'^Wed 14 Oct')));
     await tap(find.bySemanticsLabel(RegExp(r'Report.*19:00')));
@@ -550,7 +558,6 @@ class _Journey {
     await version('edit time');
 
     // 12. Delete Report, then Undo.
-    debugPrint('STEP 12');
     await goToTab(tester, 'Tasks');
     final beforeDelete = await sessions(where: "s.task_id = '$reportId'");
     expect(beforeDelete, isNotEmpty);
@@ -597,7 +604,6 @@ class _Journey {
     await tester.pump(const Duration(seconds: 11));
 
     // 13. Final restart: every row is where it was left.
-    debugPrint('STEP 13');
     final last = await dump();
     final lastVersion = versions.last.$2;
     await restart(downtime: const Duration(hours: 1));

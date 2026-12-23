@@ -28,10 +28,6 @@ final class TaskProgress {
       ? 0
       : (trackedMinutes * 100 / estimatedMinutes).round();
 
-  /// More time tracked than estimated.
-  bool get isOverEstimate =>
-      estimatedMinutes > 0 && trackedMinutes > estimatedMinutes;
-
   bool get hasTrackedTime => trackedMinutes > 0;
   bool get hasMilestones => milestonesTotal > 0;
 

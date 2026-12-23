@@ -7,7 +7,6 @@ import '../../../core/time/zone_converter.dart';
 import '../../availability/data/availability_repository.dart';
 import '../../planner/data/scheduling_settings_repository.dart';
 import '../../planner/domain/plan_attention.dart';
-import '../../settings/data/settings_repository.dart';
 import '../../tasks/data/task_repository.dart';
 import '../data/study_session_repository.dart';
 import '../domain/session_state_machine.dart';
@@ -107,7 +106,6 @@ class SessionService {
     required this._sessions,
     required this._availability,
     required this._tasks,
-    required this._settings,
     required this._scheduling,
     required this._clock,
     required this._zone,
@@ -117,7 +115,6 @@ class SessionService {
   final StudySessionRepository _sessions;
   final AvailabilityRepository _availability;
   final TaskRepository _tasks;
-  final SettingsRepository _settings;
   final SchedulingSettingsRepository _scheduling;
   final Clock _clock;
   final ZoneConverter _zone;
@@ -148,19 +145,18 @@ class SessionService {
   }) async {
     final blocked = await _guardSwitch(switchMode, finishedMinutes);
     if (blocked != null) return blocked;
-    final before = switchMode == SwitchMode.finish
-        ? await _sessions.live()
-        : null;
+    SessionFinished? finished;
     try {
       final started = await _sessions.start(
         sessionId,
         switchMode: switchMode,
         finishedMinutes: finishedMinutes,
+        onEffort: (done, significant) => finished = SessionFinished(
+          done,
+          significantDifference: significant,
+        ),
       );
-      return SessionStarted(
-        started,
-        finished: await _finishedAfterSwitch(before),
-      );
+      return SessionStarted(started, finished: _report(finished));
     } on LiveSessionExistsFailure {
       return _switchNeeded();
     }
@@ -183,11 +179,14 @@ class SessionService {
         return MinutesNeeded(sessionId: sessionId, guard: guard);
       }
     }
-    final done = await _sessions.complete(
+    late final SessionFinished finished;
+    await _sessions.complete(
       sessionId,
       actualMinutes: actualMinutes,
+      onEffort: (done, significant) =>
+          finished = SessionFinished(done, significantDifference: significant),
     );
-    return _finished(done);
+    return _report(finished)!;
   }
 
   /// Skips a session. [studiedMinutes] is "Studied some: __ min" (0, the
@@ -197,12 +196,17 @@ class SessionService {
     String sessionId, {
     int studiedMinutes = 0,
   }) async {
-    final done = await _sessions.skip(sessionId, actualMinutes: studiedMinutes);
-    _attention.raise(AttentionKind.sessionSkipped, done.id);
     // "Didn't start" has no effort to compare; "Studied some" does.
-    return studiedMinutes > 0
-        ? _finished(done)
-        : SessionFinished(done, significantDifference: false);
+    SessionFinished? judged;
+    final done = await _sessions.skip(
+      sessionId,
+      actualMinutes: studiedMinutes,
+      onEffort: (done, significant) =>
+          judged = SessionFinished(done, significantDifference: significant),
+    );
+    _attention.raise(AttentionKind.sessionSkipped, done.id);
+    return _report(judged) ??
+        SessionFinished(done, significantDifference: false);
   }
 
   /// Pins or unpins a planned session. Any other status is refused with
@@ -289,9 +293,7 @@ class SessionService {
     final length =
         minutes ?? (await _scheduling.read()).preferredSessionMinutes;
     final start = _clock.now().toUtc();
-    final before = switchMode == SwitchMode.finish
-        ? await _sessions.live()
-        : null;
+    SessionFinished? finished;
     try {
       final result = await _sessions.studyNow(
         taskId: taskId,
@@ -299,6 +301,10 @@ class SessionService {
         end: start.add(Duration(minutes: length)),
         switchMode: switchMode,
         finishedMinutes: finishedMinutes,
+        onEffort: (done, significant) => finished = SessionFinished(
+          done,
+          significantDifference: significant,
+        ),
       );
       if (result.overlappedPlan) {
         _attention.raise(AttentionKind.studyNow, result.session.id);
@@ -306,7 +312,7 @@ class SessionService {
       return SessionStarted(
         result.session,
         overlapActions: result.actions,
-        finished: await _finishedAfterSwitch(before),
+        finished: _report(finished),
       );
     } on LiveSessionExistsFailure {
       return _switchNeeded();
@@ -335,26 +341,13 @@ class SessionService {
     return SwitchNeeded(current: current, currentTaskTitle: task?.title);
   }
 
-  /// After "Finish and switch": the finished session as stored, with the
-  /// significant-difference rule applied.
-  Future<SessionFinished?> _finishedAfterSwitch(StudySession? before) async {
-    if (before == null) return null;
-    final stored = await _sessions.find(before.id);
-    return stored == null ? null : await _finished(stored);
-  }
-
-  /// Applies the significant-difference rule to a completed or skipped
-  /// session (planned minutes against recorded minutes, Settings > Planning
-  /// defaults) and raises the banner when it holds.
-  Future<SessionFinished> _finished(StudySession done) async {
-    final defaults = await _settings.planningDefaults();
-    final significant = isSignificantDifference(
-      plannedMinutes: done.plannedMinutes,
-      actualMinutes: done.actualMinutes ?? 0,
-      pct: defaults.significantDiffPct,
-      minutes: defaults.significantDiffMinutes,
-    );
-    if (significant) _attention.raise(AttentionKind.effortDifference, done.id);
-    return SessionFinished(done, significantDifference: significant);
+  /// Raises the banner when the repository judged the difference between the
+  /// planned and recorded minutes significant. Reads nothing: the session is
+  /// already saved, so nothing here may fail.
+  SessionFinished? _report(SessionFinished? finished) {
+    if (finished != null && finished.significantDifference) {
+      _attention.raise(AttentionKind.effortDifference, finished.session.id);
+    }
+    return finished;
   }
 }

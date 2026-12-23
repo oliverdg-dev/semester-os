@@ -44,9 +44,13 @@ class SessionSpy extends StudySessionRepository {
   }
 
   @override
-  Future<StudySession> skip(String id, {int actualMinutes = 0}) {
+  Future<StudySession> skip(
+    String id, {
+    int actualMinutes = 0,
+    EffortJudged? onEffort,
+  }) {
     calls.add('skip');
-    return super.skip(id, actualMinutes: actualMinutes);
+    return super.skip(id, actualMinutes: actualMinutes, onEffort: onEffort);
   }
 
   Override get asOverride =>

@@ -1,7 +1,10 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../core/errors/failure.dart';
+import '../core/time/civil_format.dart';
+import '../core/time/civil_time.dart';
 import '../core/widgets/page_scaffold.dart';
 import '../core/widgets/settings_list.dart';
 import 'theme/app_theme.dart';
@@ -15,6 +18,7 @@ class RecoveryApp extends StatelessWidget {
     super.key,
     required this.failure,
     this.canRestore = false,
+    this.backupTime,
     this.onRestore,
     this.onStartFresh,
     this.onRetry,
@@ -25,6 +29,9 @@ class RecoveryApp extends StatelessWidget {
   /// Whether a usable backup exists. "Restore from a backup" is absent
   /// otherwise, so every visible control works.
   final bool canRestore;
+
+  /// When that backup was written; null when unknown.
+  final DateTime? backupTime;
   final Future<void> Function()? onRestore;
   final Future<void> Function()? onStartFresh;
 
@@ -41,6 +48,7 @@ class RecoveryApp extends StatelessWidget {
       home: RecoveryScreen(
         failure: failure,
         canRestore: canRestore && onRestore != null,
+        backupTime: backupTime,
         onRestore: onRestore,
         onStartFresh: onStartFresh,
         onRetry: onRetry,
@@ -54,6 +62,7 @@ class RecoveryScreen extends StatefulWidget {
     super.key,
     required this.failure,
     required this.canRestore,
+    this.backupTime,
     this.onRestore,
     this.onStartFresh,
     this.onRetry,
@@ -61,6 +70,7 @@ class RecoveryScreen extends StatefulWidget {
 
   final Failure failure;
   final bool canRestore;
+  final DateTime? backupTime;
   final Future<void> Function()? onRestore;
   final Future<void> Function()? onStartFresh;
   final Future<void> Function()? onRetry;
@@ -161,7 +171,12 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
                     if (widget.canRestore)
                       SettingsTile(
                         title: 'Restore from a backup',
-                        subtitle: 'Use the backup saved on this device.',
+                        subtitle: switch (widget.backupTime?.toLocal()) {
+                          null => 'Use the backup saved on this device.',
+                          final at =>
+                            'Use the backup saved on this device on '
+                                '${_day(at)}.',
+                        },
                         icon: Icons.restore,
                         iosIcon: CupertinoIcons.arrow_counterclockwise,
                         isAction: true,
@@ -208,6 +223,12 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
       ),
     );
   }
+}
+
+/// "Fri 16 Oct", with the year when it is not this one: a backup can be old.
+String _day(DateTime at) {
+  final day = formatCivilDate(CivilDate(at.year, at.month, at.day));
+  return at.year == clock.now().year ? day : '$day ${at.year}';
 }
 
 class _Note extends StatelessWidget {

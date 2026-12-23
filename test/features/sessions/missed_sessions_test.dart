@@ -5,7 +5,9 @@ import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/time/clock_provider.dart';
 import 'package:semester_os/core/time/recompute_service.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
-import 'package:semester_os/features/sessions/application/session_providers.dart';
+import 'package:semester_os/features/planner/application/plan_attention.dart';
+import 'package:semester_os/features/planner/domain/plan_attention.dart';
+import 'package:semester_os/features/sessions/domain/session_timing.dart';
 
 import '../../support/plan_harness.dart';
 
@@ -31,47 +33,47 @@ void main() {
     addTearDown(container.dispose);
   });
 
-  List<String> missedIds() => [
-    for (final s in container.read(missedSessionsProvider)) s.id,
+  Future<List<String>> missedIds() async => [
+    for (final s in missedSessions(
+      await h.sessions.listAll(),
+      h.now.millisecondsSinceEpoch,
+    ))
+      s.id,
   ];
 
   test('derived from the clock: a minute before the end nothing, a minute after it shows', () async {
     final task = (await h.addTask('Essay')).id;
     final s = await h.addSession(task, '2026-10-14', 9, 0); // ends 10:00
-    container.listen(studySessionsProvider, (_, _) {});
-    await settle();
 
     h.setLocalNow('2026-10-14', 9, 59);
-    container.read(recomputeServiceProvider).check(tick: true);
-    await settle();
-    expect(missedIds(), isEmpty);
+    expect(await missedIds(), isEmpty);
 
     h.setLocalNow('2026-10-14', 10, 1);
-    container.read(recomputeServiceProvider).check(tick: true);
-    await settle();
-    expect(missedIds(), [s.id]);
+    expect(await missedIds(), [s.id]);
 
     // Time moves back: nothing was stored, so it is not missed any more.
     h.setLocalNow('2026-10-14', 9, 30);
-    container.read(recomputeServiceProvider).check(tick: true);
-    await settle();
-    expect(missedIds(), isEmpty);
+    expect(await missedIds(), isEmpty);
   });
 
-  test('a resume and a local date change recompute it', () async {
+  test('a resume past midnight raises the banner', () async {
     final task = (await h.addTask('Essay')).id;
     final s = await h.addSession(task, '2026-10-14', 20, 0); // ends 21:00
     h.setLocalNow('2026-10-14', 20, 30);
-    container.listen(studySessionsProvider, (_, _) {});
+    container.listen(planAttentionProvider, (_, _) {});
     container.read(recomputeServiceProvider);
     await settle();
-    expect(missedIds(), isEmpty);
+    List<String?> raised() => [
+      for (final r in container.read(planAttentionProvider).reasons)
+        if (r.kind == AttentionKind.sessionMissed) r.subjectId,
+    ];
+    expect(raised(), isEmpty);
 
     // The phone slept past midnight; the app comes back.
     h.setLocalNow('2026-10-15', 7, 0);
     container.read(recomputeServiceProvider).check(resumed: true);
     await settle();
-    expect(missedIds(), [s.id]);
+    expect(raised(), [s.id]);
   });
 
   test(
@@ -89,12 +91,8 @@ void main() {
         "UPDATE study_sessions SET deleted_at = 1 WHERE id = '${gone.id}'",
       );
       await h.sessions.complete(started.id, actualMinutes: 5);
-      container.listen(studySessionsProvider, (_, _) {});
-      await settle();
       h.setLocalNow('2026-10-14', 12, 0);
-      container.read(recomputeServiceProvider).check(tick: true);
-      await settle();
-      expect(missedIds(), [missed.id]);
+      expect(await missedIds(), [missed.id]);
       expect(
         (await h.sessions.find(missed.id))!.status,
         SessionStatus.planned,
@@ -108,13 +106,7 @@ void main() {
     final c = await h.addSession(task, '2026-10-14', 9, 0);
     final a = await h.addSession(task, '2026-10-13', 9, 0);
     final b = await h.addSession(task, '2026-10-13', 15, 0);
-    container.listen(studySessionsProvider, (_, _) {});
-    await settle();
-    container.read(recomputeServiceProvider).check(tick: true);
-    await settle();
     h.setLocalNow('2026-10-14', 12, 0);
-    container.read(recomputeServiceProvider).check(tick: true);
-    await settle();
-    expect(missedIds(), [a.id, b.id, c.id]);
+    expect(await missedIds(), [a.id, b.id, c.id]);
   });
 }

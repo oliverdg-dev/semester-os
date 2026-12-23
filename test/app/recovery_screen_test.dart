@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/recovery_app.dart';
 import 'package:semester_os/core/errors/failure.dart';
+import 'package:semester_os/core/time/civil_format.dart';
+import 'package:semester_os/core/time/civil_time.dart';
 import 'package:semester_os/core/widgets/grouped_list.dart';
 
 import '../support/pump_app.dart';
@@ -25,6 +28,7 @@ void main() {
     WidgetTester tester, {
     Failure failure = const DatabaseCorruptFailure(),
     bool canRestore = true,
+    DateTime? backupTime,
     Future<void> Function()? onRestore,
     Future<void> Function()? onStartFresh,
     double width = 400,
@@ -35,6 +39,7 @@ void main() {
       RecoveryApp(
         failure: failure,
         canRestore: canRestore,
+        backupTime: backupTime,
         onRestore: onRestore ?? () async {},
         onStartFresh: onStartFresh ?? () async {},
       ),
@@ -146,6 +151,49 @@ void main() {
     expect(find.text('Error code SEM-DB-004'), findsOneWidget);
   }, variant: platforms);
 
+  const undated = 'Use the backup saved on this device.';
+  String dated(String day) => 'Use the backup saved on this device on $day.';
+
+  testWidgets('Restore says when the backup was made, also to a screen '
+      'reader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await withClock(Clock.fixed(DateTime(2026, 12, 23)), () async {
+      await pumpRecovery(tester, backupTime: DateTime(2026, 10, 16, 14, 30));
+    });
+    expect(find.text(dated('Fri 16 Oct')), findsOneWidget);
+    expect(find.text(undated), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp(r'Restore from a backup[\s\S]*Fri 16 Oct')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  }, variant: platforms);
+
+  testWidgets('a backup from another year names the year', (tester) async {
+    await withClock(Clock.fixed(DateTime(2026, 1, 2)), () async {
+      await pumpRecovery(tester, backupTime: DateTime(2025, 12, 31, 23, 59));
+    });
+    expect(find.text(dated('Wed 31 Dec 2025')), findsOneWidget);
+  }, variant: platforms);
+
+  testWidgets('the date is the one in the device zone', (tester) async {
+    // An instant whose UTC date differs from the local one wherever the
+    // offset is not zero.
+    final east = !DateTime(2026, 10, 16).timeZoneOffset.isNegative;
+    final at = DateTime.utc(2026, 10, 16, east ? 23 : 0, east ? 59 : 1);
+    final local = at.toLocal();
+    await withClock(Clock.fixed(DateTime(2026, 12, 23)), () async {
+      await pumpRecovery(tester, backupTime: at);
+    });
+    final day = formatCivilDate(CivilDate(local.year, local.month, local.day));
+    expect(find.text(dated(day)), findsOneWidget);
+  }, variant: platforms);
+
+  testWidgets('an unknown date keeps the undated text', (tester) async {
+    await pumpRecovery(tester);
+    expect(find.text(undated), findsOneWidget);
+  }, variant: platforms);
+
   testWidgets('each button calls its own action exactly once', (tester) async {
     var restored = 0;
     var fresh = 0;
@@ -243,7 +291,12 @@ void main() {
       ) async {
         tester.platformDispatcher.textScaleFactorTestValue = 2;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        await pumpRecovery(tester, width: w, height: h);
+        await pumpRecovery(
+          tester,
+          width: w,
+          height: h,
+          backupTime: DateTime(2025, 9, 30),
+        );
         expect(tester.takeException(), isNull);
         await tester.drag(find.byType(ListView), const Offset(0, -800));
         await tester.pumpAndSettle();

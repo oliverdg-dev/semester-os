@@ -3,6 +3,7 @@ import 'package:semester_scheduler/semester_scheduler.dart'
     show SchedulerConfig;
 
 import '../../../core/database/app_database.dart';
+import '../../../core/errors/error_log.dart';
 import '../../../core/errors/retry_policy.dart';
 import '../../../core/time/clock_provider.dart';
 import '../../../core/time/zone_converter.dart';
@@ -73,6 +74,7 @@ final planRepositoryProvider = Provider<PlanRepository>(
   (ref) => PlanRepository(
     ref.watch(appDatabaseProvider),
     clock: ref.watch(clockProvider),
+    zone: ref.watch(zoneConverterProvider),
     sessions: ref.watch(studySessionRepositoryProvider),
     availability: ref.watch(availabilityRepositoryProvider),
     settings: ref.watch(schedulingSettingsRepositoryProvider),
@@ -86,6 +88,7 @@ final planServiceProvider = Provider<PlanService>((ref) {
     zone: ref.watch(zoneConverterProvider),
     config: ref.watch(schedulerConfigProvider),
     runner: ref.watch(schedulerRunnerProvider),
+    errorLog: ref.watch(errorLogProvider),
   );
   ref.onDispose(service.dispose);
   return service;

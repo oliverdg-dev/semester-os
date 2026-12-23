@@ -12,7 +12,11 @@ Companion docs: [ARCHITECTURE](ARCHITECTURE.md) · [SCHEDULING_ALGORITHM](SCHEDU
 |---|---|
 | 0. Audit and planning | **Done** (2026-10-12): repo audited, plan reviewed (CEO, design, DX, eng), all planning docs written |
 | 1. Foundation | **Done** (2026-10-12): every item below verified; Android and iOS simulator builds pass; CI green |
-| 2-9 | Not started |
+| 2. Database and core data | Code done and tested; close-out open (DESIGN.md, phase summary) |
+| 3. Scheduling engine | **Done** (2026-10-13) |
+| 4. Dashboard, planner, sessions | Every item done; gate open (design pre-flight, phase summary) |
+| 5. Rescheduling and insights | In progress: rules and figures done, screens open |
+| 6-9 | Not started |
 
 ## 0. Repository audit (2026-10-12)
 
@@ -159,11 +163,15 @@ All rules from SCHEDULING_ALGORITHM.md, in `packages/semester_scheduler`.
 
 ### Phase 5 — Rescheduling and insights
 
-- [ ] Significant-difference rule (≥ significantDiffPct % and ≥ significantDiffMinutes). Verify: 24/25 % and 29/30 min boundaries.
-- [ ] Deadline moved earlier: sessions after the deadline flagged; task's full span regenerated in the next proposal.
+- [x] Significant-difference rule (≥ significantDiffPct % and ≥ significantDiffMinutes). Verify: 24/25 % and 29/30 min boundaries. 2026-12-23: boundaries in `plan_attention_test.dart`; the rule is now judged once, inside the save (`effort_judged_once_test.dart`; QA compared 180 cases with the previous build, identical).
+- [x] Deadline moved earlier: sessions after the deadline flagged; task's full span regenerated in the next proposal. 2026-12-23: `deadline_earlier_test.dart` on a real database found that old sessions past the new deadline could stay (60 of 120 min replanned); the default horizon now reaches them (SCHEDULING_ALGORITHM §3). QA compared old and new engine on 30,000 random inputs: no effort lost. A "Plan this week" Accept keeps the banner while a replaceable session is past its deadline (`week_accept_attention_test.dart`).
 - [ ] Insights: planned vs studied (attributed by startedAt, else plannedStart), workload by subject, deadline concentration, estimate vs actual, unscheduled work, work beyond available time; pinned future sessions of completed tasks excluded from planned workload; text summary per chart as semantics label; ≥ 1 studied session to show charts. Verify: widget tests with seeded literal numbers.
 - [ ] E2 estimate calibration: qualifying tasks (completed after lastAppliedAt by completedAt, ≥ 1 tracked minute), ratio over completed+skipped minutes, ≥ 3 tasks, round to 5, clamp 15-480, apply sets lastAppliedAt and clears dismissal, dismissal re-offers at +3, existing tasks untouched; copy suggests a default. Verify: 0/2/3/10 tasks, exclusions, rounding, clamps, re-offer.
 - [ ] E7 weekly review: Planner action + Today card on weekStartDay (hidden on dismiss or after Plan this week is accepted); last 7 days planned vs studied, coming-up deadlines with overdue listed separately, Plan this week (horizon today..today+6). Verify: literal numbers from the fixture; empty state.
+
+Phase 5 progress, 2026-12-23, batch A (rules and figures, no screens): `lib/features/insights/` holds the figures, the estimate suggestion, its repository and the providers; one timer follows local midnight (23 and 25 hour days tested). Independent QA: FAIL on two points (week Accept cleared the banner, figures stayed on yesterday after midnight), PASS after fix cycle 1; follow-ups and audit fixes PASS. `./tool/check.sh`: 4651 app + 459 scheduler tests, all passed. Not seen on a device. Open test gaps, for the next batch: a failure after the effort rule was judged, a task due exactly now, an overdue task with another stored reason, the backup date after a restore.
+
+Audit of the whole repository (`/ponytail-audit`, 2026-12-23): no must-fix. Fixed: the recovery screen shows the backup's date, the effort rule runs once, ten unused members deleted. Open: `Motion` tokens are unused (Phase 6). `/ponytail-debt`: no `shortcut:` or `ponytail:` comments in the code.
 
 ### Phase 6 — Responsive design and polish
 

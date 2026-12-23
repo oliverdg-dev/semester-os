@@ -89,10 +89,27 @@ Future<int?> readAnswered(AppDatabase db, int nowMs) async {
   return row.readNullable<int>('at');
 }
 
-/// A plan was accepted or acknowledged at [atMs]: every reason is answered.
-/// Runs inside the Accept transaction.
-Future<void> markAnswered(AppDatabase db, int atMs) async {
+/// A plan was accepted or acknowledged at [atMs]: every reason is answered,
+/// except the [outstanding] ones the new plan does not solve. Runs inside the
+/// Accept transaction; unlike [recordAttention], a failure here rolls the
+/// Accept back, or the banner would be lost.
+Future<void> markAnswered(
+  AppDatabase db,
+  int atMs, {
+  Iterable<AttentionReason> outstanding = const [],
+}) async {
   await clearAttention(db);
+  for (final r in outstanding) {
+    await db
+        .into(db.attentionReasons)
+        .insert(
+          AttentionReasonsCompanion.insert(
+            kind: r.kind.name,
+            subjectId: Value(r.subjectId ?? ''),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
   await db
       .into(db.attentionReasons)
       .insert(

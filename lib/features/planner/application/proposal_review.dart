@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/error_log.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/time/civil_time.dart';
+import '../../../core/time/clock_provider.dart';
+import '../../../core/time/zone_converter.dart';
 import '../domain/proposal.dart';
 import 'plan_providers.dart';
 
@@ -59,26 +61,41 @@ class ProposalReviewController extends Notifier<ProposalReviewState> {
   int _epoch = 0;
   int _running = -1;
 
+  /// The open review is "Plan this week": Regenerate keeps that horizon.
+  bool _thisWeek = false;
+
   @override
   ProposalReviewState build() => const ProposalReviewState();
 
-  /// Builds a plan for the default horizon and opens its review. A second call
-  /// while one is running does nothing. The proposal already open (if any)
+  /// Builds a plan and opens its review. [thisWeek] true plans today..today+6
+  /// ("Plan this week", UX_FLOWS §8), false the default horizon; null (the
+  /// Regenerate paths) keeps what the open review used. A second call
+  /// while one is running does nothing, unless it asks for the other kind:
+  /// then the running one is dropped and the asked one is built. The proposal already open (if any)
   /// stays until the new one arrives; a failure keeps it and is reported in
   /// [ProposalReviewState.generationFailure].
-  Future<void> generate() async {
+  Future<void> generate({bool? thisWeek}) async {
     final service = ref.read(planServiceProvider);
     // A second call during the same run does nothing; after the review was
     // left, a new run may start while the old one is still finishing.
-    if (_running == _epoch) return;
+    if (_running == _epoch) {
+      if (thisWeek == null || thisWeek == _thisWeek) return;
+      _epoch++;
+    }
     final epoch = _running = _epoch;
+    _thisWeek = thisWeek ?? _thisWeek;
     state = ProposalReviewState(
       proposal: state.proposal,
       firstPlan: state.firstPlan,
       refusal: state.refusal,
     );
     try {
-      final proposal = await service.generate();
+      final now = ref.read(clockProvider).now().millisecondsSinceEpoch;
+      final today = ref.read(zoneConverterProvider).fromInstant(now).date;
+      final proposal = await service.generate(
+        horizonStart: _thisWeek ? today : null,
+        horizonEnd: _thisWeek ? today.addDays(6) : null,
+      );
       final sessions = await ref.read(studySessionRepositoryProvider).listAll();
       if (!ref.mounted || epoch != _epoch) return;
       present(proposal, firstPlan: !sessions.any((s) => !s.isAdHoc));
@@ -105,6 +122,7 @@ class ProposalReviewController extends Notifier<ProposalReviewState> {
   void dismiss() {
     if (state.hasProposal || state.generationFailure != null) {
       _epoch++;
+      _thisWeek = false;
       weekToggles.clear();
       state = const ProposalReviewState();
     }
@@ -122,6 +140,7 @@ class ProposalReviewController extends Notifier<ProposalReviewState> {
       final outcome = await ref.read(planServiceProvider).accept(proposal);
       if (outcome is! AcceptCommitted) return false;
       if (ref.mounted) {
+        _thisWeek = false;
         weekToggles.clear();
         state = const ProposalReviewState();
       }

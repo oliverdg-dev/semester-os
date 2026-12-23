@@ -310,7 +310,10 @@ void main() {
       final s = await planned(10);
       final check = await service.checkEditTime(s.id, at(11), at(12));
       expect(check.overDailyLimit, isTrue);
-      expect(check.isBlocked, isFalse);
+      expect(
+        (check.blockedByOverlap, check.blockedByStudyTimes),
+        (false, false),
+      );
       expect((await reload(s.id)).plannedStart, at(10), reason: 'reads only');
     });
 
@@ -438,7 +441,10 @@ void main() {
         dailyLimitMinutes: 240,
         zone: h.zone,
       );
-      expect(check.isBlocked, isFalse);
+      expect(
+        (check.blockedByOverlap, check.blockedByStudyTimes),
+        (false, false),
+      );
       expect(check.overlapping, isNull);
     });
   });

@@ -272,6 +272,11 @@
 - The rail and drawer assume a left-to-right layout.
 - Device check still open for Phase 4: the overlap error, onboarding steps 3 and 4, VoiceOver and TalkBack.
 
+## Phase 7 follow-ups (2026-12-23)
+
+- Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data; handle it in the import.
+- Decide whether to refresh the database backup regularly. Today it is written only before a database upgrade, so "Restore from a backup" (which shows its date) can be months old.
+
 ## Daily limit and midnight (2026-12-23)
 
 - A session that overruns past midnight counts all its study on the day its planned block ends, so the next day still gets its full limit (SCHEDULING_ALGORITHM §4).

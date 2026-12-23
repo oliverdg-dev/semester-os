@@ -30,6 +30,7 @@ class _Spy extends StudySessionRepository {
     String id, {
     SwitchMode? switchMode,
     int? finishedMinutes,
+    EffortJudged? onEffort,
   }) {
     calls.add('start');
     if (failStart) throw const DatabaseWriteFailure();
@@ -37,6 +38,7 @@ class _Spy extends StudySessionRepository {
       id,
       switchMode: switchMode,
       finishedMinutes: finishedMinutes,
+      onEffort: onEffort,
     );
   }
 
@@ -55,17 +57,25 @@ class _Spy extends StudySessionRepository {
   }
 
   @override
-  Future<StudySession> complete(String id, {int? actualMinutes}) {
+  Future<StudySession> complete(
+    String id, {
+    int? actualMinutes,
+    EffortJudged? onEffort,
+  }) {
     calls.add('complete');
     if (failComplete) throw const DatabaseWriteFailure();
-    return super.complete(id, actualMinutes: actualMinutes);
+    return super.complete(id, actualMinutes: actualMinutes, onEffort: onEffort);
   }
 
   @override
-  Future<StudySession> skip(String id, {int actualMinutes = 0}) {
+  Future<StudySession> skip(
+    String id, {
+    int actualMinutes = 0,
+    EffortJudged? onEffort,
+  }) {
     calls.add('skip');
     if (failSkip) throw const DatabaseWriteFailure();
-    return super.skip(id, actualMinutes: actualMinutes);
+    return super.skip(id, actualMinutes: actualMinutes, onEffort: onEffort);
   }
 
   @override
@@ -75,6 +85,7 @@ class _Spy extends StudySessionRepository {
     required DateTime end,
     SwitchMode? switchMode,
     int? finishedMinutes,
+    EffortJudged? onEffort,
   }) {
     calls.add('studyNow');
     if (failStudyNow) throw const DatabaseWriteFailure();
@@ -84,6 +95,7 @@ class _Spy extends StudySessionRepository {
       end: end,
       switchMode: switchMode,
       finishedMinutes: finishedMinutes,
+      onEffort: onEffort,
     );
   }
 }
