@@ -19,6 +19,17 @@ import '../data/calibration_repository.dart';
 import '../domain/estimate_calibration.dart';
 import '../domain/insights_figures.dart';
 
+/// Bumped by the screen that shows the figures when time alone may have
+/// changed them ([nextFiguresChangeUtcMs]); they then read the clock again.
+final figuresTickProvider = NotifierProvider<FiguresTick, int>(FiguresTick.new);
+
+class FiguresTick extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
 typedef _Now = ({CivilDate today, int nowUtcMs, ZoneConverter zone});
 
 /// The stored rows the figures are made of, or why they are not there yet.
@@ -35,6 +46,7 @@ AsyncValue<T> _fromRows<T>(
   // A recompute: resume, a zone change, and midnight while the app is open
   // (RecomputeService.follow).
   ref.watch(recomputeRevisionProvider);
+  ref.watch(figuresTickProvider);
   final items = ref.watch(taskListProvider);
   final sessions = ref.watch(studySessionsProvider);
   final defaults = ref.watch(planningDefaultsProvider);
@@ -90,7 +102,8 @@ final calibrationRepositoryProvider = Provider<CalibrationRepository>(
   ),
 );
 
-final _calibrationStatesProvider =
+/// Public only so a screen can retry it.
+final calibrationStatesProvider =
     StreamProvider<Map<TaskType, CalibrationState>>(
       (ref) => ref.watch(calibrationRepositoryProvider).watch(),
       retry: databaseReadRetry,
@@ -101,7 +114,7 @@ final calibrationSuggestionsProvider =
     Provider<AsyncValue<List<CalibrationSuggestion>>>((ref) {
       final items = ref.watch(taskListProvider);
       final defaults = ref.watch(planningDefaultsProvider);
-      final states = ref.watch(_calibrationStatesProvider);
+      final states = ref.watch(calibrationStatesProvider);
       for (final v in <AsyncValue<Object>>[items, defaults, states]) {
         if (v.hasError) return AsyncValue.error(v.error!, v.stackTrace!);
         if (!v.hasValue) return const AsyncValue.loading();
@@ -115,7 +128,8 @@ final calibrationSuggestionsProvider =
       );
     });
 
-final _dataVersionProvider = StreamProvider<int>(
+/// Public only so a screen can retry it.
+final insightsDataVersionProvider = StreamProvider<int>(
   (ref) => ref.watch(planRepositoryProvider).watchDataVersion(),
   retry: databaseReadRetry,
 );
@@ -126,7 +140,8 @@ final _dataVersionProvider = StreamProvider<int>(
 /// and raises nothing.
 final capacityProvider = FutureProvider<CapacitySummary?>((ref) async {
   ref.watch(recomputeRevisionProvider);
+  ref.watch(figuresTickProvider);
   final service = ref.watch(planServiceProvider);
-  await ref.watch(_dataVersionProvider.future);
+  await ref.watch(insightsDataVersionProvider.future);
   return service.capacity();
 }, retry: databaseReadRetry);

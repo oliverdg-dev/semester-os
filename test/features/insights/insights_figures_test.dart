@@ -461,14 +461,41 @@ void main() {
     test('overdue is its own group; due today is not overdue', () {
       expect(run(tasks).overdue.map((t) => t.id), ['late']);
     });
-    test('busiest: the earliest week on a tie, never the overdue group', () {
-      expect(
-        run(tasks, start: DateTime.sunday).busiest!.firstDay.toIso(),
-        '2026-10-11',
-      );
+    test('busiest: only a week ahead of every other, never overdue', () {
+      // Two weeks of two: neither is the busiest.
+      final tie = run(tasks, start: DateTime.sunday);
+      expect((tie.busiest, tie.mostInOneWeek), (null, 2));
+      final one = run(tasks, start: DateTime.saturday);
+      expect(one.busiest!.firstDay.toIso(), '2026-10-17');
       expect(run([domainTask('late', date: '2026-10-01')]).busiest, isNull);
       expect(run(const []).weeks, isEmpty);
+      expect(run(const []).mostInOneWeek, 0);
     });
+  });
+
+  test('the next change: midnight, a session end or a pinned start', () {
+    final zone = OffsetZoneConverter((_) => Duration.zero);
+    final now = DateTime.utc(2026, 10, 13, 12);
+    int next(List<StudySession> sessions) => nextFiguresChangeUtcMs(
+      sessions,
+      nowUtcMs: now.millisecondsSinceEpoch,
+      zone: zone,
+    );
+    StudySession at(int hour, {bool pinned = false}) => domainSession(
+      'a',
+      start: DateTime.utc(2026, 10, 13, hour),
+      end: DateTime.utc(2026, 10, 13, hour + 1),
+      pinned: pinned,
+    );
+    expect(next([]), DateTime.utc(2026, 10, 14).millisecondsSinceEpoch);
+    expect(
+      next([at(14)]),
+      DateTime.utc(2026, 10, 13, 15).millisecondsSinceEpoch,
+    );
+    expect(
+      next([at(14, pinned: true)]),
+      DateTime.utc(2026, 10, 13, 14).millisecondsSinceEpoch + 1,
+    );
   });
 
   test('estimate vs actual: completed with tracked time, per type', () {

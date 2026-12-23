@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/domain/undo_token.dart';
 import '../core/widgets/adaptive_shell.dart';
+import '../core/widgets/unsaved_changes_guard.dart';
 import '../features/availability/presentation/study_times_screen.dart';
 import '../features/dashboard/presentation/today_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
@@ -71,6 +72,9 @@ abstract final class Routes {
 
   /// Editing a task from Today's "Next deadlines" stays inside the Today tab.
   static const todayTaskEdit = 'today.task.edit';
+
+  /// The same from Insights' deadline rows.
+  static const insightsTaskEdit = 'insights.task.edit';
 
   // Forms pushed inside the Tasks tab (UX_FLOWS §1).
   static const taskNew = 'tasks.task.new';
@@ -241,6 +245,34 @@ final _onboardingRoute = GoRoute(
   ],
 );
 
+/// The one way to jump to a tab's root from inside the app. Going there
+/// removes the tab's pages without popping them, so a form with unsaved edits
+/// among them is asked about first; "Keep editing" goes nowhere. [onGo] runs
+/// once leaving is settled and names the location, when it is not the root.
+Future<void> goToTabRoot(
+  GoRouter router,
+  String tab, {
+  String Function()? onGo,
+}) async {
+  // Null without the tab shell (a bare router in a test).
+  final navigator = router.configuration.routes
+      .whereType<StatefulShellRoute>()
+      .firstOrNull
+      ?.branches[Routes.branches.indexOf(tab)]
+      .navigatorKey
+      .currentState;
+  if (!await _mayEmpty(router, navigator)) return;
+  router.goNamed(onGo?.call() ?? tab);
+}
+
+/// False when the student keeps an unsaved form on a page of [tab].
+Future<bool> _mayEmpty(GoRouter router, NavigatorState? tab) async =>
+    tab == null ||
+    !UnsavedChangesGuard.hasUnsavedIn(tab) ||
+    await confirmDiscardChanges(
+      router.routerDelegate.navigatorKey.currentContext!,
+    );
+
 /// The app's routes. [undo] is the registry whose pending Undo expires on
 /// navigation and tab changes. While [gate] says onboarding is needed, the
 /// app opens it (at the study times step when it was started before) and
@@ -273,12 +305,22 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => AdaptiveShell(
           selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: (index) {
+          onDestinationSelected: (index) async {
+            final again = index == navigationShell.currentIndex;
+            // Tapping the open tab again goes to its root.
+            if (again &&
+                !await _mayEmpty(
+                  GoRouter.of(context),
+                  navigationShell
+                      .route
+                      .branches[index]
+                      .navigatorKey
+                      .currentState,
+                )) {
+              return;
+            }
             undo?.expireAll();
-            navigationShell.goBranch(
-              index,
-              initialLocation: index == navigationShell.currentIndex,
-            );
+            navigationShell.goBranch(index, initialLocation: again);
           },
           onQuickAdd: () => showQuickAdd(context),
           // The compact button floats over the roots of Today and Plan only:
@@ -380,7 +422,22 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
           ),
           StatefulShellBranch(
             observers: observers(),
-            routes: [_branchRoute(Routes.insights, const InsightsScreen())],
+            routes: [
+              _branchRoute(
+                Routes.insights,
+                const InsightsScreen(),
+                extra: [
+                  GoRoute(
+                    path: 'task/:id',
+                    name: Routes.insightsTaskEdit,
+                    pageBuilder: (_, state) => _page(
+                      state,
+                      TaskFormScreen(taskId: state.pathParameters['id']),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),

@@ -274,6 +274,31 @@ void main() {
     });
   }
 
+  test('a task due exactly now with a session after it keeps it', () async {
+    // "Now" is 15:00 Manila on the 13th; the deadline was never moved.
+    final task = await h.addTask('a', date: '2026-10-13', minute: 15 * 60);
+    await h.addSession(task.id, '2026-10-22', 18, 0);
+    final c = app();
+    await attention(c);
+    await review(c, week: true);
+    await accept(c);
+    expect(await readAttention(h.db), [past(task)]);
+  });
+
+  test('an overdue task with only "edited" stored ends with none', () async {
+    final task = await h.addTask('a', date: '2026-10-12');
+    await h.addSession(task.id, '2026-10-22', 18, 0);
+    final edited = AttentionReason(AttentionKind.taskEdited, task.id);
+    await clearAttention(h.db);
+    await recordAttention(h.db, [edited]);
+    final c = app();
+    expect((await attention(c)).reasons, [edited]);
+    expect(await readAttention(h.db), [edited]);
+    await review(c, week: true);
+    await accept(c);
+    expect(await readAttention(h.db), isEmpty);
+  });
+
   test('a completed task does not keep it', () async {
     final task = await moved(
       'a',

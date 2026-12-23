@@ -27,6 +27,11 @@ abstract final class AppLimits {
   static const int studyWindowMinMinutes = 15;
   static const int studyWindowsPerDayMax = 6;
 
+  /// The longest a screen of figures goes without reading them again. Study
+  /// time left before a deadline shrinks with the clock alone, with no session
+  /// starting or ending to say so.
+  static const Duration figuresMaxWait = Duration(minutes: 15);
+
   // Task values.
   static const int estimateMinMinutes = 1;
   static const int estimateMaxMinutes = 10000;

@@ -150,7 +150,10 @@ class TodayNextAction extends ConsumerWidget {
         detail: TodayCopy.nextDeadlineWhen(task, today),
         primary: button(TodayCopy.studyNow, () => actions.studyNow(task.id)),
         secondary: [
-          button(TodayCopy.openPlan, () => context.goNamed(Routes.plan)),
+          button(
+            TodayCopy.openPlan,
+            () => goToTabRoot(GoRouter.of(context), Routes.plan),
+          ),
         ],
       ),
       NoTasksNext() => NextActionBlock(
@@ -174,7 +177,10 @@ class TodayNextAction extends ConsumerWidget {
             : TodayCopy.nextSession(_title(next), _when(next)),
         primary: next == null
             ? button(TodayCopy.planTomorrow, plan)
-            : button(TodayCopy.openPlan, () => context.goNamed(Routes.plan)),
+            : button(
+                TodayCopy.openPlan,
+                () => goToTabRoot(GoRouter.of(context), Routes.plan),
+              ),
       ),
     };
   }

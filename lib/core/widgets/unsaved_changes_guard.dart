@@ -44,6 +44,14 @@ class UnsavedChangesGuard extends StatefulWidget {
   final bool hasChanges;
   final Widget child;
 
+  static final _mounted = <_UnsavedChangesGuardState>{};
+
+  /// Whether a form with unsaved edits is on a page of [navigator]. For what
+  /// removes pages without popping them, which `PopScope` never hears of.
+  static bool hasUnsavedIn(NavigatorState navigator) => _mounted.any(
+    (s) => s.widget.hasChanges && Navigator.of(s.context) == navigator,
+  );
+
   @override
   State<UnsavedChangesGuard> createState() => _UnsavedChangesGuardState();
 }
@@ -58,6 +66,18 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
 
   static const _edgeWidth = 24.0;
   static const _swipeDistance = 48.0;
+
+  @override
+  void initState() {
+    super.initState();
+    UnsavedChangesGuard._mounted.add(this);
+  }
+
+  @override
+  void dispose() {
+    UnsavedChangesGuard._mounted.remove(this);
+    super.dispose();
+  }
 
   Future<void> _confirmLeave() async {
     if (_asking) return;

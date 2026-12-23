@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:semester_scheduler/semester_scheduler.dart' show TaskType;
 
 import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../dashboard/domain/today_summary.dart' show nextWakeUtcMs;
 import '../../planner/domain/plan_days.dart' show daysFrom, weekStartOf;
 import '../../planner/domain/remaining_effort.dart';
 import '../../sessions/domain/session_day.dart';
@@ -42,6 +45,22 @@ int _recordedMinutes(StudySession s) =>
 /// Whether any session ever recorded study time: charts show only then.
 bool hasStudied(Iterable<StudySession> sessions) =>
     sessions.any((s) => _recordedMinutes(s) > 0);
+
+/// The next instant a figure can change by the passing of time alone: what
+/// wakes Today and the Plan, and the start of a pinned session (one of a
+/// completed task counts as planned from then on).
+int nextFiguresChangeUtcMs(
+  Iterable<StudySession> sessions, {
+  required int nowUtcMs,
+  required ZoneConverter zone,
+}) {
+  var next = nextWakeUtcMs(sessions, nowUtcMs: nowUtcMs, zone: zone);
+  for (final s in sessions) {
+    final start = s.plannedStart.millisecondsSinceEpoch;
+    if (s.isPinned && start >= nowUtcMs) next = math.min(next, start + 1);
+  }
+  return next;
+}
 
 /// Planned and studied minutes for today-6..today.
 ///
@@ -181,14 +200,15 @@ final class DeadlineConcentration {
   /// Open tasks whose deadline date is before today.
   final List<Task> overdue;
 
-  /// The week with the most deadlines, the earliest of them on a tie; null
-  /// when there is none. The overdue group never competes.
+  /// The most deadlines any week has, 0 with no week.
+  int get mostInOneWeek => weeks.fold(0, (m, w) => math.max(m, w.count));
+
+  /// The week with more deadlines than every other one, or null. The overdue
+  /// group never competes.
   DeadlineWeek? get busiest {
-    DeadlineWeek? best;
-    for (final week in weeks) {
-      if (best == null || week.count > best.count) best = week;
-    }
-    return best;
+    final most = mostInOneWeek;
+    final top = weeks.where((w) => w.count == most);
+    return top.length == 1 ? top.first : null;
   }
 }
 

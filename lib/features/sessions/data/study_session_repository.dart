@@ -184,18 +184,13 @@ class StudySessionRepository {
 
   // The session lifecycle (ARCHITECTURE §7) ---------------------------------
 
-  /// The session in progress (active or paused) of a live task, or null. The
-  /// mini session bar and the timer screen read it, so it survives a restart:
-  /// it is derived from the stored columns, never held in memory.
+  /// The session in progress (active or paused) of a live task, or null. It is
+  /// derived from the stored columns, never held in memory, so it survives a
+  /// restart.
   Future<StudySession?> live() async {
     final row = await _liveQuery().getSingleOrNull();
     return row == null ? null : sessionFromRow(row);
   }
-
-  /// Emits again whenever the live session (or none) changes.
-  Stream<StudySession?> watchLive() => _liveQuery().watchSingleOrNull().map(
-    (row) => row == null ? null : sessionFromRow(row),
-  );
 
   SimpleSelectStatement<$StudySessionsTable, StudySessionRow> _liveQuery() {
     final liveTasks = _db.selectOnly(_db.tasks)

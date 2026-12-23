@@ -4,7 +4,10 @@
 
 ### Phase 5: Rescheduling and insights (in progress)
 
-- Added: the figures behind Insights and the weekly review, and the rule that suggests a better default estimate. No screens yet.
+- Added: the Insights screen. Planned and studied time for the last 7 days, work ahead by subject, deadlines by week, estimated and studied time, and unplanned work, each with a one-sentence summary. It stays right as time passes.
+- Added: after three finished tasks of a type, Insights can suggest a better default estimate. Existing tasks keep theirs.
+- Added: the figures behind the weekly review. No screen yet.
+- Fixed: tapping the open tab again, or a button that jumps to another tab, dropped an edited form without asking.
 - Fixed: after a deadline moved earlier, old sessions past it could stay in the next plan and hide work that still needed time.
 - Changed: figures and missed sessions follow local midnight while the app is open.
 - Changed: "Restore from a backup" says when the backup was made.

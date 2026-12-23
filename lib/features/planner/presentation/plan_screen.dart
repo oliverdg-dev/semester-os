@@ -172,10 +172,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       state = ErrorState(
         error: review.generationFailure!,
         onRetry: generating ? null : generate,
-        onGoToToday: () {
-          ref.read(proposalReviewProvider.notifier).dismiss();
-          context.goNamed(Routes.today);
-        },
+        onGoToToday: () => goToTabRoot(
+          GoRouter.of(context),
+          Routes.today,
+          onGo: () {
+            ref.read(proposalReviewProvider.notifier).dismiss();
+            return Routes.today;
+          },
+        ),
       );
     } else if (!hasPlan && noStudyTimes && !panelOpen) {
       hidesFirstPlan = true;

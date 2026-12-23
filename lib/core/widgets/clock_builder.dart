@@ -20,6 +20,7 @@ class ClockBuilder extends ConsumerStatefulWidget {
     required this.wake,
     required this.builder,
     this.onTick,
+    this.onShown,
   });
 
   /// The next instant to rebuild at, as UTC epoch milliseconds, or null.
@@ -30,6 +31,10 @@ class ClockBuilder extends ConsumerStatefulWidget {
   /// Runs on every wake, before the rebuild (not on the rebuilds a parent
   /// causes).
   final void Function(DateTime now)? onTick;
+
+  /// Runs after the frame in which a hidden page is visible again: the timer
+  /// was stopped meanwhile, so whatever it would have refreshed is due.
+  final VoidCallback? onShown;
 
   @override
   ConsumerState<ClockBuilder> createState() => _ClockBuilderState();
@@ -56,6 +61,11 @@ class _ClockBuilderState extends ConsumerState<ClockBuilder>
     if (visible != _visible) {
       _visible = visible;
       if (!visible) _stop();
+      if (visible && widget.onShown != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) widget.onShown!();
+        });
+      }
     }
   }
 

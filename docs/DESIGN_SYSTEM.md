@@ -143,8 +143,10 @@ Android: Material Icons. iOS: Cupertino icons (`cupertino_icons`, the SF Symbols
 | EmptyState | headline, one sentence, one primary action | top-start on the gutter where content will appear (no centered block, no icon); headline marked as a heading. Copy in UX_FLOWS.md |
 | ErrorState | what happened, Retry / Go to Today, error code | neutral icon, not red: calm even when something failed |
 | PrimaryActionButton | the one primary action of a screen | |
+| InsightSection / TapRow / Disclosure | Insights sections and the rows that open | `lib/features/insights/presentation/widgets/insight_parts.dart`. iOS: `GroupedSection` (`inset: false`); Android: a heading with hairline-parted rows, no card |
+| EstimateSuggestionSlot | the calibration question | a bordered surface block with one filled and one text button; single-flight; the answer stays as a live line |
 
-Cards are used only for the Today secondary slot and the proposal summary.
+Cards are used only for the Today secondary slot, the proposal summary and the Insights estimate suggestion.
 
 ## 8. Warning taxonomy
 
@@ -174,7 +176,8 @@ Info = neutral information; attention = something the student should look at; ca
 
 ## 10. Charts
 
-- fl_chart, flat, no gradients, accent and textSecondary series colors; gridlines in divider color.
+- Flat bars built from widgets (no chart package: less code, and every value is also text). Three styles that differ in shape as well as hue: studied is solid accent, planned a hollow textSecondary outline (in both charts), not planned solid textSecondary. A legend names the ones shown. One baseline in divider color; a line under the chart says what the tallest bar is. No animation. A value above zero is at least 6 dp, so a small planned bar stays hollow.
+- Where a weekday or date label cannot fit its seventh of the width (narrow window, large text), the chart is replaced by one text row per day.
 - Each chart has a one-sentence text summary above it that is also its semantics label ("You studied 6 h 10 m of 8 h planned this week").
 - Charts appear only with at least one studied session; otherwise the insight's empty state shows.
 
@@ -188,7 +191,7 @@ Every screen defines: loading (none under ~150 ms for local reads; inline progre
 - **Error.** Every screen whose required read fails shows `ErrorState` with the failure's own words and code (`SEM-APP-001` for anything uncoded, ERRORS.md) and "Retry", which asks the database exactly once more (the page's providers are invalidated; the failed one is read once) and shows the content again when it works; "Go to Today" is offered on every screen but Today and onboarding. A deleted task or subject says "That item no longer exists." (SEM-DATA-002) with no Retry that could not help. A failed write keeps its place: a snackbar or in-sheet message with the code, the typed input kept.
 - **Empty.** The table in UX_FLOWS §13, word for word; the headline is a heading; the action is the only filled button of the state.
 - **Success.** The snackbars UX_FLOWS lists, with Undo where the change is reversible and 10 s long.
-- **Where the docs are silent, and what was chosen.** (1) Before the first-run answer (milliseconds) the app shows an empty page in its own background: no launch screen is defined until Phase 9's launch assets. (2) A stream that fails after it delivered data keeps showing the last data; corruption found at run time goes to the recovery screen (SEM-DB-004). (3) Optional reads (the subject picker in the task form, planning defaults in quick add and the Plan, the daily limit on the day strip, the lists behind the proposal review) fall back to "No subject", the standard defaults or an empty list instead of replacing the page, because the required reads of the same page already show the error. (4) Settings itself, the study-time and busy-time forms and the proposal review read nothing at open, so they have no loading or error state of their own (their writes show the code). (5) Insights is the placeholder empty state with "Go to Today" until Phase 5.
+- **Where the docs are silent, and what was chosen.** (1) Before the first-run answer (milliseconds) the app shows an empty page in its own background: no launch screen is defined until Phase 9's launch assets. (2) A stream that fails after it delivered data keeps showing the last data; corruption found at run time goes to the recovery screen (SEM-DB-004). (3) Optional reads (the subject picker in the task form, planning defaults in quick add and the Plan, the daily limit on the day strip, the lists behind the proposal review) fall back to "No subject", the standard defaults or an empty list instead of replacing the page, because the required reads of the same page already show the error. (4) Settings itself, the study-time and busy-time forms and the proposal review read nothing at open, so they have no loading or error state of their own (their writes show the code). (5) Insights: the figures share one loading and error state with Retry; the capacity line and the estimate suggestion load and fail on their own without blanking the page.
 - Tests: `test/features/states/` (copy, error with Retry and recovery, loading), `test/journey/core_journey_test.dart` (restart journey).
 
 ## 12. Accessibility

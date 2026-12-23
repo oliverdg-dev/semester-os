@@ -21,7 +21,6 @@ dependencies:
   clock: ^1.1.3
   uuid: ^4.6.0
   intl: ^0.20.3
-  fl_chart: ^1.2.0
   semester_scheduler:
     path: packages/semester_scheduler
   cupertino_icons: ^2.0.0

@@ -18,6 +18,9 @@ class _SettingsReadsFailAfterSave extends QueryInterceptor {
   int _open = 0;
   bool _saved = false;
 
+  /// The next outermost COMMIT fails.
+  bool failCommit = false;
+
   @override
   TransactionExecutor beginTransaction(QueryExecutor parent) {
     _open++;
@@ -26,6 +29,7 @@ class _SettingsReadsFailAfterSave extends QueryInterceptor {
 
   @override
   Future<void> commitTransaction(TransactionExecutor inner) async {
+    if (failCommit && _open == 1) throw StateError('commit failed');
     await super.commitTransaction(inner);
     // Savepoints commit too; only the outermost one is the save.
     if (--_open == 0 && armed) _saved = true;
@@ -118,6 +122,38 @@ void main() {
       finishedMinutes: 5,
     );
     expectJudged((outcome as SessionStarted).finished);
+  });
+
+  // The rule is judged inside the transaction, before these fail.
+  test('a write failing after the judgment in Finish and switch', () async {
+    final a = await session(18);
+    final b = await session(20);
+    await service.start(a);
+    await h.db.customStatement(
+      'CREATE TRIGGER boom BEFORE UPDATE ON study_sessions '
+      "WHEN NEW.id = '$b' BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
+    final before = await fullDump(h.db);
+    await expectLater(
+      service.start(b, switchMode: SwitchMode.finish, finishedMinutes: 5),
+      throwsA(isA<DatabaseWriteFailure>()),
+    );
+    expect(attention.calls, isEmpty);
+    expect(await fullDump(h.db), before);
+  });
+
+  test('a COMMIT failing after the judgment of complete', () async {
+    final id = await session(18);
+    await service.start(id);
+    final before = await fullDump(h.db);
+    spy.failCommit = true;
+    await expectLater(
+      service.complete(id, actualMinutes: 5),
+      throwsA(isA<StateError>()),
+    );
+    spy.failCommit = false;
+    expect(attention.calls, isEmpty);
+    expect(await fullDump(h.db), before);
   });
 
   test('a failed save judges nothing', () async {

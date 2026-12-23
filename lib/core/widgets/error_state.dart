@@ -64,7 +64,7 @@ class ErrorState extends StatelessWidget {
                       label: 'Go to Today',
                       onPressed:
                           onGoToToday ??
-                          () => GoRouter.of(context).goNamed(Routes.today),
+                          () => goToTabRoot(GoRouter.of(context), Routes.today),
                     ),
                 ],
               ),

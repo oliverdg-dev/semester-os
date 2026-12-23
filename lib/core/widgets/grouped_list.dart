@@ -24,6 +24,7 @@ class GroupedSection extends StatelessWidget {
     this.header,
     this.footer,
     this.footerWidget,
+    this.inset = true,
     required this.children,
   }) : assert(footer == null || footerWidget == null);
 
@@ -34,14 +35,17 @@ class GroupedSection extends StatelessWidget {
   final Widget? footerWidget;
   final List<Widget> children;
 
+  /// False inside a page that already applies the gutter.
+  final bool inset;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final caption = context.appText.iosCaption;
-    final gutter = pageGutter(context);
+    final gutter = inset ? pageGutter(context) : 0.0;
     // Header and footer text lines up with the text inside the rows.
-    final inset = gutter + Space.lg;
+    final textInset = gutter + Space.lg;
     final footerChild =
         footerWidget ?? (footer == null ? null : Text(footer!, style: caption));
     return Padding(
@@ -52,9 +56,9 @@ class GroupedSection extends StatelessWidget {
           if (header != null)
             Padding(
               padding: EdgeInsetsDirectional.fromSTEB(
-                inset,
+                textInset,
                 0,
-                inset,
+                textInset,
                 Space.sm,
               ),
               child: Semantics(
@@ -90,9 +94,9 @@ class GroupedSection extends StatelessWidget {
           if (footerChild != null)
             Padding(
               padding: EdgeInsetsDirectional.fromSTEB(
-                inset,
+                textInset,
                 Space.sm,
-                inset,
+                textInset,
                 0,
               ),
               child: footerChild,

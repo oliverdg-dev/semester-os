@@ -30,6 +30,12 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-10-14: `one_live_session` counts paused sessions, so "pause and switch" must free the slot: the old session is parked (back to planned, pinned, keeping its studied time).
 - 2026-10-14: A repository method that validates synchronously must be `async`, or `throwsA` sees a sync throw instead of a Future error.
 - 2026-10-14: Drift on a real file (`AppDatabase.file`) answers from a background isolate; tests need a polling wait, not `pumpEventQueue`.
+- 2026-12-23: With the app mounted, two separate writes inside one `tester.runAsync` can deadlock: the screen's Drift re-query starts in the fake zone between them and holds the lock. Wrap them in one `db.transaction`.
+- 2026-12-23: `ref.invalidate` on a Drift-backed `StreamProvider` does not re-read the database (Drift replays its cached stream). A change made without `updates:` stays invisible.
+- 2026-12-23: `goBranch(initialLocation: true)` removes a tab's pages without popping them, so `PopScope` never runs and an edited form was lost. Anything that removes routes declaratively (`goNamed` to a tab root too) must ask first: jump with `goToTabRoot`, never `context.goNamed`.
+- 2026-12-23: A provider that reads the clock is only right until the next session ends. Give its screen a wake-up (`FiguresClock`), and catch up when a hidden tab shows again: its timer was stopped. Capacity also changes with no session at all, so `FiguresClock` caps its wait at 15 minutes.
+- 2026-12-23: Side-by-side sections interleave in screen reader and Tab order. A `Semantics(container, explicitChildNodes)` and a `FocusTraversalGroup` per section are enough; sort keys and an ordered policy added nothing.
+- 2026-12-23: A test of "text does not break here" must use real fonts and check `getBoxesForSelection` lines; exact-copy finders need the no-break spaces (`nb()` in `test/support/insights_ui.dart`).
 
 ## UI and design
 

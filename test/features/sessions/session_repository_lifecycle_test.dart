@@ -42,21 +42,6 @@ void main() {
       await h.db.customStatement('UPDATE study_sessions SET deleted_at = 5');
       expect(await h.sessions.live(), isNull);
     });
-
-    test('watchLive emits the change as it happens', () async {
-      final s = await h.addSession(task, '2026-10-14', 10, 0);
-      final seen = <SessionStatus?>[];
-      final sub = h.sessions.watchLive().listen((x) => seen.add(x?.status));
-      addTearDown(sub.cancel);
-      await pumpEventQueue();
-      await h.sessions.start(s.id);
-      await pumpEventQueue();
-      await h.sessions.pause(s.id);
-      await pumpEventQueue();
-      await h.sessions.skip(s.id);
-      await pumpEventQueue();
-      expect(seen, [null, SessionStatus.active, SessionStatus.paused, null]);
-    });
   });
 
   group('writes validate before touching the database', () {

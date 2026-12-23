@@ -234,6 +234,14 @@ void main() {
     expect(files.createBackup(), isFalse);
   });
 
+  test('restoring leaves the backup date as it was', () {
+    createHealthyDb(files.backupPath, rows: 2);
+    File(files.backupPath).setLastModifiedSync(DateTime(2026, 3, 6, 12));
+    writeSet();
+    files.restoreFromBackup();
+    expect(files.backupTime, DateTime(2026, 3, 6, 12));
+  });
+
   test('backupTime is the backup file date, null without one', () {
     expect(files.backupTime, isNull);
     File(files.backupPath)

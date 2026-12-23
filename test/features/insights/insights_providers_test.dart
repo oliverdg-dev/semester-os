@@ -116,6 +116,19 @@ void main() {
     });
   });
 
+  test('a tick reads the clock again, for the review too', () async {
+    final h = PlanHarness(now: '2026-10-13 07:00');
+    await h.addTask('a', date: '2026-10-13');
+    final c = container(h);
+    expect((await settled(c, weeklyReviewProvider)).requireValue.overdue, []);
+    expect((await figures(c)).deadlines.overdue, isEmpty);
+    h.advance(const Duration(days: 1));
+    c.read(figuresTickProvider.notifier).bump();
+    await pumpEventQueue(times: 100);
+    expect(c.read(weeklyReviewProvider).requireValue.overdue, hasLength(1));
+    expect((await figures(c)).deadlines.overdue, hasLength(1));
+  });
+
   test('loading first, then data; an empty database is all zeros', () async {
     final c = container(PlanHarness());
     final sub = c.listen(insightsProvider, (_, _) {});
@@ -485,7 +498,7 @@ void main() {
         ],
       );
       addTearDown(router.dispose);
-      startPlanning(router, c);
+      await startPlanning(router, c);
       await pumpEventQueue(times: 100);
       expect(end(), '2026-10-30');
     });
