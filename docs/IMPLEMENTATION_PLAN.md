@@ -15,7 +15,7 @@ Companion docs: [ARCHITECTURE](ARCHITECTURE.md) · [SCHEDULING_ALGORITHM](SCHEDU
 | 2. Database and core data | Done (2026-12-24) |
 | 3. Scheduling engine | **Done** (2026-10-13) |
 | 4. Dashboard, planner, sessions | Done (2026-12-24); device gaps listed in its summary |
-| 5. Rescheduling and insights | Every item built and design gate run; open: device check of the gate fixes, suggestion wording (owner), summary |
+| 5. Rescheduling and insights | Done (2026-12-24); suggestion wording waits for the owner, layout leftovers moved to Phase 6 |
 | 6-9 | Not started |
 
 ## 0. Repository audit (2026-10-12)
@@ -183,7 +183,9 @@ Phase 5 security review (built-in `/security-review`, 2026-12-23, `1111f19`): no
 
 Phase 5 `/cso` (2026-12-23, run `1798039635835-12ce6420bc312fa4`, diff `73cfa4a..3480b18`, daily, offline): no supported findings; completeness partial. Gaps: no scanner ran, no advisory lookup for locked packages, third-party package source and GitHub repository settings not read, agent configuration excluded from the snapshot, no device test of a route opened by another app.
 
-Phase 5 design gate, 2026-12-23 to 24: `/impeccable critique` 26/40 (two isolated reviewers) and native audit 16/20, tasteskill pre-flight applied by the reviewer. All findings fixed (`insights_gate_test.dart`, six new goldens) except: the suggestion wording, which can be untrue and waits for the owner. Independent QA: FAIL (names altered for screen readers, stale docs), FAIL (a recheck shown as "Checking"), then FAIL on one point after fix cycle 2: keyboard focus can land off screen after "Retry" on a small window. The two-cycle limit was reached, so it is logged in TODOS.md for the Phase 6 layout pass. `./tool/check.sh`: 5194 app + 459 scheduler tests, all passed. These fixes are not yet seen on a device.
+Phase 5 design gate, 2026-12-23 to 24: `/impeccable critique` 26/40 (two isolated reviewers) and native audit 16/20, tasteskill pre-flight applied by the reviewer. All findings fixed (`insights_gate_test.dart`, six new goldens) except: the suggestion wording, which can be untrue and waits for the owner. Independent QA: FAIL (names altered for screen readers, stale docs), FAIL (a recheck shown as "Checking"), then FAIL on one point after fix cycle 2: keyboard focus can land off screen after "Retry" on a small window. The two-cycle limit was reached, so it is logged in TODOS.md for the Phase 6 layout pass. `./tool/check.sh`: 5194 app + 459 scheduler tests, all passed. Seen on the iPhone 15 simulator on `520d202` with sample data (light; the review also in dark): the shortfall first, spoken durations in the accessibility tree, the review's dates and overdue rows. Found there: the review's pinned bar has no edge or padding, so a cut-off row touches the warning (TODOS.md).
+
+Phase 5 summary, 2026-12-24. Built: rescheduling rules, Insights, estimate suggestion, weekly review with its Today card and "Plan this week"; `fl_chart` removed. Last full check: 5194 app + 459 scheduler tests. Security: `/security-review` on `1111f19` and `/cso` on `3480b18` with no findings; commits after them need a review before the push. Limits: VoiceOver and TalkBack not used, folded Pixel Fold not captured, the gate fixes not seen on Android or iPad. Open: the suggestion wording (owner) and the TODOS "Phase 6 layout pass" list.
 
 Audit of the whole repository (`/ponytail-audit`, 2026-12-23): no must-fix. Fixed: the recovery screen shows the backup's date, the effort rule runs once, ten unused members deleted. Open: `Motion` tokens are unused (Phase 6). `/ponytail-debt`: no `shortcut:` or `ponytail:` comments in the code.
 
