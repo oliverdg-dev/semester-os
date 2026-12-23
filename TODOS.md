@@ -259,3 +259,9 @@
 - Android, 667x375 at text 2.0 with a snackbar showing: Accept scrolls with the page until the snackbar goes.
 - A window that starts compact and then widens does not open the grid on today's next session.
 - Long titles can break mid-word in narrow 7-day blocks.
+
+## Device check of critique batch B (iPhone 15, dark, 2026-12-23)
+
+- Checked: Today, the plan review ("Length changed", pinned Accept) and Settings. Found and fixed: on iOS the attention banner and its button were one control to a screen reader.
+- Not checked on a device: the Plan grid with pinned days (iPad), the timer, onboarding, Android, VoiceOver and TalkBack themselves.
+- Before release: Android release builds are signed with the debug key (`android/app/build.gradle.kts`).

@@ -110,8 +110,13 @@ class AppButton extends StatelessWidget {
       ],
     );
     final button = ios
-        // CupertinoButton does not say it is disabled.
-        ? Semantics(enabled: enabled, child: _cupertino(scheme, child, enabled))
+        // CupertinoButton does not say it is disabled, and without a container
+        // it merges with the text around it into one big button.
+        ? Semantics(
+            container: true,
+            enabled: enabled,
+            child: _cupertino(scheme, child, enabled),
+          )
         : _material(scheme, child);
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }

@@ -95,3 +95,4 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-23: A pinned sliver header breaks Tab order: one reading order over a pinned and a moving part changes as focus scrolls, so controls are skipped. Give each part its own FocusTraversalGroup under an ordered policy, and test with real Tab and Shift+Tab presses, not by requesting focus.
 - 2026-12-23: Do not keep "already announced" or "already scrolled" in a widget's State when the widget can be rebuilt or shown on two tabs. It repeats.
 - 2026-12-23: In shell scripts, stop when a looked-up path is empty. An empty `simctl get_app_container` result turned a backup into a copy of the Mac's own `/Library/Application Support`.
+- 2026-12-23: `CupertinoButton` has no semantics boundary, unlike Material buttons, so inside a container it merges with nearby text into one button. The shared `AppButton` adds one; a bare `CupertinoButton` needs its own.

@@ -288,6 +288,41 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a button beside text is a control of its own to a screen '
+      'reader', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      for (final button in [
+        AppButton.filled(label: 'Go', onPressed: () {}),
+        AppButton.secondary(label: 'Go', onPressed: () {}),
+        AppButton.text(label: 'Go', onPressed: () {}),
+        const AppButton.secondary(label: 'Go', onPressed: null),
+      ]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(Brightness.light, platform: platform),
+            // One boundary around both, as in the attention banner.
+            home: Scaffold(
+              body: Semantics(
+                container: true,
+                child: Column(children: [const Text('Words'), button]),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final reason = '$platform ${button.kind} ${button.onPressed != null}';
+        final go = tester.getSemantics(find.text('Go'));
+        expect(go.label, 'Go', reason: reason);
+        expect(go.flagsCollection.isButton, isTrue, reason: reason);
+        final words = tester.getSemantics(find.text('Words'));
+        expect(words.label, 'Words', reason: reason);
+        expect(words.flagsCollection.isButton, isFalse, reason: reason);
+      }
+    }
+    handle.dispose();
+  });
+
   testWidgets('a grid block gives a long title its second line before the '
       'subject', (tester) async {
     const long = 'Read the whole of chapter five';
