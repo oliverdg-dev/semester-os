@@ -89,25 +89,34 @@ void main() {
       });
     }
 
-    test('completed counts its real time, skipped and missed nothing, "Study '
-        'now" counts', () async {
-      final (h, t) = await harness();
-      await h.addSession(
-        t,
-        '2026-10-13',
-        8,
-        0,
-        status: SessionStatus.completed,
-        startedAt: h.instant('2026-10-13', 8),
-        endedAt: h.instant('2026-10-13', 8, 25),
-        actualMinutes: 25,
-      );
-      await h.addSession(t, '2026-10-13', 9, 0, status: SessionStatus.skipped);
-      await h.addSession(t, '2026-10-13', 10, 0); // missed by 12:00
-      await h.addSession(t, '2026-10-13', 14, 0, adHoc: true, pinned: true);
-      await h.addSession(t, '2026-10-13', 16, 0);
-      expect(await load(h, '2026-10-13', now: '2026-10-13 12:00'), 25 + 120);
-    });
+    test(
+      'completed counts its studied time, skipped and missed nothing, "Study '
+      'now" counts',
+      () async {
+        final (h, t) = await harness();
+        await h.addSession(
+          t,
+          '2026-10-13',
+          8,
+          0,
+          status: SessionStatus.completed,
+          startedAt: h.instant('2026-10-13', 8),
+          endedAt: h.instant('2026-10-13', 8, 25),
+          actualMinutes: 25,
+        );
+        await h.addSession(
+          t,
+          '2026-10-13',
+          9,
+          0,
+          status: SessionStatus.skipped,
+        );
+        await h.addSession(t, '2026-10-13', 10, 0); // missed by 12:00
+        await h.addSession(t, '2026-10-13', 14, 0, adHoc: true, pinned: true);
+        await h.addSession(t, '2026-10-13', 16, 0);
+        expect(await load(h, '2026-10-13', now: '2026-10-13 12:00'), 25 + 120);
+      },
+    );
 
     for (final status in [SessionStatus.active, SessionStatus.paused]) {
       test(

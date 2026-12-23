@@ -56,8 +56,9 @@ final class PlacementCheck {
 ///   at midnight and one starting at midnight, count as one) and clear of
 ///   every busy time. An ad-hoc ("Study now") session is exempt from the
 ///   study-times rule only; busy times are never exempt from this check.
-/// - Daily limit: for each touched day, the minutes of completed (real time),
-///   running or paused, pinned and ad-hoc sessions plus the new time; more than
+/// - Daily limit: for each touched day, the minutes of completed (studied,
+///   as [dayLoadMinutes]), running or paused, pinned and ad-hoc (planned
+///   interval) sessions plus the new time; more than
 ///   [dailyLimitMinutes] warns. Unpinned planned sessions are left out: the next
 ///   plan replaces them. Days are civil days of [zone], so a daylight-saving
 ///   day counts its real length.
@@ -113,8 +114,15 @@ PlacementCheck checkPlacement({
     var ms = _overlap(startUtcMs, endUtcMs, dayStart, dayEnd);
     for (final o in rest) {
       if (!_countsTowardLimit(o)) continue;
-      final (s, e) = _countedInterval(o);
-      ms += _overlap(s, e, dayStart, dayEnd);
+      if (o.status == SessionStatus.completed) {
+        // "now" only matters to unfinished sessions.
+        ms +=
+            dayLoadMinutes([o], day, zone, nowUtcMs: 0) *
+            Duration.millisecondsPerMinute;
+      } else {
+        final (s, e) = _plannedInterval(o);
+        ms += _overlap(s, e, dayStart, dayEnd);
+      }
     }
     worst = math.max(worst, ms ~/ Duration.millisecondsPerMinute);
   }
@@ -153,11 +161,6 @@ bool _countsTowardLimit(StudySession s) => switch (s.status) {
   SessionStatus.planned => !s.planMayReplace,
   SessionStatus.skipped => false,
 };
-
-(int, int) _countedInterval(StudySession s) =>
-    s.status == SessionStatus.completed && _finishedWithRealTimes(s)
-    ? _realInterval(s)
-    : _plannedInterval(s);
 
 int _overlap(int s1, int e1, int s2, int e2) =>
     math.max(0, math.min(e1, e2) - math.max(s1, s2));

@@ -99,3 +99,4 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-23: `Scaffold` removes the body's bottom padding whenever `bottomNavigationBar` is not null, even if that widget builds to nothing. Pages then slide under the Android gesture area. Test shells with a real bottom inset (24 and 48 dp), with the bar shown and hidden.
 - 2026-12-23: A test that holds on to a `ScrollableState` keeps reading the old offset after a remount. Look the state up again before every expect.
 - 2026-12-23: Keep a device with old, half-finished data (a session left open for a day). It showed a planning bug that 4,500 tests on tidy data missed.
+- 2026-12-23: "Time" has two meanings: clock time blocks a slot, studied minutes fill a limit. Name which one a field holds, and never use one for the other.

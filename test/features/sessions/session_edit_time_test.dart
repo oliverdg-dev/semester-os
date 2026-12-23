@@ -323,14 +323,14 @@ void main() {
       expect(out.overDailyLimit, isFalse);
     });
 
-    test('a completed session counts its real minutes', () async {
+    test('a completed session counts its studied minutes', () async {
       final done = await h.addSession(task, _day, 8, 0, minutes: 120);
       h.setLocalNow(_day, 8);
       await service.start(done.id);
       h.setLocalNow(_day, 8, 45);
       await service.complete(done.id, actualMinutes: 45);
       final s = await planned(13);
-      // 45 real minutes + 30 = 75 > 60.
+      // 45 studied minutes + 30 = 75 > 60.
       final out = await service.editTime(s.id, start: at(14), end: at(14, 30));
       expect(out.overDailyLimit, isTrue);
       expect(out.check.worstDayMinutes, 75);

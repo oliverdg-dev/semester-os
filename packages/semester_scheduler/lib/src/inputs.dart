@@ -75,6 +75,7 @@ final class ExistingSession with ValueEquality {
     this.accumulatedSeconds = 0,
     this.startedAtUtcMs,
     this.endedAtUtcMs,
+    this.studiedMinutes,
   }) {
     if (key.isEmpty) throw ArgumentError.value(key, 'key', 'must not be empty');
     if (plannedEndUtcMs < plannedStartUtcMs) {
@@ -88,6 +89,14 @@ final class ExistingSession with ValueEquality {
       throw ArgumentError.value(
         accumulatedSeconds,
         'accumulatedSeconds',
+        'must not be negative',
+      );
+    }
+    final studied = studiedMinutes;
+    if (studied != null && studied < 0) {
+      throw ArgumentError.value(
+        studied,
+        'studiedMinutes',
         'must not be negative',
       );
     }
@@ -119,6 +128,11 @@ final class ExistingSession with ValueEquality {
   final int? startedAtUtcMs;
   final int? endedAtUtcMs;
 
+  /// The minutes the student recorded as studied, or null when none were. A
+  /// completed session counts these toward its day, not the clock time it was
+  /// open (SCHEDULING_ALGORITHM §4).
+  final int? studiedMinutes;
+
   /// Real planned minutes (whole minutes, never negative).
   int get plannedMinutes =>
       (plannedEndUtcMs - plannedStartUtcMs) ~/ msPerMinute;
@@ -136,6 +150,7 @@ final class ExistingSession with ValueEquality {
     accumulatedSeconds,
     startedAtUtcMs,
     endedAtUtcMs,
+    studiedMinutes,
   ];
 }
 

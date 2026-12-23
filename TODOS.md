@@ -271,3 +271,10 @@
 - Older than the inset fixes: with a 48 dp side inset (landscape 3-button navigation, or a notch), some content sits inside it on Settings, on the full-screen plan review at compact width (on iOS also Accept) and on the first and last iOS tab bar items. Do with the Phase 6 layout pass.
 - The rail and drawer assume a left-to-right layout.
 - Device check still open for Phase 4: the overlap error, onboarding steps 3 and 4, VoiceOver and TalkBack.
+
+## Daily limit and midnight (2026-12-23)
+
+- A session that overruns past midnight counts all its study on the day its planned block ends, so the next day still gets its full limit (SCHEDULING_ALGORITHM §4).
+- The Plan can draw a finished session's block past midnight on a day whose load is 0, because blocks are drawn at their planned length.
+- Edit time counts a running, paused or set-aside session at its planned time; the engine counts the greater of planned and elapsed for running and paused ones, so the two can differ.
+- `/cso` gaps: run the scanners (needs Docker) and a dependency advisory check before release; the default token permission of CI and pinning actions by commit were not checked.

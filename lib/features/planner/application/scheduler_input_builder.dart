@@ -110,6 +110,7 @@ sched.ExistingSession _session(StudySession s) {
     endedAtUtcMs: started != null && ended != null
         ? math.max(started, ended)
         : ended,
+    studiedMinutes: s.actualMinutes,
   );
 }
 

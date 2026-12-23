@@ -93,16 +93,34 @@ List<DaySlice> daySlices(
 CivilDate _lastBlockDay(StudySession session, ZoneConverter zone) =>
     zone.fromInstant(sessionSpan(session).end.millisecondsSinceEpoch - 1).date;
 
+/// The last day [session]'s minutes can reach: its block's, or the day a
+/// completed one really ended when that is earlier.
+CivilDate _lastStudyDay(StudySession session, ZoneConverter zone) {
+  final ended = session.endedAt;
+  if (session.status != SessionStatus.completed ||
+      ended == null ||
+      !ended.isBefore(sessionSpan(session).end)) {
+    return _lastBlockDay(session, zone);
+  }
+  final start = sessionSpan(session).start.millisecondsSinceEpoch;
+  return zone
+      .fromInstant(math.max(start, ended.millisecondsSinceEpoch - 1))
+      .date;
+}
+
 /// Minutes of study [date] carries: each session on the days the Plan draws its
 /// block ([sessionSpan]), split at midnight in real minutes.
 ///
 /// A completed session counts what was studied ([StudySession.actualMinutes]),
 /// an unfinished one its planned length, or what it has studied when that is
 /// more. Both run on from the start, so a pause (however long) adds nothing.
-/// They reach the next day only as far as the block does: whatever is left
-/// stays on the block's last day. Skipped and missed ones count nothing.
+/// They reach the next day only as far as the block does, and a completed one
+/// never past the day it really ended: whatever is left stays on that last day.
+/// Skipped and missed ones count nothing.
 ///
-/// This is what the Plan shows, not what the scheduler or a time edit counts.
+/// For completed sessions this is also what a time edit (`checkPlacement`)
+/// counts and, in its own copy, what the scheduler counts
+/// (SCHEDULING_ALGORITHM §4).
 int dayLoadMinutes(
   Iterable<StudySession> sessions,
   CivilDate date,
@@ -115,7 +133,7 @@ int dayLoadMinutes(
   var total = 0;
   for (final s in sessions) {
     if (s.status == SessionStatus.skipped || isMissed(s, nowUtcMs)) continue;
-    final last = _lastBlockDay(s, zone);
+    final last = _lastStudyDay(s, zone);
     if (date.isAfter(last)) continue;
     final minutes = s.status == SessionStatus.completed
         ? s.actualMinutes ?? s.plannedMinutes

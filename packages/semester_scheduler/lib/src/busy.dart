@@ -93,8 +93,11 @@ final class BusyTime {
 ///   where remaining is the planned time minus the elapsed time (accumulated
 ///   plus the running segment, never negative); counts
 ///   `max(planned, elapsed)` minutes on today;
-/// - `completed`: blocks and counts its real interval `[startedAt, endedAt]`
-///   when both are known, else its planned interval;
+/// - `completed`: blocks its real interval `[startedAt, endedAt]` when both are
+///   known, else its planned interval, and counts its studied minutes (else its
+///   planned minutes), however long it was open: they run on from the real
+///   start, split at civil midnights, and never pass the day the interval ends
+///   or the day the planned length, run from that start, ends;
 /// - `skipped`: blocks like `completed` but counts nothing (no study happened).
 BusyTime collectBusyTime({
   required Iterable<ExistingSession> sessions,
@@ -113,22 +116,42 @@ BusyTime collectBusyTime({
     tasks[taskKey] = (tasks[taskKey] ?? 0) + 1;
   }
 
-  void count(ExistingSession s, int start, int end) {
-    bumpTask(zone.fromInstant(start).date, s.taskKey);
-    _spread(zone, start, end, (date, ms) {
-      final minutes = ms ~/ msPerMinute;
-      countedMinutes[date] = (countedMinutes[date] ?? 0) + minutes;
-      counted.add(
-        CountedSession(
-          date: date,
-          startUtcMs: start,
-          minutes: minutes,
-          sessionKey: s.key,
-          taskKey: s.taskKey,
-          isPinned: s.isPinned,
-        ),
-      );
-    });
+  void addMinutes(ExistingSession s, CivilDate date, int start, int minutes) {
+    countedMinutes[date] = (countedMinutes[date] ?? 0) + minutes;
+    counted.add(
+      CountedSession(
+        date: date,
+        startUtcMs: start,
+        minutes: minutes,
+        sessionKey: s.key,
+        taskKey: s.taskKey,
+        isPinned: s.isPinned,
+      ),
+    );
+  }
+
+  // The app's `dayLoadMinutes` rule for a completed session; keep them equal.
+  void countStudied(ExistingSession s) {
+    final start = s.startedAtUtcMs ?? s.plannedStartUtcMs;
+    var end = start + (s.plannedEndUtcMs - s.plannedStartUtcMs);
+    final ended = s.endedAtUtcMs;
+    if (ended != null && ended < end) end = ended;
+    final last = zone.fromInstant(end > start ? end - 1 : start).date;
+    final studied = s.studiedMinutes ?? s.plannedMinutes;
+    var done = 0;
+    for (
+      var date = zone.fromInstant(start).date;
+      done < studied;
+      date = date.addDays(1)
+    ) {
+      var upTo = studied;
+      if (date.isBefore(last)) {
+        final midnight = instantOfMinute(zone, date, minutesPerDay);
+        upTo = ((midnight - start) ~/ msPerMinute).clamp(0, studied);
+      }
+      if (upTo > done) addMinutes(s, date, start, upTo - done);
+      done = upTo;
+    }
   }
 
   void block(ExistingSession s, int start, int end, {bool allowEmpty = false}) {
@@ -150,7 +173,14 @@ BusyTime collectBusyTime({
         if (!fixed) continue;
         block(s, s.plannedStartUtcMs, s.plannedEndUtcMs);
         if (upcoming && s.plannedEndUtcMs > s.plannedStartUtcMs) {
-          count(s, s.plannedStartUtcMs, s.plannedEndUtcMs);
+          bumpTask(startDate, s.taskKey);
+          _spread(
+            zone,
+            s.plannedStartUtcMs,
+            s.plannedEndUtcMs,
+            (date, ms) =>
+                addMinutes(s, date, s.plannedStartUtcMs, ms ~/ msPerMinute),
+          );
         }
       case SessionStatus.active:
       case SessionStatus.paused:
@@ -168,17 +198,7 @@ BusyTime collectBusyTime({
         final minutes =
             (plannedMs > elapsedMs ? plannedMs : elapsedMs) ~/ msPerMinute;
         bumpTask(today, s.taskKey);
-        countedMinutes[today] = (countedMinutes[today] ?? 0) + minutes;
-        counted.add(
-          CountedSession(
-            date: today,
-            startUtcMs: nowUtcMs,
-            minutes: minutes,
-            sessionKey: s.key,
-            taskKey: s.taskKey,
-            isPinned: s.isPinned,
-          ),
-        );
+        addMinutes(s, today, nowUtcMs, minutes);
       case SessionStatus.completed:
       case SessionStatus.skipped:
         final started = s.startedAtUtcMs;
@@ -187,8 +207,10 @@ BusyTime collectBusyTime({
         final start = real ? started : s.plannedStartUtcMs;
         final end = real ? ended : s.plannedEndUtcMs;
         block(s, start, end);
-        if (s.status == SessionStatus.completed && end > start) {
-          count(s, start, end);
+        if (s.status == SessionStatus.completed) {
+          // The task's session count still follows the clock interval.
+          if (end > start) bumpTask(zone.fromInstant(start).date, s.taskKey);
+          countStudied(s);
         }
     }
   }

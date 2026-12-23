@@ -80,6 +80,7 @@ ExistingSession session(
   int accumulatedSeconds = 0,
   int? startedAt,
   int? endedAt,
+  int? studied,
 }) => ExistingSession(
   key: key,
   taskKey: taskKey,
@@ -92,6 +93,7 @@ ExistingSession session(
   accumulatedSeconds: accumulatedSeconds,
   startedAtUtcMs: startedAt,
   endedAtUtcMs: endedAt,
+  studiedMinutes: studied,
 );
 
 /// Enabled windows for the given ISO weekdays.
