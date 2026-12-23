@@ -175,6 +175,10 @@ Phase 5 progress, 2026-12-23, batch B (Insights screen and suggestion card): the
 
 Phase 5 progress, 2026-12-23, batch C (weekly review): independent QA FAIL on one point (with a week review open, the Plan's "Update plan" built another week plan), PASS after fix cycle 1; two missing tests added. `./tool/check.sh`: 5038 app + 459 scheduler tests, all passed. Seen on the iPad Air 11 simulator in dark mode, portrait and landscape: figures, "Update plan" beside a week review (12 sessions over 2 weeks instead of 11 over 1), Accept keeps the card, Dismiss survives rotation and a restart; Insights in landscape. Not seen on Android, on a phone, on the iPad in light mode, nor with VoiceOver or TalkBack. The "weekly load" of Today's third region is not built (TODOS.md).
 
+Phase 5 device check, 2026-12-23, on `1111f19`: Pixel Fold emulator unfolded, dark (Today, Insights, weekly review, week plan accepted and the card's mark stored) and Medium Phone emulator, light (Today, Insights, weekly review; the last two also at text 1.5). Folded screens could not be captured. Not checked: iPad in light mode, VoiceOver, TalkBack.
+
+Phase 5 security review (built-in `/security-review`, 2026-12-23, `1111f19`): no high or medium findings. By reading only, no build or device; release permissions inferred from the source manifest and debug output. Noted, below the bar: another installed Android app can open a route by explicit intent; every route only reads until the student taps.
+
 Audit of the whole repository (`/ponytail-audit`, 2026-12-23): no must-fix. Fixed: the recovery screen shows the backup's date, the effort rule runs once, ten unused members deleted. Open: `Motion` tokens are unused (Phase 6). `/ponytail-debt`: no `shortcut:` or `ponytail:` comments in the code.
 
 ### Phase 6 — Responsive design and polish
