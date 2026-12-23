@@ -36,6 +36,7 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-23: A provider that reads the clock is only right until the next session ends. Give its screen a wake-up (`FiguresClock`), and catch up when a hidden tab shows again: its timer was stopped. Capacity also changes with no session at all, so `FiguresClock` caps its wait at 15 minutes.
 - 2026-12-23: Side-by-side sections interleave in screen reader and Tab order. A `Semantics(container, explicitChildNodes)` and a `FocusTraversalGroup` per section are enough; sort keys and an ordered policy added nothing.
 - 2026-12-23: A test of "text does not break here" must use real fonts and check `getBoxesForSelection` lines; exact-copy finders need the no-break spaces (`nb()` in `test/support/insights_ui.dart`).
+- 2026-12-23: `addTearDown(controller.close)` on a `StreamController` nobody listens to never completes and hangs the test. And a provider with `databaseReadRetry` retries by itself: `pumpAndSettle` can recover an error state before the test taps Retry.
 
 ## UI and design
 
@@ -109,3 +110,4 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-23: A plan for part of the horizon leaves things behind. After any Accept, ask what it did not cover before clearing a warning.
 - 2026-12-23: The tests' "now" is 07:00 UTC, 15:00 in Manila. Two tests first passed for the wrong reason because their sessions were already past; plant the defect to notice.
 - 2026-12-23: Calling the resume hook by hand in a test does not prove the app follows midnight. Test the thing that triggers the work, not only the work.
+- 2026-12-23: The iOS `CupertinoTabBar` overflows by 32 px at 3.0 text on 320x640 (seen with no new content on screen), and its 10 pt labels fail `textContrastGuideline` when the SF stand-in font is loaded. Run contrast checks in a file without it.

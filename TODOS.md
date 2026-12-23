@@ -275,6 +275,7 @@
 ## Phase 6 layout pass (2026-12-23)
 
 - `CupertinoTabBar` overflows at large text on narrow iPhones: 32 px at 320 dp with text scale 3.0, 18 px at 2.5 (`lib/core/widgets/adaptive_shell.dart`). `test/features/insights/insights_layout_test.dart` filters that one error; remove the filter with the fix.
+- The expanded Today's third region holds only the weekly review card; its "weekly load" (RESPONSIVE_DESIGN §2) is not built.
 
 ## Phase 7 follow-ups (2026-12-23)
 

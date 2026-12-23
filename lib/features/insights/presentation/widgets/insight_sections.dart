@@ -332,26 +332,12 @@ class DeadlinesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget task(Task t) => TapRow(
-      label: '${t.title}, ${formatDue(t.deadline)}',
+    Widget task(Task t) => TaskDeadlineRow(
+      t,
+      indent: Space.lg,
       onTap: () => context.pushNamed(
         Routes.insightsTaskEdit,
         pathParameters: {'id': t.id},
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(
-          start: Space.lg,
-          top: Space.xs,
-          bottom: Space.xs,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(t.title, style: Theme.of(context).textTheme.bodyLarge),
-            Text(formatDue(t.deadline), style: context.appText.numericSmall),
-          ],
-        ),
       ),
     );
 

@@ -136,6 +136,8 @@ class PlanService {
         startGraceMs:
             _config.startRoundingMinutes * Duration.millisecondsPerMinute,
         result: result,
+        // Only "Plan this week" asks for a horizon of its own.
+        weekPlan: horizonStart != null,
         diff: diffProposal(existing: replaced, proposed: result.sessions),
       );
     } finally {

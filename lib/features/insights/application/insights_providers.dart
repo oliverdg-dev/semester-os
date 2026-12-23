@@ -9,6 +9,7 @@ import '../../../core/time/clock_provider.dart';
 import '../../../core/time/recompute_service.dart';
 import '../../../core/time/zone_converter.dart';
 import '../../planner/application/plan_providers.dart';
+import '../../planner/data/attention_store.dart';
 import '../../sessions/application/session_providers.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../settings/application/settings_providers.dart';
@@ -92,6 +93,45 @@ final weeklyReviewProvider = Provider<AsyncValue<WeeklyReview>>(
     ),
   ),
 );
+
+/// The date the weekly review card was last put away, as stored.
+final reviewHiddenProvider = StreamProvider<String?>(
+  (ref) => watchReviewHidden(ref.watch(appDatabaseProvider)),
+  retry: databaseReadRetry,
+);
+
+/// Puts the card away for a day (a coded failure, nothing written).
+final hideReviewProvider = Provider<Future<void> Function(CivilDate)>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return (day) => hideReviewCard(db, day);
+});
+
+/// The day the card was dismissed in this run, for the line left in its place.
+/// Kept above the layouts, so a resize does not lose it.
+final reviewDismissedOnProvider =
+    NotifierProvider<ReviewDismissedOn, CivilDate?>(ReviewDismissedOn.new);
+
+class ReviewDismissedOn extends Notifier<CivilDate?> {
+  @override
+  CivilDate? build() => null;
+
+  void set(CivilDate day) => state = day;
+}
+
+/// The review Today's card shows, or null for no card: only on the first day
+/// of the week, not once it was put away that day, and not with no task and no
+/// session at all (a new install).
+final todayReviewProvider = Provider<WeeklyReview?>((ref) {
+  final review = ref.watch(weeklyReviewProvider).value;
+  if (review == null || !review.isWeekStart) return null;
+  final hidden = ref.watch(reviewHiddenProvider);
+  final today = review.lastSevenDays.days.last.date;
+  if (!hidden.hasValue || hidden.value == today.toIso()) return null;
+  final nothing =
+      (ref.watch(taskListProvider).value?.isEmpty ?? true) &&
+      (ref.watch(studySessionsProvider).value?.isEmpty ?? true);
+  return nothing ? null : review;
+});
 
 final calibrationRepositoryProvider = Provider<CalibrationRepository>(
   (ref) => CalibrationRepository(

@@ -15,6 +15,8 @@ import '../../../core/widgets/attention_banner.dart';
 import '../../../core/widgets/clock_builder.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../insights/presentation/widgets/figures_clock.dart';
+import '../../insights/presentation/widgets/weekly_review_card.dart';
 import '../../onboarding/application/onboarding_providers.dart';
 import '../../onboarding/presentation/edit_study_times_link.dart';
 import '../../planner/application/plan_attention.dart';
@@ -39,8 +41,8 @@ import 'widgets/today_sessions.dart';
 /// only primary button), at most one attention banner, today's sessions, the
 /// progress line and the next five deadlines. Wider windows put the first
 /// three in one column and progress and deadlines beside them. The weekly
-/// review card and the backup reminder arrive with their phases; their slot
-/// stays empty until then.
+/// review card closes the page on the first day of the week (a region of its
+/// own on a very wide window); the backup reminder arrives with its phase.
 ///
 /// Nothing shows until tasks, sessions and study times have loaded: a
 /// half-loaded screen would say "No sessions planned yet" about a plan that
@@ -123,7 +125,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       for (final i in tasks.value ?? const <TaskListItem>[]) i.task.id: i,
     };
 
-    return ClockBuilder(
+    final expanded =
+        WidthClass.ofSize(MediaQuery.sizeOf(context)) == WidthClass.expanded;
+    final clocked = ClockBuilder(
       // Midnight, the moment a planned session becomes missed and the moment a
       // running session crosses the long-running guard.
       wake: (now) => nextWakeUtcMs(
@@ -158,6 +162,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         }
         return PageScaffold(
           title: 'Today',
+          // Room for a third region beside the two columns.
+          fullWidth: expanded,
           // The date in the student's zone, so it changes at local midnight.
           dateLine: DateFormat('EEEE d MMMM').format(_civil(zone, now)),
           // iOS "+" in the navigation bar; Android has the shell's button.
@@ -166,10 +172,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             showFabOnAndroid: false,
             onPressed: () => showQuickAdd(context),
           ),
-          body: body,
+          // The loaded body caps itself; loading and errors are capped here.
+          body: !expanded || body is _TodayBody ? body : _capped(body),
         );
       },
     );
+    // The weekly review card shows figures, and appears at midnight.
+    return FiguresClock(child: clocked);
   }
 
   DateTime _civil(ZoneConverter zone, DateTime now) {
@@ -266,11 +275,16 @@ class _TodayBody extends ConsumerWidget {
       _ => const SizedBox.shrink(),
     };
 
+    final width = WidthClass.ofSize(MediaQuery.sizeOf(context));
+    // Last on the page, or in a region of its own where there is room.
+    const key = ValueKey('weekly review card');
+    const card = WeeklyReviewCard(key: key);
     if (open.isEmpty && todays.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [block, bannerView, const EditStudyTimesLink()],
-      );
+      return _page(width, [
+        block,
+        bannerView,
+        const EditStudyTimesLink(),
+      ], card);
     }
     final titles = {for (final i in tasks.values) i.task.id: i.task.title};
     final subjects = {for (final i in tasks.values) i.task.id: i.subject};
@@ -295,26 +309,21 @@ class _TodayBody extends ConsumerWidget {
             today: today,
           );
 
-    final wide =
-        WidthClass.ofSize(MediaQuery.sizeOf(context)) != WidthClass.compact;
     const gap = SizedBox(height: Space.xl);
-    if (!wide) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          block,
-          bannerView,
-          const EditStudyTimesLink(),
-          gap,
-          sessionsView,
-          if (progressView != null) ...[gap, progressView],
-          if (deadlines != null) ...[gap, deadlines],
-        ],
-      );
+    if (width == WidthClass.compact) {
+      return _page(width, [
+        block,
+        bannerView,
+        const EditStudyTimesLink(),
+        gap,
+        sessionsView,
+        if (progressView != null) ...[gap, progressView],
+        if (deadlines != null) ...[gap, deadlines],
+      ], card);
     }
     // Medium and expanded: the action and the day on one side, progress and
     // deadlines on the other (RESPONSIVE_DESIGN §2).
-    return Row(
+    final columns = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
@@ -341,8 +350,59 @@ class _TodayBody extends ConsumerWidget {
         ),
       ],
     );
+    return _page(width, [columns], card);
+  }
+
+  /// [content] with [card] after it, or, on a window wide enough, beside the
+  /// content in a third region (RESPONSIVE_DESIGN §2). The content is never
+  /// wider than the reading width.
+  Widget _page(WidthClass width, List<Widget> content, Widget card) {
+    Widget stacked(List<Widget> children) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+    if (width != WidthClass.expanded) return stacked([...content, card]);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const room = Space.maxContentWidth + Space.xl + _cardRegion;
+        if (constraints.maxWidth < room) {
+          return _capped(stacked([...content, card]));
+        }
+        // Each region is read and tabbed through whole, the card last.
+        Widget group(Widget child) => Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: FocusTraversalGroup(child: child),
+        );
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: Space.maxContentWidth,
+              child: group(stacked(content)),
+            ),
+            const SizedBox(width: Space.xl),
+            SizedBox(
+              width: _cardRegion,
+              // Level with the top of the page: nothing stands above it.
+              child: group(const WeeklyReviewCard(topGap: 0)),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
+
+const _cardRegion = 280.0;
+
+Widget _capped(Widget child) => Align(
+  alignment: AlignmentDirectional.topStart,
+  child: ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: Space.maxContentWidth),
+    child: child,
+  ),
+);
 
 /// The earliest open tasks, read-only; a tap opens the task to edit.
 class _NextDeadlines extends StatelessWidget {

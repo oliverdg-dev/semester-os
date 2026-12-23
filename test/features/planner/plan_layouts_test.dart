@@ -663,7 +663,9 @@ void main() {
       final h = layoutHarness();
       final ids = await seedStudent(tester, h);
       await tester.runAsync(() => h.addSession(ids.essay, '2026-10-12', 10, 0));
-      await pumpPlan(tester, h, width: 360, height: 800);
+      // Room for the "Weekly review" link, which wraps under the button in
+      // the wide test font: the group is a lazy item and must be built.
+      await pumpPlan(tester, h, width: 360, height: 900);
       expect(find.byType(MissedHistoryGroup), findsNothing);
       // 11:01 Manila: one minute past its end. The page wakes by itself.
       h.setLocalNow('2026-10-12', 11, 1);

@@ -6,7 +6,7 @@
 
 - Added: the Insights screen. Planned and studied time for the last 7 days, work ahead by subject, deadlines by week, estimated and studied time, and unplanned work, each with a one-sentence summary. It stays right as time passes.
 - Added: after three finished tasks of a type, Insights can suggest a better default estimate. Existing tasks keep theirs.
-- Added: the figures behind the weekly review. No screen yet.
+- Added: the weekly review. Studied and planned time for the last 7 days, deadlines in the next 7, overdue tasks, and "Plan this week". Open it from the Plan, or from a card on Today on the first day of the week.
 - Fixed: tapping the open tab again, or a button that jumps to another tab, dropped an edited form without asking.
 - Fixed: after a deadline moved earlier, old sessions past it could stay in the next plan and hide work that still needed time.
 - Changed: figures and missed sessions follow local midnight while the app is open.

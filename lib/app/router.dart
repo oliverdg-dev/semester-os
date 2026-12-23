@@ -7,6 +7,7 @@ import '../core/widgets/unsaved_changes_guard.dart';
 import '../features/availability/presentation/study_times_screen.dart';
 import '../features/dashboard/presentation/today_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
+import '../features/insights/presentation/weekly_review_screen.dart';
 import '../features/onboarding/application/onboarding_providers.dart';
 import '../features/onboarding/presentation/onboarding_screens.dart';
 import '../features/planner/presentation/plan_screen.dart';
@@ -75,6 +76,11 @@ abstract final class Routes {
 
   /// The same from Insights' deadline rows.
   static const insightsTaskEdit = 'insights.task.edit';
+
+  /// The weekly review, pushed inside the tab it was opened from (Plan or
+  /// Today).
+  static const planWeeklyReview = 'plan.weekly';
+  static const todayWeeklyReview = 'today.weekly';
 
   // Forms pushed inside the Tasks tab (UX_FLOWS §1).
   static const taskNew = 'tasks.task.new';
@@ -350,6 +356,12 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
                 const TodayScreen(),
                 extra: [
                   GoRoute(
+                    path: 'weekly-review',
+                    name: Routes.todayWeeklyReview,
+                    pageBuilder: (_, state) =>
+                        _page(state, const WeeklyReviewScreen()),
+                  ),
+                  GoRoute(
                     path: 'task/:id',
                     name: Routes.todayTaskEdit,
                     pageBuilder: (_, state) => _page(
@@ -368,6 +380,12 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
                 Routes.plan,
                 const PlanScreen(),
                 extra: [
+                  GoRoute(
+                    path: 'weekly-review',
+                    name: Routes.planWeeklyReview,
+                    pageBuilder: (_, state) =>
+                        _page(state, const WeeklyReviewScreen()),
+                  ),
                   GoRoute(
                     path: 'review',
                     name: Routes.planReview,

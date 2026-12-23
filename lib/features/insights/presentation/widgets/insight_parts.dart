@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
+import '../../../../core/time/civil_format.dart';
 import '../../../../core/widgets/grouped_list.dart';
+import '../../../tasks/domain/task.dart';
 
 /// One section of the page: an iOS inset group, or a Material heading with
 /// rows parted by hairlines. No cards on Android.
@@ -113,6 +115,43 @@ class TapRow extends StatelessWidget {
           : InkWell(onTap: onTap, child: box),
     );
   }
+}
+
+/// A task and when it is due; a tap opens it.
+class TaskDeadlineRow extends StatelessWidget {
+  const TaskDeadlineRow(
+    this.task, {
+    super.key,
+    required this.onTap,
+    this.indent = 0,
+  });
+
+  final Task task;
+  final VoidCallback onTap;
+
+  /// For a row under a [Disclosure].
+  final double indent;
+
+  @override
+  Widget build(BuildContext context) => TapRow(
+    label: '${task.title}, ${formatDue(task.deadline)}',
+    onTap: onTap,
+    child: Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: indent,
+        top: Space.xs,
+        bottom: Space.xs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(task.title, style: Theme.of(context).textTheme.bodyLarge),
+          Text(formatDue(task.deadline), style: context.appText.numericSmall),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Which [Disclosure]s are open. Kept above the column layout, so a resize or

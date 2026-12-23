@@ -9,6 +9,7 @@ import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/dashboard/presentation/widgets/next_action_block.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
+import 'package:semester_os/features/planner/application/scheduler_runner.dart';
 import 'package:semester_os/features/planner/data/attention_store.dart';
 import 'package:semester_os/features/sessions/domain/study_session.dart';
 import 'package:semester_os/features/subjects/domain/subject.dart';
@@ -68,6 +69,7 @@ Future<void> pumpToday(
   bool settle = false,
   ZoneConverter? zone,
   Clock? clock,
+  SchedulerRunner? runner,
   List<Override> overrides = const [],
 }) async {
   // The fixtures stand for data the last accepted plan already covered.
@@ -80,7 +82,7 @@ Future<void> pumpToday(
     clock: clock ?? h.clock,
     overrides: [
       zoneConverterProvider.overrideWithValue(zone ?? h.zone),
-      schedulerRunnerProvider.overrideWithValue(inlineRunner),
+      schedulerRunnerProvider.overrideWithValue(runner ?? inlineRunner),
       ...overrides,
     ],
     settle: settle,

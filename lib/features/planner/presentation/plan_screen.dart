@@ -14,6 +14,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../dashboard/domain/today_summary.dart' show nextWakeUtcMs;
+import '../../insights/presentation/insights_copy.dart' show ReviewCopy;
 import '../../sessions/application/session_providers.dart';
 import '../../sessions/domain/session_day.dart';
 import '../../sessions/domain/study_session.dart';
@@ -29,6 +30,7 @@ import '../domain/plan_days.dart';
 import '../domain/remaining_effort.dart';
 import '../domain/scheduling_settings.dart';
 import '../domain/upcoming_agenda.dart';
+import 'plan_actions.dart';
 import 'plan_agenda.dart';
 import 'plan_attention_banner.dart';
 import 'plan_copy.dart';
@@ -145,13 +147,21 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final hasOpenTask = (tasks.value ?? const <TaskListItem>[]).any(
       (i) => !i.task.isCompleted,
     );
-    final noStudyTimes = windows.hasValue && !hasStudyTimes && hasOpenTask;
+    final noStudyTimes =
+        windows.hasValue &&
+        needsStudyTimes(windows.requireValue, tasks.value ?? const []);
     final titles = {
       for (final i in tasks.value ?? const <TaskListItem>[]) i.task.id: i,
     };
     final today = zone.fromInstant(now.millisecondsSinceEpoch).date;
     final generate = ref.read(proposalReviewProvider.notifier).generate;
 
+    // Reachable in every state and layout, never as loud as the plan button.
+    final weeklyReview = AppButton.text(
+      label: ReviewCopy.title,
+      onPressed: () => context.pushNamed(Routes.planWeeklyReview),
+    );
+    var hasPlanButton = false;
     var hidesFirstPlan = false;
     var offersStudyTimes = false;
     final Widget state;
@@ -192,6 +202,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       );
     } else {
       hidesFirstPlan = !hasPlan;
+      hasPlanButton = true;
       state = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -211,12 +222,22 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             ),
           Padding(
             padding: const EdgeInsets.only(top: Space.lg),
-            child: _PlanButton(
-              label: hasPlan ? PlanCopy.updatePlan : PlanCopy.generatePlan,
-              busy: generating,
-              onPressed: generate,
-              // The review's Accept is then the one filled button.
-              primary: !panelOpen,
+            child: Wrap(
+              spacing: Space.lg,
+              runSpacing: Space.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _PlanButton(
+                  label: hasPlan ? PlanCopy.updatePlan : PlanCopy.generatePlan,
+                  busy: generating,
+                  // A new plan from here uses the default range, also beside
+                  // an open week review (UX_FLOWS §8). Retry keeps the kind.
+                  onPressed: () => generate(thisWeek: false),
+                  // The review's Accept is then the one filled button.
+                  primary: !panelOpen,
+                ),
+                weeklyReview,
+              ],
             ),
           ),
         ],
@@ -292,6 +313,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             firstPlan: !hidesFirstPlan,
           ),
           state,
+          if (!hasPlanButton)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: weeklyReview,
+            ),
           // No heading: "No plan yet" above and "not planned" on each row
           // already say it.
           if (waiting.isNotEmpty)
@@ -562,11 +588,8 @@ class _PlanButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final action = busy ? null : onPressed;
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: primary
-          ? AppButton.filled(label: label, busy: busy, onPressed: action)
-          : AppButton.secondary(label: label, busy: busy, onPressed: action),
-    );
+    return primary
+        ? AppButton.filled(label: label, busy: busy, onPressed: action)
+        : AppButton.secondary(label: label, busy: busy, onPressed: action);
   }
 }

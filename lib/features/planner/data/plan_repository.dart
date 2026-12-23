@@ -96,7 +96,9 @@ class PlanRepository {
   /// 5. the outstanding plan-attention reasons are cleared and the time is
   ///    kept ([markAnswered]); a task that still has a session the plan could
   ///    have replaced, past its deadline, keeps its "deadline changed" reason
-  ///    ([_stillPastDeadline]); an overdue one only if it already had it.
+  ///    ([_stillPastDeadline]); an overdue one only if it already had it;
+  /// 6. for a "Plan this week" proposal ([Proposal.weekPlan]) the weekly
+  ///    review card is put away for today ([hideReviewCard]).
   ///
   /// A proposal with nothing to place or remove writes only step 5: that is how
   /// "Close" acknowledges it.
@@ -155,6 +157,12 @@ class PlanRepository {
         ),
       );
       inserted.add(created.id);
+    }
+    // An accepted week plan answers the weekly review. "Close" on one that
+    // writes nothing is not an accept.
+    if (proposal.weekPlan &&
+        (proposal.sessions.isNotEmpty || proposal.diff.removed.isNotEmpty)) {
+      await hideReviewCard(_db, _zone.fromInstant(now).date);
     }
     // The new plan accounts for every outstanding reason it could solve.
     await markAnswered(

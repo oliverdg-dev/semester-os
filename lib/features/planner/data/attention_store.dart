@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/repository_support.dart';
+import '../../../core/time/civil_time.dart';
 import '../../tasks/data/task_repository.dart' show taskFromRow;
 import '../../tasks/domain/task.dart';
 import '../domain/plan_attention.dart';
@@ -18,13 +19,21 @@ import '../domain/plan_attention.dart';
 /// was last accepted or acknowledged, in UTC milliseconds.
 const answeredKind = 'answeredAt';
 
+/// The other row that is no reason: its `subject_id` is the local civil date
+/// (yyyy-mm-dd) on which the weekly review card was put away, by Dismiss or by
+/// accepting a "Plan this week" proposal. At most one row. Only that very date
+/// hides the card, so a malformed value, or one written with the clock ahead,
+/// cannot hide it for good.
+const reviewHiddenKind = 'reviewHiddenOn';
+
 /// Every stored reason, oldest first. A kind this build does not know reads as
 /// [AttentionKind.unknown]: something asked for a new plan.
 Future<List<AttentionReason>> readAttention(AppDatabase db) async {
   final rows = await db
       .customSelect(
         'SELECT kind, subject_id FROM attention_reasons '
-        "WHERE kind IS NOT '$answeredKind' ORDER BY rowid",
+        "WHERE kind NOT IN ('$answeredKind', '$reviewHiddenKind') "
+        'ORDER BY rowid',
       )
       .get();
   final kinds = AttentionKind.values.asNameMap();
@@ -120,9 +129,38 @@ Future<void> markAnswered(
       );
 }
 
-/// Forgets every row.
-Future<void> clearAttention(AppDatabase db) =>
-    db.delete(db.attentionReasons).go();
+/// Forgets every reason and the answered mark. The weekly review's mark is not
+/// about the plan and stays.
+Future<void> clearAttention(AppDatabase db) => (db.delete(
+  db.attentionReasons,
+)..where((r) => r.kind.equals(reviewHiddenKind).not())).go();
+
+/// Puts the weekly review card away for [day], replacing any earlier mark, all
+/// or nothing ([runWrite]: a failure is a coded one).
+Future<void> hideReviewCard(AppDatabase db, CivilDate day) =>
+    runWrite(db, () async {
+      await (db.delete(
+        db.attentionReasons,
+      )..where((r) => r.kind.equals(reviewHiddenKind))).go();
+      await db
+          .into(db.attentionReasons)
+          .insert(
+            AttentionReasonsCompanion.insert(
+              kind: reviewHiddenKind,
+              subjectId: Value(day.toIso()),
+            ),
+          );
+    });
+
+/// The stored date of [reviewHiddenKind], as written; null when there is none.
+Stream<String?> watchReviewHidden(AppDatabase db) => db
+    .customSelect(
+      'SELECT MAX(subject_id) AS day FROM attention_reasons '
+      "WHERE kind = '$reviewHiddenKind'",
+      readsFrom: {db.attentionReasons},
+    )
+    .watchSingle()
+    .map((row) => row.readNullable<String>('day'));
 
 /// Runs a task write and records the reasons that follow from it
 /// ([taskChanges]). Call inside the write's transaction.

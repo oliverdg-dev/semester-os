@@ -82,23 +82,27 @@ abstract final class InsightsCopy {
   static String dismissed(TaskType type) =>
       '${typePlural(type)}: asking again after 3 more are finished.';
 
-  static String lastSevenSummary(LastSevenDays week) {
+  /// The last seven days in words, here and in the weekly review. [headed]: it
+  /// stands under a "Last 7 days" heading, so it does not repeat the span.
+  static String lastSevenSummary(LastSevenDays week, {bool headed = false}) {
     final planned = week.plannedMinutes, studied = week.studiedMinutes;
-    const span = 'in the last 7 days';
+    final span = headed ? '' : ' in the last 7 days';
+    final said = headed
+        ? '${minutes(studied)} studied'
+        : 'You studied ${minutes(studied)}';
     if (planned == 0) {
       return studied == 0
-          ? 'Nothing was planned or studied $span.'
-          : 'You studied ${minutes(studied)} $span. Nothing was planned.';
+          ? 'Nothing was planned or studied$span.'
+          : '$said$span. Nothing was planned.';
     }
     if (studied == 0) {
-      return 'Nothing was studied $span. ${minutes(planned)} was planned.';
+      return 'Nothing was studied$span. ${minutes(planned)} was planned.';
     }
     // "9 h of 4 h" reads as a mistake.
-    return studied > planned
-        ? 'You studied ${minutes(studied)} $span. '
-              '${minutes(planned)} was planned.'
-        : 'You studied ${minutes(studied)} of ${minutes(planned)} planned '
-              '$span.';
+    if (studied > planned) {
+      return '$said$span. ${minutes(planned)} was planned.';
+    }
+    return '$said of ${minutes(planned)} planned${headed ? '' : '$span.'}';
   }
 
   /// "Mon 12 Oct: 45 m studied, 1 h planned".
@@ -193,4 +197,34 @@ abstract final class InsightsCopy {
   static String shortfall(int value) => value == 0
       ? fits
       : 'About ${minutes(value)} of work is beyond your study time.';
+}
+
+/// The words of the weekly review and of its card on Today (UX_FLOWS §8).
+abstract final class ReviewCopy {
+  static const title = 'Weekly review';
+  static const comingUpHeader = 'Coming up';
+  static const planThisWeek = 'Plan this week';
+  static const quietHeadline = 'A quiet week';
+  static const quietMessage =
+      'Nothing was planned or studied in the last 7 days.';
+  static const open = 'Open review';
+  static const dismiss = 'Dismiss';
+  static const dismissed =
+      'Weekly review hidden for this week. You can open it from Plan.';
+
+  static bool isQuiet(LastSevenDays week) =>
+      week.plannedMinutes == 0 && week.studiedMinutes == 0;
+
+  /// "2 deadlines in the next 7 days", on the page and on the card.
+  static String due(int n) => '${InsightsCopy.deadlines(n)} in the next 7 days';
+
+  /// The card's one sentence. In a week with no time on record the deadlines
+  /// are what there is to say.
+  static String card(WeeklyReview review) {
+    final count = review.comingUp.length;
+    if (isQuiet(review.lastSevenDays) && count > 0) {
+      return '${due(count)}.';
+    }
+    return InsightsCopy.lastSevenSummary(review.lastSevenDays);
+  }
 }

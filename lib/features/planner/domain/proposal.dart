@@ -20,11 +20,16 @@ final class Proposal {
     required this.startGraceMs,
     required this.result,
     required this.diff,
+    this.weekPlan = false,
   });
 
   /// Identifies this proposal in memory (a second Accept of the same one is a
   /// no-op). Never stored.
   final String id;
+
+  /// Made by "Plan this week" (today..today+6): accepting it also puts the
+  /// weekly review card away.
+  final bool weekPlan;
 
   /// The instant `now` was read for the engine; sessions that start before it
   /// are history and are never replaced.
