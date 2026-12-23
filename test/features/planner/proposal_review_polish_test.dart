@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_os/features/planner/presentation/proposal_review_body.dart';
 
@@ -147,11 +147,12 @@ void main() {
         expect(why, title);
         final button = find.ancestor(
           of: find.text(PlanCopy.whyHere),
-          matching: find.byType(TextButton),
+          matching: appButtons(AppButtonKind.text),
         );
         final size = tester.getSize(button);
-        expect(size.height, greaterThanOrEqualTo(48));
-        expect(size.width, greaterThanOrEqualTo(48));
+        final target = isIos ? 44 : 48;
+        expect(size.height, greaterThanOrEqualTo(target));
+        expect(size.width, greaterThanOrEqualTo(target));
       },
       variant: bothPlatforms,
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_strip.dart';
 
@@ -26,15 +27,13 @@ void main() {
           return inlineRunner(input);
         },
       );
-      await tester.tap(
-        find.widgetWithText(FilledButton, PlanCopy.generatePlan),
-      );
+      await tester.tap(appButton(AppButtonKind.filled, PlanCopy.generatePlan));
       await tester.pump();
       await tester.pump();
       expect(gate.reached.isCompleted, isTrue);
 
-      final button = find.widgetWithText(FilledButton, PlanCopy.generatePlan);
-      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      final button = appButton(AppButtonKind.filled, PlanCopy.generatePlan);
+      expect(tester.widget<AppButton>(button).onPressed, isNull);
       expect(
         find.byType(
           isIos ? CupertinoActivityIndicator : CircularProgressIndicator,
@@ -80,7 +79,7 @@ void main() {
           return inlineRunner(input);
         },
       );
-      final button = find.widgetWithText(FilledButton, PlanCopy.generatePlan);
+      final button = appButton(AppButtonKind.filled, PlanCopy.generatePlan);
       await tester.tap(button);
       await tester.pump();
       await tester.pump();
@@ -107,9 +106,9 @@ void main() {
       await pumpPlan(tester, h);
       expect(find.text(PlanCopy.noStudyTimesHeadline), findsOneWidget);
       expect(find.text(PlanCopy.noStudyTimesMessage), findsOneWidget);
-      expect(find.byType(FilledButton), findsOneWidget);
+      expect(appButtons(AppButtonKind.filled), findsOneWidget);
       expect(
-        find.widgetWithText(FilledButton, PlanCopy.setStudyTimes),
+        appButton(AppButtonKind.filled, PlanCopy.setStudyTimes),
         findsOneWidget,
         reason: 'the only button, and it opens the editor',
       );
@@ -125,13 +124,13 @@ void main() {
       await seedStudent(tester, h);
       await pumpPlan(tester, h);
       await tapPlanAction(tester, PlanCopy.generatePlan);
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Accept'));
+      await tester.ensureVisible(appButton(AppButtonKind.filled, 'Accept'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(
-        find.widgetWithText(FilledButton, PlanCopy.accept),
+        appButton(AppButtonKind.filled, PlanCopy.accept),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, PlanCopy.accept));
+      await tester.tap(appButton(AppButtonKind.filled, PlanCopy.accept));
       await tester.pumpAndSettle();
 
       final sessions = (await tester.runAsync(h.sessions.listAll))!;
@@ -140,7 +139,7 @@ void main() {
       expect(find.byType(DayStrip), findsOneWidget);
       expect(find.text(PlanCopy.noPlanHeadline), findsNothing);
       expect(
-        find.widgetWithText(FilledButton, PlanCopy.updatePlan),
+        appButton(AppButtonKind.filled, PlanCopy.updatePlan),
         findsOneWidget,
       );
       // The first session's day heading and its task are on screen.

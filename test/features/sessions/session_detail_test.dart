@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/router.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/application/plan_attention.dart';
 import 'package:semester_os/features/planner/domain/plan_attention.dart';
 import 'package:semester_os/features/sessions/domain/study_session.dart';
@@ -49,7 +50,7 @@ void main() {
       'Pin',
       'Unpin',
       'Edit time',
-      'More',
+      'Skip',
       'Remove session',
     ])
       if (find
@@ -78,7 +79,7 @@ void main() {
       final h = todayHarness();
       await planned(tester, h);
       await pumpToday(tester, h, settle: true);
-      await tapAndSettle(tester, blockWidget(TextButton, 'Details'));
+      await tapAndSettle(tester, blockWidget(AppButtonKind.text, 'Details'));
       expect(find.text('Session'), findsOneWidget);
       expect(find.text('Tue 13 Oct, 18:00 to 19:00'), findsOneWidget);
     }, variant: bothPlatforms);
@@ -128,7 +129,7 @@ void main() {
         'Start now',
         'Pin',
         'Edit time',
-        'More',
+        'Skip',
         'Remove session',
       ]);
     }, variant: bothPlatforms);
@@ -149,7 +150,7 @@ void main() {
       expect(actionsShown(), [
         'Start now',
         'Edit time',
-        'More',
+        'Skip',
         'Remove session',
       ]);
     }, variant: bothPlatforms);
@@ -186,7 +187,7 @@ void main() {
       await open(tester, h, id);
       expect(find.text('Paused'), findsWidgets);
       expect(find.text('10 m'), findsWidgets, reason: 'studied so far');
-      expect(actionsShown(), ['Resume', 'Complete', 'Open timer', 'More']);
+      expect(actionsShown(), ['Resume', 'Complete', 'Open timer', 'Skip']);
     }, variant: bothPlatforms);
 
     testWidgets('active: Pause, Complete, Open timer, Skip; no way to remove '
@@ -196,7 +197,7 @@ void main() {
       final id = await runningSession(tester, h, task);
       await open(tester, h, id);
       expect(find.text('Active'), findsWidgets);
-      expect(actionsShown(), ['Pause', 'Complete', 'Open timer', 'More']);
+      expect(actionsShown(), ['Pause', 'Complete', 'Open timer', 'Skip']);
     }, variant: bothPlatforms);
 
     testWidgets('paused: Resume, Complete, Open timer, Skip', (tester) async {
@@ -206,7 +207,7 @@ void main() {
       await open(tester, h, id);
       expect(find.text('Paused'), findsWidgets);
       expect(find.text('12 m'), findsWidgets);
-      expect(actionsShown(), ['Resume', 'Complete', 'Open timer', 'More']);
+      expect(actionsShown(), ['Resume', 'Complete', 'Open timer', 'Skip']);
     }, variant: bothPlatforms);
 
     for (final status in [SessionStatus.completed, SessionStatus.skipped]) {
@@ -384,8 +385,7 @@ void main() {
       final h = todayHarness();
       final id = await planned(tester, h);
       await open(tester, h, id);
-      await tapAndSettle(tester, action('More'));
-      await tapAndSettle(tester, find.text('Skip').last);
+      await tapAndSettle(tester, action('Skip'));
       await tapAndSettle(tester, find.text('Skip session'));
       expect(await statusOf(tester, h, id), SessionStatus.skipped);
       final reasons = appContainer(tester).read(planAttentionProvider).reasons;

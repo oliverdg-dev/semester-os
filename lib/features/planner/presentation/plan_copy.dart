@@ -53,12 +53,14 @@ abstract final class PlanCopy {
   static String rangeTitle(CivilDate first, CivilDate last) =>
       '${formatCivilDate(first)} to ${formatCivilDate(last)}';
 
-  /// "1 h 40 m planned", beside the heading of the day chosen in the strip.
-  static String planned(int minutes) => '${formatMinutes(minutes)} planned';
+  /// "1 h 40 m of study", beside the heading of the day chosen in the strip.
+  /// The figure counts what was studied and what is still planned, so it says
+  /// neither.
+  static String study(int minutes) => '${formatMinutes(minutes)} of study';
 
-  /// "4 h 30 m planned, over your 4 h limit".
+  /// "4 h 30 m of study, over your 4 h limit".
   static String overLimit(int minutes, int limit) =>
-      '${planned(minutes)}, over your ${formatMinutes(limit)} limit';
+      '${study(minutes)}, over your ${formatMinutes(limit)} limit';
 
   /// The visible cue under a grid day header that is over the limit.
   static const overLimitShort = 'Over limit';
@@ -67,17 +69,17 @@ abstract final class PlanCopy {
   static const carriedOver =
       'A session from the day before runs into this day.';
 
-  /// A day's load in words: what is planned, and that it is over the limit.
+  /// A day's load in words, and that it is over the limit.
   static String load(int minutes, int limit) => isOverDailyLimit(minutes, limit)
       ? overLimit(minutes, limit)
-      : planned(minutes);
+      : study(minutes);
 
   static String previous(int days) =>
       days == 7 ? 'Previous week' : 'Previous $days days';
   static String next(int days) => days == 7 ? 'Next week' : 'Next $days days';
 
   /// One chip of the day strip, read whole: "Tue 13 Oct, today, 2 sessions,
-  /// 2 h planned".
+  /// 2 h of study".
   static String dayChipLabel({
     required CivilDate date,
     required bool isToday,
@@ -141,6 +143,11 @@ abstract final class PlanCopy {
   /// The banner while no plan exists (UX_FLOWS §6); its action is "Generate
   /// plan", as on the Plan tab.
   static const firstPlanTitle = 'Not planned yet';
+
+  /// The page beside an open review, while nothing is accepted yet.
+  static const reviewOpenHeadline = 'Plan under review';
+  static const reviewOpenMessage = 'Nothing changes until you accept it.';
+
   static const firstPlanMessage =
       'Make a plan to fit your work into your study times.';
 
@@ -198,16 +205,18 @@ abstract final class PlanCopy {
     final parts = [
       if (view.added > 0) '${view.added} added',
       if (view.moved > 0) '${view.moved} moved',
+      if (view.resized > 0) '${view.resized} changed length',
       if (view.removed > 0) '${view.removed} removed',
       if (view.unchanged > 0) '${view.unchanged} unchanged',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  /// "Added", "Moved", "Removed" for a session that differs from the plan now.
-  static String? changeLabel(ChangeKind kind) => switch (kind) {
+  /// "Added", "Moved", "Length changed", "Removed" for a session that differs
+  /// from the plan now.
+  static String? changeLabel(ReviewItem item) => switch (item.kind) {
     ChangeKind.added => 'Added',
-    ChangeKind.moved => 'Moved',
+    ChangeKind.moved => item.sameStart ? 'Length changed' : 'Moved',
     ChangeKind.removed => 'Removed',
     ChangeKind.unchanged => null,
   };
@@ -229,9 +238,22 @@ abstract final class PlanCopy {
   /// The slot of a session that has already begun, on a conflict row.
   static String plannedFor(String when) => 'Planned for $when';
 
-  /// "Moved from Mon 12 Oct, 18:00".
-  static String movedFrom(CivilDateTime from) =>
-      'Moved from ${formatCivilDate(from.date)}, ${clock(from.minuteOfDay)}';
+  /// What a changed session was: "Was 20 m" when only the length changed,
+  /// "Moved from Mon 12 Oct, 18:00" when the start did, with ", was 20 m" when
+  /// both did. Null for a session that did not move.
+  static String? before(ReviewItem item) {
+    final from = item.movedFrom;
+    if (from == null) return null;
+    final length = item.previousMinutes;
+    final was = length == null || length == item.minutes
+        ? null
+        : formatMinutes(length);
+    if (item.sameStart) return was == null ? null : 'Was $was';
+    final moved =
+        'Moved from ${formatCivilDate(from.date)}, '
+        '${clock(from.minuteOfDay)}';
+    return was == null ? moved : '$moved, was $was';
+  }
 
   /// The heading of a week group: "This week · 9 sessions", "Next week",
   /// "Mon 26 Oct to Sun 1 Nov". A week in another year than [today] (or that

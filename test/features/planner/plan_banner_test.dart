@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:semester_os/core/time/recompute_service.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/core/widgets/attention_banner.dart';
 import 'package:semester_os/features/availability/domain/availability.dart';
 import 'package:semester_os/features/planner/application/plan_attention.dart';
@@ -17,11 +18,11 @@ import '../../support/ui_helpers.dart';
 Finder banner() => find.byType(AttentionBanner);
 
 Finder updatePlanButton() =>
-    find.widgetWithText(OutlinedButton, PlanCopy.updatePlan);
+    appButton(AppButtonKind.secondary, PlanCopy.updatePlan);
 
 /// The same button while no plan exists.
 Finder generatePlanButton() =>
-    find.widgetWithText(OutlinedButton, PlanCopy.generatePlan);
+    appButton(AppButtonKind.secondary, PlanCopy.generatePlan);
 
 PlanHarness mondayMorning() => PlanHarness(now: '2026-10-12 01:00');
 
@@ -90,7 +91,7 @@ void main() {
 
       await tester.tap(generatePlanButton());
       await tester.pumpAndSettle();
-      final accept = find.widgetWithText(FilledButton, PlanCopy.accept);
+      final accept = appButton(AppButtonKind.filled, PlanCopy.accept);
       await tester.ensureVisible(accept);
       await tester.pumpAndSettle();
       await tester.tap(accept);
@@ -187,14 +188,12 @@ void main() {
       await goToTab(tester, 'Plan');
       expect(banner(), findsOneWidget);
       expect(updatePlanButton(), findsNothing);
-      expect(find.widgetWithText(FilledButton, PlanCopy.updatePlan), findsOne);
+      expect(appButton(AppButtonKind.filled, PlanCopy.updatePlan), findsOne);
       expect(
         tester.getBottomLeft(banner()).dy,
         lessThan(
           tester
-              .getTopLeft(
-                find.widgetWithText(FilledButton, PlanCopy.updatePlan),
-              )
+              .getTopLeft(appButton(AppButtonKind.filled, PlanCopy.updatePlan))
               .dy,
         ),
         reason: 'the message comes first, its action under it',

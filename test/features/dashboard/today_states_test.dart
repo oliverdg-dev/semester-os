@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/availability/presentation/study_times_screen.dart';
 import 'package:semester_os/features/tasks/presentation/quick_add_sheet.dart';
 
@@ -11,8 +11,8 @@ import '../../support/ui_helpers.dart';
 /// "Now" is Tue 13 Oct 2026, 15:00 in Manila. Exactly one filled button leads
 /// every state.
 void expectOnePrimary(WidgetTester tester, String label) {
-  expect(find.byType(FilledButton), findsOneWidget);
-  expect(find.widgetWithText(FilledButton, label), findsOneWidget);
+  expect(appButtons(AppButtonKind.filled), findsOneWidget);
+  expect(appButton(AppButtonKind.filled, label), findsOneWidget);
 }
 
 void main() {
@@ -26,7 +26,7 @@ void main() {
         expect(find.text('SemesterOS plans the rest.'), findsOneWidget);
         expectOnePrimary(tester, 'Quick add');
         expect(find.text('No sessions planned yet'), findsNothing);
-        await tester.tap(find.widgetWithText(FilledButton, 'Quick add'));
+        await tester.tap(appButton(AppButtonKind.filled, 'Quick add'));
         await tester.pumpAndSettle();
         expect(find.byType(QuickAddForm), findsOneWidget);
       },
@@ -42,7 +42,7 @@ void main() {
       expect(find.text('Set your study times to get a plan.'), findsOneWidget);
       expectOnePrimary(tester, 'Set study times');
       expect(find.text('No sessions planned yet'), findsNothing);
-      await tester.tap(find.widgetWithText(FilledButton, 'Set study times'));
+      await tester.tap(appButton(AppButtonKind.filled, 'Set study times'));
       await tester.pumpAndSettle();
       expect(find.byType(StudyTimesScreen), findsOneWidget);
     }, variant: bothPlatforms);
@@ -71,7 +71,7 @@ void main() {
       expect(find.text('Next: Essay'), findsOneWidget);
       expect(find.text('18:00 · 1 h · Biology'), findsOneWidget);
       expectOnePrimary(tester, 'Start now');
-      expect(blockWidget(TextButton, 'Details'), findsOneWidget);
+      expect(blockWidget(AppButtonKind.text, 'Details'), findsOneWidget);
       expect(find.text('No sessions planned yet'), findsNothing);
     }, variant: bothPlatforms);
 
@@ -96,7 +96,7 @@ void main() {
       expect(find.text('Studying Essay'), findsOneWidget);
       expect(find.text('5 m of 1 h · Biology'), findsOneWidget);
       expectOnePrimary(tester, 'Pause');
-      expect(blockWidget(TextButton, 'Complete'), findsOneWidget);
+      expect(blockWidget(AppButtonKind.text, 'Complete'), findsOneWidget);
       expect(blockText('More'), findsNothing);
     }, variant: bothPlatforms);
 
@@ -120,8 +120,8 @@ void main() {
       expect(find.text('Paused: Essay'), findsOneWidget);
       expect(find.text('12 m so far · Biology'), findsOneWidget);
       expectOnePrimary(tester, 'Resume');
-      expect(blockWidget(TextButton, 'Complete'), findsOneWidget);
-      expect(blockWidget(TextButton, 'More'), findsOneWidget);
+      expect(blockWidget(AppButtonKind.text, 'Complete'), findsOneWidget);
+      expect(blockWidget(AppButtonKind.text, 'More'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('one session slipped by and nothing upcoming: Re-plan', (

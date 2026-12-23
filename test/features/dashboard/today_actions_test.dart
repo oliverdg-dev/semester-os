@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/sessions/domain/study_session.dart';
 
 import '../../support/plan_harness.dart';
@@ -423,9 +424,9 @@ void main() {
         await open(tester);
         expect(find.text('Paused: Essay'), findsOneWidget);
         expect(find.text('10 m so far · Biology'), findsOneWidget);
-        expect(blockWidget(FilledButton, 'Resume'), findsOneWidget);
-        expect(blockWidget(TextButton, 'Complete'), findsOneWidget);
-        expect(blockWidget(TextButton, 'More'), findsOneWidget);
+        expect(blockWidget(AppButtonKind.filled, 'Resume'), findsOneWidget);
+        expect(blockWidget(AppButtonKind.text, 'Complete'), findsOneWidget);
+        expect(blockWidget(AppButtonKind.text, 'More'), findsOneWidget);
         // The row and the progress line agree with the block.
         expect(find.text('Paused'), findsOneWidget);
         expect(find.text('Missed'), findsNothing);

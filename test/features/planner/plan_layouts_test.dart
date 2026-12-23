@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/theme/tokens.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/application/plan_focus.dart';
 import 'package:semester_os/features/planner/presentation/plan_agenda.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
@@ -21,7 +22,7 @@ import '../../support/ui_helpers.dart';
 void main() {
   setUpAll(loadAppFonts);
 
-  final todayButton = find.widgetWithText(TextButton, PlanCopy.todayButton);
+  final todayButton = appButton(AppButtonKind.text, PlanCopy.todayButton);
 
   /// Scrolls the page (not the navigation) down to the missed group.
   Future<void> scrollToMissed(WidgetTester tester) async {
@@ -140,9 +141,14 @@ void main() {
           expect(tester.takeException(), isNull);
           // Grid block titles are one line with an ellipsis by design.
           expectNoTruncation(tester, ellipsized: {'Essay', 'Reading'});
-          // The primary action, the banner slot and the header stay.
+          // The primary action stays on the page (it may be scrolled away: a
+          // grid opens on today's next session).
           expect(
-            find.widgetWithText(FilledButton, PlanCopy.updatePlan),
+            find.widgetWithText(
+              AppButton,
+              PlanCopy.updatePlan,
+              skipOffstage: false,
+            ),
             findsOneWidget,
           );
         }, variant: bothPlatforms);
@@ -158,7 +164,7 @@ void main() {
       final today = tester.getSemantics(
         find.bySemanticsLabel(RegExp('^Mon 12 Oct, today')),
       );
-      expect(today.label, 'Mon 12 Oct, today, 2 sessions, 45 m planned');
+      expect(today.label, 'Mon 12 Oct, today, 2 sessions, 45 m of study');
       expect(
         today,
         isSemantics(isSelected: true, isButton: true, hasTapAction: true),
@@ -166,7 +172,7 @@ void main() {
       final tue = tester.getSemantics(
         find.bySemanticsLabel(RegExp('^Tue 13 Oct')),
       );
-      expect(tue.label, 'Tue 13 Oct, 2 sessions, 1 h 45 m planned');
+      expect(tue.label, 'Tue 13 Oct, 2 sessions, 1 h 45 m of study');
       expect(
         tue,
         isSemantics(isSelected: false, isButton: true, hasTapAction: true),
@@ -316,6 +322,9 @@ void main() {
     testWidgets('3 days from the chosen day; Next moves by 3', (tester) async {
       await open(tester, width: 700, height: 900);
       expect(find.text('Mon 12 Oct to Wed 14 Oct'), findsOneWidget);
+      // The grid opened on today's 16:00 session, so bring the range bar back.
+      await tester.ensureVisible(find.byTooltip('Next 3 days'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Next 3 days'));
       await tester.pumpAndSettle();
       expect(find.text('Thu 15 Oct to Sat 17 Oct'), findsOneWidget);

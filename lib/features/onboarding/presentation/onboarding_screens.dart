@@ -60,6 +60,7 @@ class _WelcomeState extends ConsumerState<OnboardingWelcomeScreen> with _Step {
     children: [
       const OnboardingIntro(
         headline: OnboardingCopy.welcomeHeadline,
+        step: 1,
         body: OnboardingCopy.welcomeBody,
       ),
       OnboardingActions(
@@ -111,6 +112,7 @@ class _StudyTimesStepState extends ConsumerState<OnboardingStudyTimesScreen>
       children: [
         const OnboardingIntro(
           headline: OnboardingCopy.studyTimesHeadline,
+          step: 2,
           body: OnboardingCopy.studyTimesBody,
         ),
         FormSection(
@@ -175,6 +177,7 @@ class OnboardingCustomTimesScreen extends StatelessWidget {
       child: OnboardingActions(
         primaryLabel: OnboardingCopy.continueLabel,
         onPrimary: () => context.pushNamed(Routes.onboardingRhythm),
+        step: 2,
       ),
     ),
   );
@@ -193,6 +196,7 @@ class OnboardingRhythmScreen extends ConsumerWidget {
       children: [
         const OnboardingIntro(
           headline: OnboardingCopy.rhythmHeadline,
+          step: 3,
           body: OnboardingCopy.rhythmBody,
         ),
         MinutesChoice(
@@ -236,6 +240,7 @@ class _LimitsState extends ConsumerState<OnboardingLimitsScreen> with _Step {
       children: [
         const OnboardingIntro(
           headline: OnboardingCopy.limitsHeadline,
+          step: 4,
           body: OnboardingCopy.limitsBody,
         ),
         MinutesChoice(

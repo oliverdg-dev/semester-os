@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/core/widgets/attention_banner.dart';
 import 'package:semester_os/features/dashboard/presentation/widgets/next_action_block.dart';
 import 'package:semester_os/features/dashboard/presentation/widgets/today_sessions.dart';
@@ -77,7 +78,7 @@ void main() {
         await pumpToday(tester, h, settle: true);
         expect(find.text(headline), findsOneWidget);
         expect(find.text('Missed'), findsNWidgets(count));
-        expect(find.byType(FilledButton), findsOneWidget);
+        expect(appButtons(AppButtonKind.filled), findsOneWidget);
       }, variant: bothPlatforms);
     }
   });
@@ -218,7 +219,7 @@ void main() {
           await pumpToday(tester, h, width: w, height: hh);
           expect(tester.takeException(), isNull);
           expectNoTruncation(tester);
-          expect(find.byType(FilledButton), findsOneWidget);
+          expect(appButtons(AppButtonKind.filled), findsOneWidget);
         }, variant: bothPlatforms);
       }
     }

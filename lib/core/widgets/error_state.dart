@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../app/theme/tokens.dart';
 import '../errors/failure.dart';
+import 'app_button.dart';
 
 /// Shown instead of a screen's content when it fails (DESIGN_SYSTEM §7):
 /// what happened, a way forward, and the error code for support.
@@ -57,16 +58,13 @@ class ErrorState extends StatelessWidget {
                 runSpacing: Space.sm,
                 children: [
                   if (onRetry != null)
-                    FilledButton(
-                      onPressed: onRetry,
-                      child: const Text('Retry'),
-                    ),
+                    AppButton.filled(label: 'Retry', onPressed: onRetry),
                   if (onGoToToday != null || goToToday)
-                    OutlinedButton(
+                    AppButton.secondary(
+                      label: 'Go to Today',
                       onPressed:
                           onGoToToday ??
                           () => GoRouter.of(context).goNamed(Routes.today),
-                      child: const Text('Go to Today'),
                     ),
                 ],
               ),

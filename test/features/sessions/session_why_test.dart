@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/router.dart';
 import 'package:semester_os/core/time/civil_time.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/domain/stored_reasons.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_os/features/sessions/domain/study_session.dart';
@@ -262,7 +263,7 @@ void main() {
           ),
         );
         final target = tester.getSize(
-          find.ancestor(of: whyHere, matching: find.byType(TextButton)),
+          find.ancestor(of: whyHere, matching: appButtons(AppButtonKind.text)),
         );
         expect(target.height, greaterThanOrEqualTo(ios ? 44 : 48));
         expect(target.width, greaterThanOrEqualTo(ios ? 44 : 48));

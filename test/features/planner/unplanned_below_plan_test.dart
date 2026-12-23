@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/time/civil_time.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/availability/domain/availability.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_extras.dart';
@@ -220,7 +221,7 @@ void main() {
           expect(find.text('5 h not planned'), findsOneWidget);
           expect(find.text(PlanCopy.trayHeader), findsNothing);
           expect(find.text(PlanCopy.addStudyTime), findsOneWidget);
-          expect(find.byType(FilledButton), findsOneWidget);
+          expect(appButtons(AppButtonKind.filled), findsOneWidget);
           expect(tester.takeException(), isNull);
         }, variant: bothPlatforms);
       }
@@ -234,7 +235,7 @@ void main() {
       expect(find.text('5 h not planned'), findsOneWidget);
       expect(find.text(PlanCopy.setStudyTimes), findsOneWidget);
       expect(find.text(PlanCopy.addStudyTime), findsNothing);
-      expect(find.byType(FilledButton), findsOneWidget);
+      expect(appButtons(AppButtonKind.filled), findsOneWidget);
     }, variant: bothPlatforms);
 
     for (final times in [true, false]) {
@@ -262,7 +263,7 @@ void main() {
         expect(find.textContaining('SEM-PLAN-003'), findsOneWidget);
         expect(find.text('5 h not planned'), findsOneWidget);
         expect(find.text(PlanCopy.addStudyTime), findsOneWidget);
-        expect(find.byType(FilledButton), findsOneWidget);
+        expect(appButtons(AppButtonKind.filled), findsOneWidget);
       }, variant: bothPlatforms);
     }
 

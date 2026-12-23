@@ -30,6 +30,8 @@ final class ReviewItem {
     required this.minutes,
     this.reasons = const [],
     this.movedFrom,
+    this.previousMinutes,
+    this.sameStart = false,
   });
 
   final ChangeKind kind;
@@ -48,6 +50,13 @@ final class ReviewItem {
 
   /// Where a moved session was.
   final CivilDateTime? movedFrom;
+
+  /// How long a moved session was.
+  final int? previousMinutes;
+
+  /// A moved session that starts at the instant it did: only its length
+  /// changed. Not the wall time, which a fall-back night has twice.
+  final bool sameStart;
 }
 
 /// The sessions of one calendar week, from [start] to [end] (inclusive).
@@ -80,6 +89,7 @@ final class ProposalView {
     required this.weekSpan,
     required this.added,
     required this.moved,
+    required this.resized,
     required this.removed,
     required this.unchanged,
     required this.doesntFit,
@@ -97,7 +107,10 @@ final class ProposalView {
   /// Calendar weeks from the first proposed session to the last, inclusive.
   final int weekSpan;
   final int added;
+
+  /// Moved to another time, and only given another length.
   final int moved;
+  final int resized;
   final int removed;
   final int unchanged;
 
@@ -165,6 +178,8 @@ ProposalView buildProposalView(
         minutes: minutes(m.after.startUtcMs, m.after.endUtcMs),
         reasons: m.after.reasons,
         movedFrom: local(m.before.startUtcMs),
+        sameStart: m.before.startUtcMs == m.after.startUtcMs,
+        previousMinutes: minutes(m.before.startUtcMs, m.before.endUtcMs),
       ),
     for (final u in proposal.diff.unchanged)
       ReviewItem(
@@ -195,6 +210,7 @@ ProposalView buildProposalView(
       ReviewWeek(start: s, end: s.addDays(6), items: byWeek[s]!),
   ];
 
+  final resized = items.where((i) => i.sameStart).length;
   final proposed = [
     for (final i in items)
       if (i.kind != ChangeKind.removed) i,
@@ -212,7 +228,8 @@ ProposalView buildProposalView(
     sessionCount: proposed.length,
     weekSpan: span,
     added: proposal.diff.added.length,
-    moved: proposal.diff.moved.length,
+    moved: proposal.diff.moved.length - resized,
+    resized: resized,
     removed: proposal.diff.removed.length,
     unchanged: proposal.diff.unchanged.length,
     doesntFit: [

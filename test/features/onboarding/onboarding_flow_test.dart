@@ -6,6 +6,7 @@ import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/errors/failure.dart';
 import 'package:semester_os/core/time/clock_provider.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/availability/domain/availability.dart';
 import 'package:semester_os/features/availability/presentation/study_times_copy.dart';
 import 'package:semester_os/features/dashboard/presentation/today_copy.dart';
@@ -245,7 +246,7 @@ void main() {
       final h = PlanHarness(now: '2026-10-12 01:00');
       await pumpOnboarding(tester, h);
       await tapText(tester, OnboardingCopy.skip);
-      await tester.tap(find.widgetWithText(FilledButton, 'Quick add'));
+      await tester.tap(appButton(AppButtonKind.filled, 'Quick add'));
       await tester.pumpAndSettle();
       await typeInto(tester, 0, 'Essay');
       await tester.tap(find.text('Tomorrow').last);
@@ -256,10 +257,10 @@ void main() {
       await tapPlanAction(tester, PlanCopy.generatePlan);
       expect(find.text(PlanCopy.reviewTitle), findsOneWidget);
       await tester.ensureVisible(
-        find.widgetWithText(FilledButton, PlanCopy.accept),
+        appButton(AppButtonKind.filled, PlanCopy.accept),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, PlanCopy.accept));
+      await tester.tap(appButton(AppButtonKind.filled, PlanCopy.accept));
       await tester.pumpAndSettle();
       final rows = (await tester.runAsync(
         () => h.db

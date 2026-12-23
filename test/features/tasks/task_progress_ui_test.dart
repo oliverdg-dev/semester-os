@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 
 import '../../support/pump_app.dart';
 import '../../support/ui_helpers.dart';
@@ -110,7 +111,7 @@ void main() {
       expect(find.text('Next deadline: Renew library card'), findsOneWidget);
       expect(find.text('Tue 13 Oct · tomorrow'), findsOneWidget);
       expect(find.text('Add your first deadline'), findsNothing);
-      expect(find.widgetWithText(FilledButton, 'Study now'), findsOneWidget);
+      expect(appButton(AppButtonKind.filled, 'Study now'), findsOneWidget);
       expect(find.text('Open Plan'), findsOneWidget);
       expect(find.text('Start now'), findsNothing, reason: 'no session yet');
     }, variant: bothPlatforms);

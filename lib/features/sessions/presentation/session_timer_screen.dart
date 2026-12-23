@@ -7,6 +7,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_format.dart';
 import '../../../core/time/clock_provider.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
@@ -21,7 +22,7 @@ import 'working_session_builder.dart';
 
 /// The session timer (UX_FLOWS §7, RESPONSIVE_DESIGN §2): the studied time in
 /// large tabular figures against the planned time, the task and subject,
-/// Pause or Resume, Complete and Skip. A centered column at most 560 wide.
+/// Pause or Resume, Complete and Skip. A column on the page margin, centered at most 560 wide.
 ///
 /// It shows the session the student is working on (running, paused, or parked
 /// past its end, which reads as paused), the same one as the mini session bar.
@@ -166,8 +167,10 @@ class _TimerBody extends ConsumerWidget {
           alignment: AlignmentDirectional.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: Space.timerMaxWidth),
+            // Stretched, so the content sits on the page margin and no label
+            // or state can move it sideways.
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Semantics(
                   header: true,
@@ -244,30 +247,53 @@ class _TimerBody extends ConsumerWidget {
                 Semantics(
                   container: true,
                   liveRegion: true,
-                  child: Text(state, style: theme.textTheme.titleMedium),
+                  child: Stack(
+                    children: [
+                      // Room for the longest state, so pausing moves nothing
+                      // below. A RichText: not a second "Planned time reached"
+                      // for a screen reader or a finder.
+                      Visibility(
+                        visible: false,
+                        maintainSize: true,
+                        maintainAnimation: true,
+                        maintainState: true,
+                        child: RichText(
+                          textScaler: MediaQuery.textScalerOf(context),
+                          text: TextSpan(
+                            text: SessionCopy.plannedTimeReached,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ),
+                      ),
+                      Text(state, style: theme.textTheme.titleMedium),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: Space.xl),
+                // Full width, so "Pause" and "Resume" are the same button in
+                // the same place.
+                AppButton.filled(
+                  label: running ? SessionCopy.pause : SessionCopy.resume,
+                  expand: true,
+                  onPressed: busy
+                      ? null
+                      : () => running
+                            ? actions.pause(session.id)
+                            : actions.resume(session),
+                ),
+                const SizedBox(height: Space.sm),
                 Wrap(
-                  spacing: Space.sm,
+                  spacing: Space.lg,
                   runSpacing: Space.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    FilledButton(
-                      onPressed: busy
-                          ? null
-                          : () => running
-                                ? actions.pause(session.id)
-                                : actions.resume(session),
-                      child: Text(
-                        running ? SessionCopy.pause : SessionCopy.resume,
-                      ),
-                    ),
-                    OutlinedButton(
+                    AppButton.secondary(
+                      label: SessionCopy.complete,
                       onPressed: busy ? null : () => actions.complete(session),
-                      child: const Text(SessionCopy.complete),
                     ),
-                    TextButton(
-                      onPressed: busy ? null : () => actions.more(session),
-                      child: const Text(SessionCopy.more),
+                    AppButton.text(
+                      label: SessionCopy.skip,
+                      onPressed: busy ? null : () => actions.skip(session),
                     ),
                   ],
                 ),

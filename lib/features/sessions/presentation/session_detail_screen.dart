@@ -12,6 +12,7 @@ import '../../../core/time/civil_format.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
 import '../../../core/widgets/adaptive_dialogs.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/clock_builder.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -54,8 +55,9 @@ String sessionWhen(StudySession s, ZoneConverter zone) {
 /// - Running or paused: Pause or Resume, Complete, Skip, Open timer.
 /// - Completed and skipped: what was studied, nothing to change.
 ///
-/// One filled button leads; Pin, Edit time and Open timer are rows; Skip is
-/// under More; Remove session sits apart at the bottom.
+/// One filled button leads; Pin, Edit time and Open timer are rows; Skip is a
+/// quiet text button (its sheet asks before anything changes); Remove session
+/// sits apart at the bottom.
 ///
 /// Every action goes through [SessionActions], so it is single-flight and
 /// reports a failure with its code. The screen closes by itself when the
@@ -198,8 +200,8 @@ class _DetailBody extends ConsumerWidget {
     final branchIndex = StatefulNavigationShell.of(context).currentIndex;
     final branch = Routes.branches[branchIndex];
 
-    // One filled action for the state, at most one outlined beside it, and
-    // Skip one step away under More.
+    // One filled action for the state, at most one secondary beside it, and
+    // Skip as text.
     final (String, VoidCallback)? primary = allows.pause
         ? (SessionCopy.pause, () => actions.pause(session.id))
         : allows.resume || (allows.start && session.isParked)
@@ -209,16 +211,16 @@ class _DetailBody extends ConsumerWidget {
         : null;
     final buttons = [
       if (primary != null)
-        FilledButton(onPressed: run(primary.$2), child: Text(primary.$1)),
+        AppButton.filled(label: primary.$1, onPressed: run(primary.$2)),
       if (allows.complete)
-        OutlinedButton(
+        AppButton.secondary(
+          label: SessionCopy.complete,
           onPressed: run(() => actions.complete(session)),
-          child: const Text(SessionCopy.complete),
         ),
       if (allows.skip)
-        TextButton(
-          onPressed: run(() => actions.more(session)),
-          child: const Text(SessionCopy.more),
+        AppButton.text(
+          label: SessionCopy.skip,
+          onPressed: run(() => actions.skip(session)),
         ),
     ];
 
@@ -335,8 +337,9 @@ class _DetailBody extends ConsumerWidget {
               0,
             ),
             child: Wrap(
-              spacing: Space.sm,
+              spacing: Space.lg,
               runSpacing: Space.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: buttons,
             ),
           ),

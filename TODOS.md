@@ -203,7 +203,7 @@
 
 ## Repeat design critique (2026-12-22, 27/40)
 
-- Findings 1 to 14 are listed in `.impeccable/critique/2026-12-22T14-50-00Z__lib-features-repeat.md`. Fixed 2026-12-23: 1, 3 and 4. 2 and 8 fixed the same day with schema version 2. Open, batch B: 5 to 7 and 9 to 14, plus the device findings below.
+- Findings 1 to 14 are listed in `.impeccable/critique/2026-12-22T14-50-00Z__lib-features-repeat.md`. Fixed 2026-12-23: 1, 3 and 4. 2 and 8 fixed the same day with schema version 2. 5 to 7 and 9 to 14 fixed the same day in batch B, with the device findings below.
 - Finding 8, schema change approved by the owner 2026-12-23: PRODUCT.md promises every session can explain itself, but the reasons are not stored at Accept, so "Why here?" is gone afterwards.
 
 ## Owner decisions (2026-12-23), built
@@ -228,7 +228,7 @@
 - A permanently full disk keeps the student on the SEM-DB-006 screen, because no upgrade runs without a backup. Data is safe, but there is no way to view or export it.
 - The marker of the last answered plan can hide later misses if it was set with the clock ahead (ARCHITECTURE §7).
 
-## Device check of `5b1a72d` (2026-12-23), for batch B
+## Device check of `5b1a72d` (2026-12-23), findings fixed in batch B
 
 - iOS dark mode: the selected segment is darker than its track, so it reads as unselected. Android is fine.
 - "SemesterOS never plans more than this on one day." is not always true (a pinned session already in progress).
@@ -243,12 +243,19 @@
 - After a parked session's work is planned again, the day's planned figure counts both the old slot and the replacement.
 - The plan review says "During a busy time" when two pinned sessions that were never set aside overlap (engine conflict kind, older than this change).
 - A session set aside and finished days later blocks Edit time for the whole span between.
-- Tests to add: an overlap appearing while Edit time is open, no error on an untouched form, and the literal review strings.
 - Edit time: a change that lands during the first check, or during the recheck after a refused Save, can leave an old message until the next pick.
 
 ## Device check of `ded0bcb` (iPhone 15, light, 2026-12-23)
 
 - Version 1 demo data upgraded to version 2 with every table identical; attention banner, its clearing by Accept, and "Why here?" on session detail work after a restart.
 - Owner decision: a paused session past its end still covers its work in the app but not in the scheduler, so the review said "1 h 9 m short" and the Plan then said "20 m not planned". Proposed: treat it like a set-aside session.
-- The review says "Moved from Wed 23 Dec, 18:00" when only the length changed (18:00 to 18:20 became 18:00 to 18:50).
 - Not checked: the overlap error on a device, Android and iPad, dark mode for these screens.
+
+## Follow-ups from critique batch B (2026-12-23)
+
+- The overdue banner is not announced again when it clears and returns while another tab is open (it is computed only inside Today). It stays visible.
+- Medium width: with three or more unplanned tasks, Tab does not reach the "Missed" group, because it is built lazily below the tray. Older than batch B.
+- Large text on wide windows: Shift+Tab skips "Add study time" in the agenda layout. Older than batch B.
+- Android, 667x375 at text 2.0 with a snackbar showing: Accept scrolls with the page until the snackbar goes.
+- A window that starts compact and then widens does not open the grid on today's next session.
+- Long titles can break mid-word in narrow 7-day blocks.

@@ -92,3 +92,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-23: When state starts to persist, check every way to clear it. A banner that a restart used to clear became permanent when the review had nothing to accept.
 - 2026-12-23: A read-only SQLite open cannot recover a hot `-journal` (error 776). Any code that moves or checks the database must treat `-journal` like `-wal`.
 - 2026-12-23: On iOS a grouped row that excludes its own semantics also hid the error under it. Check that every error text is in the semantics tree, not only on screen.
+- 2026-12-23: A pinned sliver header breaks Tab order: one reading order over a pinned and a moving part changes as focus scrolls, so controls are skipped. Give each part its own FocusTraversalGroup under an ordered policy, and test with real Tab and Shift+Tab presses, not by requesting focus.
+- 2026-12-23: Do not keep "already announced" or "already scrolled" in a widget's State when the widget can be rebuilt or shown on two tabs. It repeats.
+- 2026-12-23: In shell scripts, stop when a looked-up path is empty. An empty `simctl get_app_container` result turned a backup into a copy of the Mac's own `/Library/Application Support`.

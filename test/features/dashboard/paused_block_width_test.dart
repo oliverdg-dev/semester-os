@@ -8,7 +8,10 @@ import '../../support/ui_helpers.dart';
 /// The paused block keeps its three buttons on one line on a phone. Its own
 /// file: the real fonts it needs stay loaded for the whole file.
 void main() {
-  setUpAll(loadAppFonts);
+  setUpAll(() async {
+    await loadAppFonts();
+    await loadIosStandInFont();
+  });
 
   for (final width in [360.0, 390.0]) {
     testWidgets('one line of buttons at $width', (tester) async {

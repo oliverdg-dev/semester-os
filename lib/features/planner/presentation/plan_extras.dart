@@ -6,6 +6,7 @@ import '../../../app/router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/subject_swatch.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../tasks/domain/task.dart';
@@ -55,10 +56,10 @@ class UnscheduledTray extends StatelessWidget {
           if (work.isNotEmpty && offerAddTime)
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
+              child: AppButton.text(
+                label: PlanCopy.addStudyTime,
                 onPressed: () =>
                     context.pushNamed(Routes.studyTimesHere(context)),
-                child: const Text(PlanCopy.addStudyTime),
               ),
             ),
           if (work.isEmpty)

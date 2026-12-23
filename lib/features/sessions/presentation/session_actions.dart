@@ -130,21 +130,19 @@ class SessionActions {
   Future<void> skip(StudySession session) =>
       _exclusive(() => _skipSheet(session));
 
-  /// The "More" action of a session block: Skip, one step away and marked
-  /// destructive, then the Skip sheet; with [openTimer], "Open timer" above it.
-  /// A second tap on More opens nothing.
-  Future<void> more(StudySession session, {VoidCallback? openTimer}) =>
+  /// The "More" action of a Today block: "Open timer", and Skip, marked
+  /// destructive, then the Skip sheet. A second tap on More opens nothing.
+  Future<void> more(StudySession session, {required VoidCallback openTimer}) =>
       _exclusive(() async {
         final skip = await showActionList<bool>(
           context,
           title: SessionCopy.moreTitle,
           actions: [
-            if (openTimer != null)
-              const AdaptiveAction(
-                label: SessionCopy.openTimer,
-                value: false,
-                icon: Icons.timer_outlined,
-              ),
+            const AdaptiveAction(
+              label: SessionCopy.openTimer,
+              value: false,
+              icon: Icons.timer_outlined,
+            ),
             const AdaptiveAction(
               label: SessionCopy.skip,
               value: true,
@@ -158,7 +156,7 @@ class SessionActions {
         if (skip) {
           await _skipSheet(session);
         } else {
-          openTimer!();
+          openTimer();
         }
       });
 

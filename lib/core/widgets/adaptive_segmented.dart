@@ -28,7 +28,15 @@ class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
     final control = isCupertinoPlatform(theme.platform)
         ? CupertinoSlidingSegmentedControl<T>(
             groupValue: selected,
-            thumbColor: theme.colorScheme.surface,
+            // iOS: the selected segment is the lighter one. In light that is
+            // the surface; in dark the surface is darker than the track, so
+            // the thumb is the track lifted toward the outline.
+            thumbColor: theme.brightness == Brightness.light
+                ? theme.colorScheme.surface
+                : Color.alphaBlend(
+                    theme.colorScheme.outline.withValues(alpha: 0.75),
+                    theme.colorScheme.surfaceContainerHighest,
+                  ),
             backgroundColor: theme.colorScheme.surfaceContainerHighest,
             onValueChanged: (value) {
               if (value != null) onChanged(value);

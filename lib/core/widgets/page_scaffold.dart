@@ -23,6 +23,7 @@ class PageScaffold extends StatelessWidget {
     this.addAction,
     this.fullWidth = false,
   }) : header = null,
+       sliver = null,
        itemCount = 0,
        itemBuilder = null;
 
@@ -33,6 +34,7 @@ class PageScaffold extends StatelessWidget {
     super.key,
     required this.title,
     this.header,
+    this.sliver,
     required this.itemCount,
     required IndexedWidgetBuilder this.itemBuilder,
     this.dateLine,
@@ -44,6 +46,9 @@ class PageScaffold extends StatelessWidget {
   final String title;
   final Widget? body;
   final Widget? header;
+
+  /// Between [header] and the items, for content with a part that stays pinned.
+  final Widget? sliver;
   final int itemCount;
   final IndexedWidgetBuilder? itemBuilder;
 
@@ -117,6 +122,7 @@ class PageScaffold extends StatelessWidget {
     );
     return [
       SliverToBoxAdapter(child: top),
+      ?sliver,
       if (itemBuilder != null)
         SliverList.builder(itemCount: itemCount, itemBuilder: itemBuilder!),
     ];

@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/app.dart';
+import 'package:semester_os/features/subjects/domain/subject.dart';
 
 import '../support/load_fonts.dart';
 import '../support/plan_layout_ui.dart';
@@ -30,6 +31,21 @@ void main() {
         final h = layoutHarness();
         final ids = await seedWeek(tester, h);
         await addLateSession(tester, h, ids.essay);
+        // Subjects, so a block shows its colour and, with room, its name.
+        await tester.runAsync(() async {
+          for (final (name, color, task) in [
+            ('Biology', 0, ids.essay),
+            ('Economic history', 4, ids.reading),
+          ]) {
+            final subject = await h.subjects.create(
+              SubjectInput(name: name, colorIndex: color),
+            );
+            await h.db.customStatement(
+              'UPDATE tasks SET subject_id = ? WHERE id = ?',
+              [subject.id, task],
+            );
+          }
+        });
         await tester.runAsync(
           () => h.addSession(
             ids.reading,

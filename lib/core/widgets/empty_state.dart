@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/tokens.dart';
+import 'app_button.dart';
 
 /// Headline, one sentence and at most one action (DESIGN_SYSTEM §7), placed at
 /// the top of the page on the gutter, where the content will appear once it
@@ -41,7 +42,7 @@ class EmptyState extends StatelessWidget {
           ),
           if (onAction != null) ...[
             const SizedBox(height: Space.lg),
-            FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+            AppButton.filled(label: actionLabel!, onPressed: onAction),
           ],
         ],
       ),

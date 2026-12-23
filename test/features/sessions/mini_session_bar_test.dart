@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/router.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/core/widgets/undo_snackbar.dart';
 
 import '../../support/plan_harness.dart';
@@ -67,14 +68,14 @@ void main() {
       final id = await runningSession(tester, h, task);
       await open(tester, h);
       expect(barText('5 m of 1 h'), findsOneWidget);
-      expect(inBar(find.byType(TextButton)), findsOneWidget);
+      expect(inBar(appButtons(AppButtonKind.text)), findsOneWidget);
       await elapse(tester, h, const Duration(minutes: 1));
       expect(barText('6 m of 1 h'), findsOneWidget);
 
       await tapAndSettle(tester, barText('Pause'));
       expect(await statusOf(tester, h, id), SessionStatus.paused);
       expect(barText('6 m so far'), findsOneWidget);
-      expect(inBar(find.byType(TextButton)), findsOneWidget);
+      expect(inBar(appButtons(AppButtonKind.text)), findsOneWidget);
       await elapse(tester, h, const Duration(minutes: 5));
       expect(barText('6 m so far'), findsOneWidget, reason: 'paused: frozen');
 
@@ -275,7 +276,7 @@ void main() {
           expect(tester.takeException(), isNull);
           // A Plan grid block ellipsizes its title by design.
           expectNoTruncation(tester, ellipsized: {long});
-          expect(inBar(find.byType(TextButton)), findsOneWidget);
+          expect(inBar(appButtons(AppButtonKind.text)), findsOneWidget);
           final bar = tester.getRect(miniBar);
           expect(bar.height, greaterThan(40));
           expect(

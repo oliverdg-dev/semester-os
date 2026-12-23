@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/database/app_database.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/core/widgets/form_widgets.dart';
 import 'package:semester_os/features/onboarding/domain/onboarding.dart';
 import 'package:semester_os/features/onboarding/presentation/onboarding_copy.dart';
@@ -272,13 +273,10 @@ class _Journey {
     debugPrint('STEP 4');
     await goToTab(tester, 'Plan');
     await until(find.text('Generate plan'));
-    await tap(
-      find.widgetWithText(FilledButton, 'Generate plan'),
-      settle: false,
-    );
-    await until(find.widgetWithText(FilledButton, 'Accept'));
+    await tap(appButton(AppButtonKind.filled, 'Generate plan'), settle: false);
+    await until(appButton(AppButtonKind.filled, 'Accept'));
     final beforeAccept = versions.last.$2;
-    await tap(find.widgetWithText(FilledButton, 'Accept'));
+    await tap(appButton(AppButtonKind.filled, 'Accept'));
     await untilDb(
       () async =>
           (await h.db.customSelect('SELECT id FROM study_sessions').get())
@@ -440,10 +438,10 @@ class _Journey {
     // 9. Update plan and accept: the banner goes, the finished session stays.
     debugPrint('STEP 9');
     await goToTab(tester, 'Plan');
-    await tap(find.widgetWithText(FilledButton, 'Update plan'), settle: false);
-    await until(find.widgetWithText(FilledButton, 'Accept'));
+    await tap(appButton(AppButtonKind.filled, 'Update plan'), settle: false);
+    await until(appButton(AppButtonKind.filled, 'Accept'));
     final beforeReplan = versions.last.$2;
-    await tap(find.widgetWithText(FilledButton, 'Accept'));
+    await tap(appButton(AppButtonKind.filled, 'Accept'));
     await until(find.text('Plan updated'));
     await wait(4);
     expect(find.text('Your plan needs attention'), findsNothing);
@@ -491,9 +489,8 @@ class _Journey {
     await jump(const Duration(hours: 17, minutes: 55)); // Tue 18:00
     expect(find.text('Next: Essay'), findsOneWidget);
     final skipId = replanned.first['id']! as String;
-    await tap(blockWidget(TextButton, 'Details'));
+    await tap(blockWidget(AppButtonKind.text, 'Details'));
     await until(find.text('Session'));
-    await tap(find.text('More').last);
     await until(find.text('Skip'));
     await tap(find.text('Skip').last);
     await until(find.text('Skip this session?'));

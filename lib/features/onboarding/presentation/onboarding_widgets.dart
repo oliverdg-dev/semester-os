@@ -6,6 +6,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_format.dart';
 import '../../../core/widgets/adaptive_segmented.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/page_scaffold.dart';
@@ -23,10 +24,16 @@ EdgeInsetsGeometry _loose(BuildContext context) =>
 
 /// A headline and one sentence, the way each step opens.
 class OnboardingIntro extends StatelessWidget {
-  const OnboardingIntro({super.key, required this.headline, this.body});
+  const OnboardingIntro({
+    super.key,
+    required this.headline,
+    this.body,
+    required this.step,
+  });
 
   final String headline;
   final String? body;
+  final int step;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +56,8 @@ class OnboardingIntro extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: Space.sm),
+          OnboardingStep(step),
         ],
       ),
     );
@@ -85,7 +94,11 @@ class OnboardingActions extends StatelessWidget {
     this.secondaryLabel,
     this.onSecondary,
     this.failure,
+    this.step,
   });
+
+  /// Said above the buttons, for a page with no [OnboardingIntro].
+  final int? step;
 
   final String primaryLabel;
 
@@ -98,43 +111,58 @@ class OnboardingActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ios = _ios(context);
     return Padding(
       padding: _loose(context).add(const EdgeInsets.only(top: Space.lg)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (step != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.sm),
+              child: OnboardingStep(step!),
+            ),
           if (failure != null)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.md),
               child: FieldError(message: failure!),
             ),
-          if (ios)
-            CupertinoButton.filled(
-              minimumSize: const Size.fromHeight(Space.iosMinTarget),
-              onPressed: onPrimary,
-              child: Text(primaryLabel, style: _iosLabel),
-            )
-          else
-            FilledButton(onPressed: onPrimary, child: Text(primaryLabel)),
+          AppButton.filled(
+            label: primaryLabel,
+            onPressed: onPrimary,
+            expand: true,
+          ),
           if (secondaryLabel != null) ...[
             const SizedBox(height: Space.sm),
-            if (ios)
-              CupertinoButton(
-                minimumSize: const Size.fromHeight(Space.iosMinTarget),
-                onPressed: onSecondary,
-                child: Text(secondaryLabel!, style: _iosLabel),
-              )
-            else
-              TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
+            AppButton.text(
+              label: secondaryLabel!,
+              onPressed: onSecondary,
+              expand: true,
+              flush: false,
+            ),
           ],
         ],
       ),
     );
   }
+}
 
-  static const _iosLabel = TextStyle(fontFamily: kIosSystemFontFamily);
+/// "Step 2 of 4", as words so it is seen and spoken alike.
+class OnboardingStep extends StatelessWidget {
+  const OnboardingStep(this.step, {super.key});
+
+  final int step;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      OnboardingCopy.step(step),
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
 }
 
 /// A length of time chosen from a few [options], as onboarding and Settings

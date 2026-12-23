@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../time/civil_format.dart';
+import 'app_button.dart';
 import 'grouped_list.dart';
 import 'page_scaffold.dart';
 
@@ -472,11 +473,7 @@ class InlineActionButton extends StatelessWidget {
     }
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      child: TextButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon),
-        label: Text(label),
-      ),
+      child: AppButton.text(label: label, icon: icon, onPressed: onPressed),
     );
   }
 }

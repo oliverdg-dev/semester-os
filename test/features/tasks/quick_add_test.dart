@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/time/civil_time.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/core/widgets/grouped_list.dart';
 
 import '../../support/pump_app.dart';
@@ -323,7 +324,7 @@ void main() {
       final db = await testDatabase(tester);
       await pumpApp(tester, height: _tall, database: db);
       await goToTab(tester, 'Tasks');
-      await tester.tap(find.widgetWithText(FilledButton, 'Quick add'));
+      await tester.tap(appButton(AppButtonKind.filled, 'Quick add'));
       await tester.pumpAndSettle();
       expect(find.text('Title'), findsOneWidget);
     }, variant: bothPlatforms);
@@ -334,7 +335,7 @@ void main() {
       await addStudyTimes(tester, db);
       await pumpApp(tester, height: _tall, database: db);
       expect(find.text('Add your first deadline'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Quick add'));
+      await tester.tap(appButton(AppButtonKind.filled, 'Quick add'));
       await tester.pumpAndSettle();
       expect(find.text('Title'), findsOneWidget);
 
@@ -347,8 +348,8 @@ void main() {
       expect(find.text('No sessions planned yet'), findsOneWidget);
       expect(find.text('Next deadline: Statistics homework'), findsOneWidget);
       expect(find.text('Mon 12 Oct · today'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Quick add'), findsNothing);
-      expect(find.widgetWithText(FilledButton, 'Study now'), findsOneWidget);
+      expect(appButton(AppButtonKind.filled, 'Quick add'), findsNothing);
+      expect(appButton(AppButtonKind.filled, 'Study now'), findsOneWidget);
       expect(find.text('Open Plan'), findsOneWidget);
     }, variant: bothPlatforms);
 

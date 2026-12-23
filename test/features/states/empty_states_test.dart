@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/availability/presentation/study_times_screen.dart';
 import 'package:semester_os/features/subjects/presentation/subject_form_screen.dart';
 
@@ -154,7 +155,7 @@ void main() {
         tester,
       ) async {
         await c.open(tester, 400, 900);
-        final action = find.widgetWithText(FilledButton, c.action!);
+        final action = appButton(AppButtonKind.filled, c.action!);
         expect(action, findsOneWidget);
         await tester.ensureVisible(action);
         await tester.pumpAndSettle();
@@ -176,7 +177,7 @@ void main() {
           expect(find.text(c.headline), findsOneWidget);
           expect(tester.takeException(), isNull);
           expectNoTruncation(tester);
-          final action = find.widgetWithText(FilledButton, c.action!);
+          final action = appButton(AppButtonKind.filled, c.action!);
           await tester.ensureVisible(action);
           await tester.pumpAndSettle();
           expect(tester.getRect(action).right, lessThanOrEqualTo(w));
@@ -234,7 +235,7 @@ void main() {
       'No plan yet', (tester) async {
     await _pump(tester, 400, 900, tab: 'Plan', task: true, times: true);
     expect(find.text('No plan yet'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Generate plan'), findsOneWidget);
+    expect(appButton(AppButtonKind.filled, 'Generate plan'), findsOneWidget);
     expect(find.text('Update plan'), findsNothing);
   }, variant: bothPlatforms);
 

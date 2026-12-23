@@ -3,7 +3,9 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
+import 'package:semester_os/features/planner/presentation/proposal_review_body.dart';
 import 'package:semester_os/features/planner/presentation/proposal_review_screen.dart';
 
 import '../../support/load_fonts.dart';
@@ -16,7 +18,7 @@ import '../../support/ui_helpers.dart';
 /// bundled font is loaded so widths are real.
 PlanHarness monday() => PlanHarness(now: '2026-10-12 01:00');
 
-Finder accept() => find.widgetWithText(FilledButton, PlanCopy.accept);
+Finder accept() => appButton(AppButtonKind.filled, PlanCopy.accept);
 
 Future<void> openRich(
   WidgetTester tester, {
@@ -117,7 +119,7 @@ void main() {
     ) async {
       await openRich(tester, width: 1024, height: 800);
       final panel = tester.getRect(find.text(PlanCopy.reviewTitle).first);
-      final page = tester.getRect(find.text(PlanCopy.noPlanHeadline).first);
+      final page = tester.getRect(find.text(PlanCopy.reviewOpenHeadline).first);
       expect(page.right, lessThan(panel.left));
       expect(find.byType(BackButton), findsNothing);
     }, variant: bothPlatforms);
@@ -140,7 +142,12 @@ void main() {
           // sit there, and a control cut by the viewport edge is not a tap
           // target the guideline can measure.
           await tester.drag(
-            find.byType(SingleChildScrollView).last,
+            find
+                .descendant(
+                  of: find.byType(ProposalReviewBody),
+                  matching: find.byType(SingleChildScrollView),
+                )
+                .first,
             const Offset(0, 3000),
           );
           await tester.pumpAndSettle();
@@ -183,7 +190,7 @@ void main() {
       final whyNode = tester.getSemantics(why.first);
       expect(whyNode.flagsCollection.isButton, isTrue);
       expect(whyNode.flagsCollection.isExpanded, Tristate.isFalse);
-      final button = find.widgetWithText(TextButton, PlanCopy.whyHere).first;
+      final button = appButton(AppButtonKind.text, PlanCopy.whyHere).first;
       await tester.ensureVisible(button);
       await tester.pumpAndSettle();
       await tester.tap(button);

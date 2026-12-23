@@ -1,14 +1,13 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
-import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/recompute_service.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/clock_builder.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -62,6 +61,11 @@ class PlanScreen extends ConsumerStatefulWidget {
 }
 
 class _PlanScreenState extends ConsumerState<PlanScreen> {
+  /// The grid opens on today's next session once per range the student chose.
+  /// Kept here: the grid itself is rebuilt by layout changes and the review.
+  final _reveal = PlanReveal();
+  ({CivilDate? day})? _revealedFor;
+
   /// Opens the review route when a proposal exists and the window is not
   /// expanded and no route shows it yet. Runs after every build, so a proposal
   /// that arrived before this screen existed, or a window that shrank, is
@@ -173,7 +177,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           context.goNamed(Routes.today);
         },
       );
-    } else if (!hasPlan && noStudyTimes) {
+    } else if (!hasPlan && noStudyTimes && !panelOpen) {
       hidesFirstPlan = true;
       offersStudyTimes = true;
       state = EmptyState(
@@ -189,8 +193,13 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         children: [
           if (!hasPlan)
             EmptyState(
-              headline: PlanCopy.noPlanHeadline,
-              message: hasOpenTask
+              // Beside an open review "No plan yet" would contradict it.
+              headline: panelOpen
+                  ? PlanCopy.reviewOpenHeadline
+                  : PlanCopy.noPlanHeadline,
+              message: panelOpen
+                  ? PlanCopy.reviewOpenMessage
+                  : hasOpenTask
                   ? PlanCopy.noPlanReadyMessage
                   : hasStudyTimes
                   ? PlanCopy.noPlanNeedsTaskMessage
@@ -202,6 +211,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               label: hasPlan ? PlanCopy.updatePlan : PlanCopy.generatePlan,
               busy: generating,
               onPressed: generate,
+              // The review's Accept is then the one filled button.
+              primary: !panelOpen,
             ),
           ),
         ],
@@ -216,6 +227,18 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           : WidthClass.ofSize(MediaQuery.sizeOf(context)),
       textScale: MediaQuery.textScalerOf(context).scale(1),
     );
+    if (failed == null && !loading) {
+      final chosen = (day: ref.watch(planFocusDayProvider));
+      final grid =
+          showLayout &&
+          (layout == PlanLayout.threeDay || layout == PlanLayout.weekGrid);
+      if (_revealedFor != chosen) {
+        _revealedFor = chosen;
+        _reveal.pending = grid;
+      } else if (!grid) {
+        _reveal.pending = false;
+      }
+    }
     // With no session at all there is no layout: the unplanned work goes under
     // the empty state, or under a failed generation.
     final waiting = !showLayout && failed == null && !loading
@@ -280,6 +303,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ?body.header,
         ],
       ),
+      sliver: body.sliver,
       itemCount: body.items.length,
       itemBuilder: (context, i) => body.items[i],
     );
@@ -465,59 +489,35 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ],
         );
       case PlanLayout.threeDay:
-        return _LayoutBody(
-          header: bar,
-          items: [
-            Padding(
-              padding: const EdgeInsets.only(top: Space.md),
-              child: PlanTimeGrid(
-                days: days,
-                sessions: sessions,
-                tasks: titles,
-                zone: zone,
-                today: today,
-                nowUtcMs: nowMs,
-                dailyLimitMinutes: dailyLimit,
-              ),
-            ),
-            ?tray,
-            ?missedItem,
-          ],
-        );
       case PlanLayout.weekGrid:
+        final beside = layout == PlanLayout.weekGrid;
+        // A short window keeps its height for the hours: days only.
+        final pinBar = MediaQuery.sizeOf(context).height >= _pinBarHeight;
         return _LayoutBody(
-          header: bar,
-          items: [
-            Padding(
-              padding: const EdgeInsets.only(top: Space.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: PlanTimeGrid(
-                      days: days,
-                      sessions: sessions,
-                      tasks: titles,
-                      zone: zone,
-                      today: today,
-                      nowUtcMs: nowMs,
-                      dailyLimitMinutes: dailyLimit,
-                    ),
-                  ),
-                  const SizedBox(width: Space.lg),
-                  SizedBox(
-                    width: _trayWidth,
+          header: pinBar ? null : bar,
+          sliver: PlanTimeGrid(
+            days: days,
+            sessions: sessions,
+            tasks: titles,
+            zone: zone,
+            today: today,
+            nowUtcMs: nowMs,
+            dailyLimitMinutes: dailyLimit,
+            reveal: _reveal,
+            pinnedBar: pinBar ? bar : null,
+            trayWidth: _trayWidth,
+            tray: !beside
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: Space.sm),
                     child: UnscheduledTray(
                       work: unplanned,
                       items: titles,
                       offerAddTime: offerAddTime,
                     ),
                   ),
-                ],
-              ),
-            ),
-            ?missedItem,
-          ],
+          ),
+          items: [if (!beside) ?tray, ?missedItem],
         );
       case PlanLayout.agenda:
         throw StateError('handled above');
@@ -527,50 +527,42 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
 
 const _trayWidth = 200.0;
 
+/// The least window height at which the range bar is pinned with the days.
+const _pinBarHeight = 600.0;
+
 /// The header and list items one layout contributes under the primary action.
 class _LayoutBody {
-  const _LayoutBody({this.header, this.items = const []});
+  const _LayoutBody({this.header, this.sliver, this.items = const []});
 
   final Widget? header;
+  final Widget? sliver;
   final List<Widget> items;
 }
 
-/// The page's one primary action. While a plan is generating it shows inline
-/// progress and is disabled; the rest of the app stays usable.
+/// The page's one primary action (secondary while a review is open beside
+/// it). While a plan is generating it shows inline progress and is disabled;
+/// the rest of the app stays usable.
 class _PlanButton extends StatelessWidget {
   const _PlanButton({
     required this.label,
     required this.busy,
     required this.onPressed,
+    required this.primary,
   });
 
   final String label;
   final bool busy;
   final VoidCallback onPressed;
+  final bool primary;
 
   @override
   Widget build(BuildContext context) {
-    final ios = isCupertinoPlatform(Theme.of(context).platform);
+    final action = busy ? null : onPressed;
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      child: FilledButton(
-        onPressed: busy ? null : onPressed,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (busy) ...[
-              SizedBox.square(
-                dimension: Space.lg,
-                child: ios
-                    ? const CupertinoActivityIndicator()
-                    : const CircularProgressIndicator(strokeWidth: 2),
-              ),
-              const SizedBox(width: Space.sm),
-            ],
-            Flexible(child: Text(label)),
-          ],
-        ),
-      ),
+      child: primary
+          ? AppButton.filled(label: label, busy: busy, onPressed: action)
+          : AppButton.secondary(label: label, busy: busy, onPressed: action),
     );
   }
 }

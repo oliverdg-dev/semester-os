@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
+import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_format.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
@@ -35,7 +38,14 @@ const _minLaneWidth = Space.minTarget;
 /// A block's top is the wall-clock minute its part starts at, so columns line
 /// up; its height is the real time of the part, so a DST day (23 or 25 hours)
 /// keeps true lengths. A part that crosses midnight is drawn on both days.
-class PlanTimeGrid extends StatelessWidget {
+///
+/// It is a sliver: the day headers (and [pinnedBar], when given) stay pinned
+/// while the hours scroll under them, in the page's one vertical scroll.
+///
+/// When [reveal] is pending and today is in view with a session running or
+/// still ahead, the page scrolls just far enough to show that block below the
+/// pinned part; otherwise it does not scroll.
+class PlanTimeGrid extends StatefulWidget {
   const PlanTimeGrid({
     super.key,
     required this.days,
@@ -45,7 +55,20 @@ class PlanTimeGrid extends StatelessWidget {
     required this.today,
     required this.nowUtcMs,
     required this.dailyLimitMinutes,
+    required this.reveal,
+    this.pinnedBar,
+    this.tray,
+    this.trayWidth = 0,
   });
+
+  final PlanReveal reveal;
+
+  /// The week range bar, where the window is tall enough to keep it in place.
+  final Widget? pinnedBar;
+
+  /// The column beside the grid.
+  final Widget? tray;
+  final double trayWidth;
 
   final List<CivilDate> days;
   final List<StudySession> sessions;
@@ -56,8 +79,76 @@ class PlanTimeGrid extends StatelessWidget {
   final int dailyLimitMinutes;
 
   @override
+  State<PlanTimeGrid> createState() => _PlanTimeGridState();
+}
+
+class _PlanTimeGridState extends State<PlanTimeGrid> {
+  /// The block to open on.
+  final _next = GlobalKey();
+  final _pinned = GlobalKey();
+
+  /// The day headers follow the hours sideways.
+  final _sideways = ScrollController();
+  final _headerSideways = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _sideways.addListener(() {
+      if (_headerSideways.hasClients) _headerSideways.jumpTo(_sideways.offset);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sideways.dispose();
+    _headerSideways.dispose();
+    super.dispose();
+  }
+
+  double _pinnedExtent() => _pinned.currentContext?.size?.height ?? 0;
+
+  /// After layout; the request is one-shot, so a tick, a write or a new layout
+  /// of the same range never scrolls.
+  void _revealNext() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || !widget.reveal.pending) return;
+    widget.reveal.pending = false;
+    _next.currentContext?.findRenderObject()?.showOnScreen();
+  });
+
+  /// Today's first session that is running or has not ended.
+  StudySession? _upcoming(List<LanedSlice> today) {
+    for (final l in today) {
+      final s = l.slice.session;
+      final done =
+          s.status == SessionStatus.completed ||
+          s.status == SessionStatus.skipped;
+      if (!done &&
+          (s.isLive ||
+              sessionSpan(s).end.millisecondsSinceEpoch > widget.nowUtcMs)) {
+        return s;
+      }
+    }
+    return null;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final PlanTimeGrid(
+      :days,
+      :sessions,
+      :tasks,
+      :zone,
+      :today,
+      :nowUtcMs,
+      :dailyLimitMinutes,
+      :reveal,
+      :pinnedBar,
+      :tray,
+      :trayWidth,
+    ) = widget;
+    if (reveal.pending) _revealNext();
     final perDay = [
       for (final d in days)
         assignLanes(
@@ -82,75 +173,207 @@ class PlanTimeGrid extends StatelessWidget {
     }
     final height = (lastMinute - range.startHour * 60) * _hourHeight / 60;
     final flex = [for (final day in perDay) maxLanes(day)];
+    final todayAt = days.indexOf(today);
+    final upcoming = todayAt < 0 ? null : _upcoming(perDay[todayAt]);
     final empty = perDay.every((d) => d.isEmpty);
     final lanes = flex.fold(0, (a, b) => a + b);
     final needed = _axisWidth + lanes * _minLaneWidth;
-    return LayoutBuilder(
+    Widget sideways(ScrollController controller, Widget child) => LayoutBuilder(
       builder: (context, box) {
-        final scrolls = needed > box.maxWidth;
-        final grid = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(width: _axisWidth),
-                for (var i = 0; i < days.length; i++)
-                  Expanded(
-                    flex: flex[i],
-                    child: _DayHeader(
-                      date: days[i],
-                      isToday: days[i] == today,
-                      minutes: dayLoadMinutes(
-                        sessions,
-                        days[i],
-                        zone,
-                        nowUtcMs: nowUtcMs,
-                      ),
-                      dailyLimitMinutes: dailyLimitMinutes,
-                    ),
-                  ),
-              ],
-            ),
-            if (empty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.md),
-                child: Text(
-                  PlanCopy.nothingPlannedRange,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            SizedBox(
-              height: height,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _HourAxis(startHour: range.startHour, endHour: range.endHour),
-                  for (var i = 0; i < days.length; i++)
-                    Expanded(
-                      flex: flex[i],
-                      child: _DayColumn(
-                        startHour: range.startHour,
-                        highlight: days[i] == today,
-                        slices: perDay[i],
-                        tasks: tasks,
-                        zone: zone,
-                        nowUtcMs: nowUtcMs,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        );
-        if (!scrolls) return grid;
+        if (needed <= box.maxWidth) return child;
         return SingleChildScrollView(
+          controller: controller,
           scrollDirection: Axis.horizontal,
-          child: SizedBox(width: needed, child: grid),
+          // The headers only follow; the hours are what is dragged.
+          physics: controller == _headerSideways
+              ? const NeverScrollableScrollPhysics()
+              : null,
+          child: SizedBox(width: needed, child: child),
         );
       },
+    );
+    Widget beside(Widget grid, Widget? side) => tray == null
+        ? grid
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: grid),
+              const SizedBox(width: Space.lg),
+              SizedBox(width: trayWidth, child: side),
+            ],
+          );
+
+    final headers = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(width: _axisWidth),
+        for (var i = 0; i < days.length; i++)
+          Expanded(
+            flex: flex[i],
+            child: _DayHeader(
+              date: days[i],
+              isToday: days[i] == today,
+              minutes: dayLoadMinutes(
+                sessions,
+                days[i],
+                zone,
+                nowUtcMs: nowUtcMs,
+              ),
+              dailyLimitMinutes: dailyLimitMinutes,
+            ),
+          ),
+      ],
+    );
+    final hours = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (empty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.md),
+            child: Text(
+              PlanCopy.nothingPlannedRange,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        SizedBox(
+          height: height,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _HourAxis(startHour: range.startHour, endHour: range.endHour),
+              for (var i = 0; i < days.length; i++)
+                Expanded(
+                  flex: flex[i],
+                  child: _DayColumn(
+                    startHour: range.startHour,
+                    highlight: days[i] == today,
+                    slices: perDay[i],
+                    tasks: tasks,
+                    zone: zone,
+                    nowUtcMs: nowUtcMs,
+                    upcoming: days[i] == today ? upcoming : null,
+                    upcomingKey: _next,
+                    pinnedExtent: _pinnedExtent,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    // The pinned days stay put while the hours move, so one reading order
+    // across both changes with the scroll and Tab skips blocks: days (and the
+    // bar) first, then the hours, each read on its own.
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: SliverMainAxisGroup(
+        slivers: [
+          PinnedHeaderSliver(
+            child: _inTurn(
+              1,
+              ColoredBox(
+                key: _pinned,
+                color: theme.scaffoldBackgroundColor,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ?pinnedBar,
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.md),
+                      child: beside(sideways(_headerSideways, headers), null),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: _inTurn(
+              2,
+              beside(
+                FocusTraversalGroup(child: sideways(_sideways, hours)),
+                tray,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _inTurn(int order, Widget child) => FocusTraversalOrder(
+    order: NumericFocusOrder(order.toDouble()),
+    child: FocusTraversalGroup(child: child),
+  );
+}
+
+/// A request to bring today's next session into view, made once per range the
+/// student chooses and used up by the grid.
+class PlanReveal {
+  bool pending = false;
+}
+
+/// Keeps a block clear of the pinned part when something asks to see it: the
+/// opening scroll, keyboard focus, a screen reader. The viewport already puts a
+/// block it went past below the pinned part, but in a sliver group it also
+/// takes that height off the other direction, stopping short by it: asking for
+/// that much more below the block makes up the difference.
+class _RevealWhole extends SingleChildRenderObjectWidget {
+  const _RevealWhole({required this.pinnedExtent, super.child});
+
+  final double Function() pinnedExtent;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderRevealWhole(pinnedExtent);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderRevealWhole object) =>
+      object.pinnedExtent = pinnedExtent;
+}
+
+class _RenderRevealWhole extends RenderProxyBox {
+  _RenderRevealWhole(this.pinnedExtent);
+
+  double Function() pinnedExtent;
+
+  /// The height the page has under its pinned parts.
+  double _room() {
+    var node = parent;
+    while (node != null &&
+        !(node is RenderViewportBase && node.axis == Axis.vertical)) {
+      node = node.parent;
+    }
+    if (node is! RenderViewportBase) return double.infinity;
+    return node.size.height - node.getOffsetToReveal(this, 0).rect.top;
+  }
+
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) {
+    final target = descendant == null
+        ? rect ?? paintBounds
+        : MatrixUtils.transformRect(
+            descendant.getTransformTo(this),
+            rect ?? descendant.paintBounds,
+          );
+    super.showOnScreen(
+      rect: Rect.fromLTRB(
+        target.left,
+        target.top,
+        target.right,
+        // No taller than the room, or a long block would show its end with
+        // its title above the pinned days.
+        math.min(target.bottom, target.top + _room()) + pinnedExtent(),
+      ),
+      duration: duration,
+      curve: curve,
     );
   }
 }
@@ -274,8 +497,14 @@ class _DayColumn extends StatelessWidget {
     required this.tasks,
     required this.zone,
     required this.nowUtcMs,
+    required this.upcoming,
+    required this.upcomingKey,
+    required this.pinnedExtent,
   });
 
+  final double Function() pinnedExtent;
+  final StudySession? upcoming;
+  final GlobalKey upcomingKey;
   final int startHour;
   final bool highlight;
   final List<LanedSlice> slices;
@@ -314,11 +543,19 @@ class _DayColumn extends StatelessWidget {
                     left: l.lane * w,
                     width: w,
                     height: h,
-                    child: _Block(
-                      slice: l.slice,
-                      item: tasks[l.slice.session.taskId],
-                      zone: zone,
-                      nowUtcMs: nowUtcMs,
+                    child: KeyedSubtree(
+                      key: identical(l.slice.session, upcoming)
+                          ? upcomingKey
+                          : null,
+                      child: _RevealWhole(
+                        pinnedExtent: pinnedExtent,
+                        child: _Block(
+                          slice: l.slice,
+                          item: tasks[l.slice.session.taskId],
+                          zone: zone,
+                          nowUtcMs: nowUtcMs,
+                        ),
+                      ),
                     ),
                   );
                 }(),
@@ -349,6 +586,19 @@ class _HourLines extends CustomPainter {
   bool shouldRepaint(_HourLines old) => old.color != color;
 }
 
+/// Below this width a block is narrow (a column of the 7-day grid): smaller
+/// type, no end time.
+const _narrowBlock = 96.0;
+
+/// One session part. The subject colour is its outline and, while it is only
+/// planned, a faint wash; the subject's name says the same in words where the
+/// block has room, and the status icon and pin are shapes, so nothing rests on
+/// colour alone.
+///
+/// A block that runs short of room drops, in this order: the subject name, the
+/// title's lines after the first, the start time (a narrow pinned block). The
+/// status icon, the pin and one line of the title always stay. The screen
+/// reader label carries everything whatever is drawn.
 class _Block extends StatelessWidget {
   const _Block({
     required this.slice,
@@ -373,24 +623,22 @@ class _Block extends StatelessWidget {
     final start = zone.fromInstant(span.start.millisecondsSinceEpoch);
     final end = zone.fromInstant(span.end.millisecondsSinceEpoch);
     final title = item?.task.title ?? PlanCopy.unknownTask;
+    final subject = item?.subject;
+    final colors = context.semantic.subjects;
+    final color = subject == null
+        ? scheme.outline
+        : colors[subject.colorIndex.clamp(0, colors.length - 1)];
     final fill = switch (status) {
       'Active' || 'Paused' => scheme.primaryContainer,
       'Missed' => context.semantic.attentionContainer,
       'Completed' || 'Skipped' => scheme.surface,
-      _ => scheme.surfaceContainerHigh,
+      _ => Color.alphaBlend(
+        color.withValues(
+          alpha: theme.brightness == Brightness.light ? 0.1 : 0.18,
+        ),
+        scheme.surface,
+      ),
     };
-    final subject = item?.subject;
-    final stripe = subject == null
-        ? scheme.outline
-        : context.semantic.subjects[subject.colorIndex.clamp(
-            0,
-            context.semantic.subjects.length - 1,
-          )];
-    // Clock of the part as drawn: a part that continues past midnight ends at
-    // 24:00, one that continues from yesterday starts at 00:00.
-    final partStart = formatMinuteOfDay(slice.startMinute);
-    final partEnd = slice.continuesToNext ? 1440 : end.minuteOfDay;
-    final partRange = formatMinuteRange(slice.startMinute, partEnd);
     void open() => Routes.openSession(context, s.id);
     return Semantics(
       container: true,
@@ -411,80 +659,141 @@ class _Block extends StatelessWidget {
           color: fill,
           shape: RoundedRectangleBorder(
             borderRadius: const BorderRadius.all(Radii.chip),
-            side: BorderSide(color: scheme.outlineVariant),
+            side: BorderSide(color: color, width: 1.5),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: open,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: Space.xs,
-                  child: ColoredBox(color: stripe),
-                ),
-                Expanded(
-                  child: ClipRect(
-                    child: OverflowBox(
-                      alignment: AlignmentDirectional.topStart,
-                      maxHeight: double.infinity,
-                      child: Padding(
-                        padding: const EdgeInsets.all(Space.xs),
-                        child: LayoutBuilder(
-                          builder: (context, box) => Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (box.maxWidth >= 28) ...[
-                                    Icon(
-                                      sessionStatusIcon(
-                                        ios: ios,
-                                        status: status,
-                                      ),
-                                      size: 14,
-                                      color: scheme.onSurface,
-                                    ),
-                                    const SizedBox(width: Space.xxs),
-                                  ],
-                                  Flexible(
-                                    // A narrow block shrinks the clock to fit
-                                    // instead of wrapping "06:" over "00".
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment:
-                                          AlignmentDirectional.centerStart,
-                                      child: Text(
-                                        box.maxWidth > 96
-                                            ? partRange
-                                            : partStart,
-                                        style: context.appText.numericSmall,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              // One line, cut with an ellipsis: a narrow column
-                              // would otherwise break a word in two.
-                              Text(
-                                title,
-                                maxLines: 1,
-                                softWrap: false,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+            // Keyboard focus must not leave the block under the pinned part.
+            onFocusChange: (focused) {
+              if (!focused) return;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted) context.findRenderObject()?.showOnScreen();
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.xs,
+                vertical: Space.xxs,
+              ),
+              child: LayoutBuilder(
+                builder: (context, box) => ClipRect(
+                  child: OverflowBox(
+                    alignment: AlignmentDirectional.topStart,
+                    maxHeight: double.infinity,
+                    child: _content(
+                      context,
+                      box.maxWidth,
+                      box.maxHeight,
+                      title: title,
+                      subject: subject?.name,
+                      icon: sessionStatusIcon(ios: ios, status: status),
+                      pin: !s.isPinned
+                          ? null
+                          : ios
+                          ? CupertinoIcons.pin_fill
+                          : Icons.push_pin,
+                      endMinute: slice.continuesToNext ? 1440 : end.minuteOfDay,
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    double width,
+    double height, {
+    required String title,
+    required String? subject,
+    required IconData icon,
+    required IconData? pin,
+    required int endMinute,
+  }) {
+    final theme = Theme.of(context);
+    final ink = theme.colorScheme.onSurface;
+    final scaler = MediaQuery.textScalerOf(context);
+    final narrow = width < _narrowBlock;
+    final titleStyle =
+        (narrow ? theme.textTheme.labelMedium : theme.textTheme.bodySmall)!
+            .copyWith(color: ink);
+    final subjectStyle = theme.textTheme.labelSmall!;
+    double lineOf(TextStyle style) =>
+        scaler.scale(style.fontSize!) * (style.height ?? 1.2);
+    final titleLine = lineOf(titleStyle);
+    final subjectLine = lineOf(subjectStyle);
+    final room = math.max(0.0, height - lineOf(context.appText.numericSmall));
+
+    // The title takes up to two lines first, then the subject, then the title
+    // takes what is left.
+    final fits = math.max(1, (room / titleLine).floor());
+    final painter = TextPainter(
+      text: TextSpan(text: title, style: titleStyle),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+    )..layout(maxWidth: math.max(0, width));
+    final wanted = painter.computeLineMetrics().length;
+    painter.dispose();
+    final first = math.min(math.min(wanted, 2), fits);
+    final showSubject =
+        subject != null && room - first * titleLine >= subjectLine;
+    final titleLines = math.max(
+      1,
+      ((room - (showSubject ? subjectLine : 0)) / titleLine).floor(),
+    );
+
+    // Icon (14), gap, pin (12): what is left may hold the time.
+    final showTime = width - (pin == null ? 16 : 30) >= 24;
+    final time = !showTime
+        ? null
+        : narrow
+        ? formatMinuteOfDay(slice.startMinute)
+        : formatMinuteRange(slice.startMinute, endMinute);
+    return SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (width >= 14) Icon(icon, size: 14, color: ink),
+              if (pin != null && width >= 28) ...[
+                const SizedBox(width: Space.xxs),
+                Icon(pin, size: 12, color: ink),
+              ],
+              if (time != null) ...[
+                const SizedBox(width: Space.xxs),
+                Flexible(
+                  // A narrow block shrinks the clock instead of wrapping it.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(time, style: context.appText.numericSmall),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          Text(
+            title,
+            maxLines: titleLines,
+            overflow: TextOverflow.ellipsis,
+            style: titleStyle,
+          ),
+          if (showSubject)
+            Text(
+              subject,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: subjectStyle,
+            ),
+        ],
       ),
     );
   }

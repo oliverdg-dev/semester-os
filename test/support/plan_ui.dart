@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/app.dart';
 import 'package:semester_os/core/time/civil_time.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/planner/application/proposal_review.dart';
 import 'package:semester_os/features/planner/application/scheduler_runner.dart';
@@ -94,7 +94,7 @@ ProposalReviewState reviewState(WidgetTester tester) =>
 
 /// Taps "Generate plan" / "Update plan" and lets the plan arrive.
 Future<void> tapPlanAction(WidgetTester tester, String label) async {
-  await tester.tap(find.widgetWithText(FilledButton, label));
+  await tester.tap(find.widgetWithText(AppButton, label));
   await tester.pumpAndSettle();
 }
 
@@ -118,6 +118,8 @@ Proposal handmadeProposal({
   ],
   int dataVersion = 0,
   int generatedAtUtcMs = 0,
+  // What the moved sessions lasted before, when not the same as now.
+  int? movedFromMinutes,
 }) {
   sched.ProposedSession ps(String task, int start, int minutes) =>
       sched.ProposedSession(
@@ -169,7 +171,10 @@ Proposal handmadeProposal({
       added: [for (final a in added) AddedSession(ps(a.$1, a.$2, a.$3))],
       moved: [
         for (final m in moved)
-          MovedSession(slot(m.$1, m.$2, m.$4), ps(m.$1, m.$3, m.$4)),
+          MovedSession(
+            slot(m.$1, m.$2, movedFromMinutes ?? m.$4),
+            ps(m.$1, m.$3, m.$4),
+          ),
       ],
       removed: [
         for (final r in removed) RemovedSession(slot(r.$1, r.$2, r.$3)),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:semester_scheduler/semester_scheduler.dart' as sched;
 
+import '../../../core/widgets/app_button.dart';
 import 'plan_copy.dart';
 
 /// "Why here?" and the reasons it reveals, the same in the proposal review and
@@ -34,16 +35,7 @@ class _WhyHereState extends State<WhyHere> {
         excludeSemantics: true,
         child: Align(
           alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            // No side padding, so the text lines up with what is above it;
-            // the minimum size keeps the 48 dp / 44 pt target.
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(48, 48),
-            ),
-            onPressed: _toggle,
-            child: const Text(PlanCopy.whyHere),
-          ),
+          child: AppButton.text(label: PlanCopy.whyHere, onPressed: _toggle),
         ),
       ),
       if (_open) Text(PlanCopy.why(widget.reasons)),

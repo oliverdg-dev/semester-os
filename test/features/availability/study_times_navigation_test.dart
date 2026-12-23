@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/planner/application/scheduler_runner.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
@@ -374,10 +374,10 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      final accept = find.widgetWithText(FilledButton, PlanCopy.accept);
+      final accept = appButton(AppButtonKind.filled, PlanCopy.accept);
       expect(accept, findsOneWidget);
       expect(
-        tester.widget<FilledButton>(accept).onPressed,
+        tester.widget<AppButton>(accept).onPressed,
         isNull,
         reason: 'the proposal is being built again',
       );
@@ -386,7 +386,7 @@ void main() {
       release.complete();
       await tester.pumpAndSettle();
       expect(reviewState(tester).proposal!.id, isNot('handmade'));
-      expect(tester.widget<FilledButton>(accept).onPressed, isNotNull);
+      expect(tester.widget<AppButton>(accept).onPressed, isNotNull);
     }, variant: bothPlatforms);
   });
 }

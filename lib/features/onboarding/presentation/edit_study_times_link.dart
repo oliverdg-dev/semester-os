@@ -1,12 +1,11 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
-import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/time/civil_format.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../application/onboarding_providers.dart';
 import '../domain/onboarding.dart';
@@ -25,7 +24,6 @@ class EditStudyTimesLink extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final theme = Theme.of(context);
-    final ios = isCupertinoPlatform(theme.platform);
     void open() {
       context.pushNamed<void>(Routes.studyTimesHere(context));
       ref.read(onboardingRepositoryProvider).acknowledgeSkip().catchError((
@@ -48,21 +46,7 @@ class EditStudyTimesLink extends ConsumerWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          if (ios)
-            CupertinoButton(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(Space.iosMinTarget, Space.iosMinTarget),
-              onPressed: open,
-              child: const Text(
-                OnboardingCopy.editStudyTimes,
-                style: TextStyle(fontFamily: kIosSystemFontFamily),
-              ),
-            )
-          else
-            TextButton(
-              onPressed: open,
-              child: const Text(OnboardingCopy.editStudyTimes),
-            ),
+          AppButton.text(label: OnboardingCopy.editStudyTimes, onPressed: open),
         ],
       ),
     );

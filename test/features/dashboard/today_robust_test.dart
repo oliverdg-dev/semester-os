@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/errors/failure.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/sessions/data/study_session_repository.dart';
 import 'package:semester_os/features/sessions/domain/session_state_machine.dart';
@@ -386,7 +386,7 @@ void main() {
         ('More', 'Skip this session?'),
       ]) {
         final before = find.text(long).evaluate().length;
-        final target = blockWidget(TextButton, button);
+        final target = blockWidget(AppButtonKind.text, button);
         await tester.ensureVisible(target);
         await settleUi(tester);
         await tapAndSettle(tester, target);

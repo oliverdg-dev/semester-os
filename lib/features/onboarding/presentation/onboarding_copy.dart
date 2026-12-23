@@ -12,6 +12,10 @@ abstract final class OnboardingCopy {
   static const getStarted = 'Get started';
   static const skip = 'Skip for now';
 
+  /// The number of pages of the flow (custom study times is part of step 2).
+  static const steps = 4;
+  static String step(int n) => 'Step $n of $steps';
+
   // Study times.
   static const studyTimesTitle = 'Study times';
   static const studyTimesHeadline = 'When can you study?';
@@ -44,7 +48,9 @@ abstract final class OnboardingCopy {
   // Daily limit and theme.
   static const limitsTitle = 'Daily limit & theme';
   static const limitsHeadline = 'How much per day?';
-  static const limitsBody = 'SemesterOS never plans more than this on one day.';
+  static const limitsBody =
+      'SemesterOS fits new sessions within this. Sessions you start, pin or '
+      'move can take a day over it.';
   static const limitHeader = 'Daily limit';
   static const themeHeader = 'Theme';
   static const themeSystem = 'System';

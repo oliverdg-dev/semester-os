@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/application/plan_attention.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/planner/domain/plan_attention.dart';
@@ -32,7 +32,7 @@ class _Gated extends StudySessionRepository {
 }
 
 Finder _remove() => find.text('Remove session');
-Finder _accept() => find.widgetWithText(FilledButton, PlanCopy.accept);
+Finder _accept() => appButton(AppButtonKind.filled, PlanCopy.accept);
 
 void main() {
   PlanHarness monday() => PlanHarness(now: '2026-10-12 01:00');
@@ -214,11 +214,11 @@ void main() {
     await tapDialogButton(tester, 'Remove session');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(tester.widget<FilledButton>(_accept()).onPressed, isNull);
+    expect(tester.widget<AppButton>(_accept()).onPressed, isNull);
     gate.release.complete();
     await tester.pumpAndSettle();
     expect(repo.removes, 1);
-    expect(tester.widget<FilledButton>(_accept()).onPressed, isNotNull);
+    expect(tester.widget<AppButton>(_accept()).onPressed, isNotNull);
   }, variant: bothPlatforms);
 
   testWidgets('a proposal made before the session was removed is refused', (

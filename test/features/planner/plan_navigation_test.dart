@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_os/features/planner/presentation/proposal_review_screen.dart';
 import 'package:semester_scheduler/semester_scheduler.dart';
@@ -63,7 +64,7 @@ void main() {
         await asyncDb(tester, () => h.addTask('Lab report', estimate: 60));
         final before = await asyncDb(tester, () => fullDump(h.db));
         await tester.tap(
-          find.widgetWithText(OutlinedButton, PlanCopy.generatePlan),
+          appButton(AppButtonKind.secondary, PlanCopy.generatePlan),
         );
         await tester.pumpAndSettle();
 
@@ -190,9 +191,7 @@ void main() {
       await seedStudent(tester, h);
       final held = _Held()..hold = true;
       await pumpPlan(tester, h, runner: (i) => held.run(i));
-      await tester.tap(
-        find.widgetWithText(FilledButton, PlanCopy.generatePlan),
-      );
+      await tester.tap(appButton(AppButtonKind.filled, PlanCopy.generatePlan));
       await tester.pump();
       await tester.pump();
       final bar = isIos

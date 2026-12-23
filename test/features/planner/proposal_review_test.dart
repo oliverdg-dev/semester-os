@@ -5,6 +5,7 @@ import 'package:semester_os/app/theme/app_theme.dart';
 import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/time/clock_provider.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/planner/data/attention_store.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
@@ -48,7 +49,7 @@ class _FailingSessions extends StudySessionRepository {
   }
 }
 
-Finder acceptButton() => find.widgetWithText(FilledButton, PlanCopy.accept);
+Finder acceptButton() => appButton(AppButtonKind.filled, PlanCopy.accept);
 
 /// Scrolls Accept into view (it sits under the week groups) and taps it.
 Future<void> tapAccept(WidgetTester tester) async {
@@ -59,7 +60,7 @@ Future<void> tapAccept(WidgetTester tester) async {
 }
 
 bool acceptEnabled(WidgetTester tester) =>
-    tester.widget<FilledButton>(acceptButton()).onPressed != null;
+    tester.widget<AppButton>(acceptButton()).onPressed != null;
 
 /// Mon 12 Oct 2026, 09:00 Asia/Manila.
 PlanHarness mondayMorning() => PlanHarness(now: '2026-10-12 01:00');
@@ -208,7 +209,7 @@ void main() {
       expect(rows, hasLength(proposal.sessions.length));
       expect(rows!.every((s) => s.status == SessionStatus.planned), isTrue);
       // The tab now offers "Update plan" and lists the sessions ahead.
-      expect(find.widgetWithText(FilledButton, PlanCopy.updatePlan), findsOne);
+      expect(appButton(AppButtonKind.filled, PlanCopy.updatePlan), findsOne);
       expect(find.text(PlanCopy.noPlanHeadline), findsNothing);
       expect(find.byType(DayStrip), findsOneWidget);
       expect(find.text('Essay'), findsWidgets);
@@ -619,9 +620,9 @@ void main() {
       await pumpPlan(tester, h);
       expect(find.text(PlanCopy.noStudyTimesHeadline), findsOneWidget);
       expect(find.text(PlanCopy.noStudyTimesMessage), findsOneWidget);
-      expect(find.byType(FilledButton), findsOneWidget);
+      expect(appButtons(AppButtonKind.filled), findsOneWidget);
       expect(
-        find.widgetWithText(FilledButton, PlanCopy.setStudyTimes),
+        appButton(AppButtonKind.filled, PlanCopy.setStudyTimes),
         findsOneWidget,
         reason: 'the only button, and it opens the editor',
       );

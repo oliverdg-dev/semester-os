@@ -6,6 +6,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_format.dart';
+import '../../../core/widgets/app_button.dart';
 import '../domain/session_timing.dart';
 import 'session_actions.dart';
 import 'session_copy.dart';
@@ -102,13 +103,14 @@ class MiniSessionBar extends ConsumerWidget {
             ),
           ),
         );
-        final button = TextButton(
+        final button = AppButton.text(
+          label: running ? SessionCopy.pause : SessionCopy.resume,
+          flush: false,
           onPressed: busy
               ? null
               : () => running
                     ? actions.pause(session.id)
                     : actions.resume(session),
-          child: Text(running ? SessionCopy.pause : SessionCopy.resume),
         );
         return Material(
           color: scheme.surfaceContainerHigh,

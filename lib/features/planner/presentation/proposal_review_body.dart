@@ -11,6 +11,7 @@ import '../../../core/time/civil_format.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/clock_provider.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/attention_banner.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/grouped_list.dart';
@@ -38,9 +39,9 @@ import 'why_here.dart';
 /// route (compact, medium) and the side panel (expanded). Top to bottom: what
 /// went wrong with the proposal, the summary, "Doesn't fit", "Planned later",
 /// "Conflicts" (all above Accept, so nothing is hidden when the student
-/// decides), the week groups (collapsed, "Why here?" on each session), and
-/// Accept with Reject ("Not now" on a first plan). Nothing here writes until
-/// Accept; leaving drops the proposal.
+/// decides) and the week groups (collapsed, "Why here?" on each session); under
+/// the scroll, pinned, Accept with Reject ("Not now" on a first plan). Nothing
+/// here writes until Accept; leaving drops the proposal.
 ///
 /// Every block pads itself with the page gutter and the top gap; the iOS
 /// grouped sections do both on their own. The column adds neither, so no
@@ -173,78 +174,95 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
       firstPlan: review.firstPlan,
     );
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: Space.xxl),
-      child: Align(
-        alignment: AlignmentDirectional.topStart,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: Space.maxContentWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (failure != null)
-                _Block(
-                  child: AttentionBanner(
-                    title: failure.userMessage,
-                    message: 'Error code ${failure.code}',
-                    actionLabel: review.refusal != null
-                        ? PlanCopy.regenerate
-                        : PlanCopy.retry,
-                    busy: generating,
-                    onAction: () =>
-                        ref.read(proposalReviewProvider.notifier).generate(),
+    final blocked = generating || _unpinning.isNotEmpty;
+    final actions = Wrap(
+      spacing: Space.lg,
+      runSpacing: Space.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (view.canAccept)
+          AppButton.filled(
+            label: PlanCopy.accept,
+            onPressed: committing || blocked || review.refusal != null
+                ? null
+                : _accept,
+          ),
+        AppButton.text(
+          // "Close" on a fresh plan that changes nothing acknowledges it:
+          // Accept writes only that. A stale one, one whose write failed, and
+          // leaving any other way, write nothing.
+          label: !view.canAccept
+              ? PlanCopy.close
+              : review.firstPlan
+              ? PlanCopy.notNow
+              : PlanCopy.reject,
+          onPressed:
+              view.canAccept || blocked || failure != null || review.writeFailed
+              ? ref.read(proposalReviewProvider.notifier).dismiss
+              : committing
+              ? null
+              : () => _accept(acknowledge: true),
+        ),
+      ],
+    );
+
+    // The content scrolls; the decision stays in view under it (read after
+    // the warnings, which come first).
+    if (failure == null) {
+      ref.read(bannerAnnouncementsProvider).forget(BannerSubject.reviewFailure);
+    }
+    return LayoutBuilder(
+      // With next to no room (a snackbar on a short window at large text) a
+      // pinned bar would show a slice of a button: the actions then close the
+      // scroll instead.
+      builder: (context, box) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: Space.xl),
+              child: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: Space.maxContentWidth,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (failure != null)
+                        _Block(
+                          child: AttentionBanner(
+                            subject: BannerSubject.reviewFailure,
+                            title: failure.userMessage,
+                            message: 'Error code ${failure.code}',
+                            actionLabel: review.refusal != null
+                                ? PlanCopy.regenerate
+                                : PlanCopy.retry,
+                            busy: generating,
+                            onAction: () => ref
+                                .read(proposalReviewProvider.notifier)
+                                .generate(),
+                          ),
+                        ),
+                      _Block(
+                        child: _Summary(
+                          view: view,
+                          firstPlan: review.firstPlan,
+                        ),
+                      ),
+                      ..._warnings(view, lookup),
+                      for (final week in view.weeks) _weekGroup(week, lookup),
+                      if (box.maxHeight < _pinnedRoom) _Block(child: actions),
+                    ],
                   ),
                 ),
-              _Block(
-                child: _Summary(view: view, firstPlan: review.firstPlan),
               ),
-              ..._warnings(view, lookup),
-              for (final week in view.weeks) _weekGroup(week, lookup),
-              _Block(
-                child: Wrap(
-                  spacing: Space.sm,
-                  runSpacing: Space.sm,
-                  children: [
-                    if (view.canAccept)
-                      FilledButton(
-                        onPressed:
-                            committing ||
-                                generating ||
-                                _unpinning.isNotEmpty ||
-                                review.refusal != null
-                            ? null
-                            : _accept,
-                        child: Text(PlanCopy.accept),
-                      ),
-                    TextButton(
-                      // "Close" on a fresh plan that changes nothing
-                      // acknowledges it: Accept writes only that. A stale one,
-                      // one whose write failed, and leaving any other way,
-                      // write nothing.
-                      onPressed:
-                          view.canAccept ||
-                              generating ||
-                              _unpinning.isNotEmpty ||
-                              failure != null ||
-                              review.writeFailed
-                          ? ref.read(proposalReviewProvider.notifier).dismiss
-                          : committing
-                          ? null
-                          : () => _accept(acknowledge: true),
-                      child: Text(
-                        !view.canAccept
-                            ? PlanCopy.close
-                            : review.firstPlan
-                            ? PlanCopy.notNow
-                            : PlanCopy.reject,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          if (box.maxHeight >= _pinnedRoom)
+            _ActionBar(maxHeight: box.maxHeight * _barShare, child: actions),
+        ],
       ),
     );
   }
@@ -293,9 +311,9 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
               ),
             if (wantsStudyTime)
               _RowFrame(
-                child: TextButton(
+                child: AppButton.text(
+                  label: PlanCopy.addStudyTime,
                   onPressed: _addStudyTime,
-                  child: const Text(PlanCopy.addStudyTime),
                 ),
               ),
           ],
@@ -518,6 +536,54 @@ class _Ctx {
   final bool firstPlan;
 }
 
+/// The most of the review's height the pinned actions may take (large text on
+/// a short window); past it they scroll inside the bar.
+const _barShare = 0.4;
+
+/// The least height at which the actions are pinned: 40% of it still holds a
+/// whole button at text 2.0.
+const _pinnedRoom = 3 * Space.xxxl + Space.xxl;
+
+/// Accept and Reject under the scrolling review, on the page gutter, above the
+/// home indicator. A route's snackbar rests under the page area, so it covers
+/// neither.
+class _ActionBar extends StatelessWidget {
+  const _ActionBar({required this.maxHeight, required this.child});
+
+  final double maxHeight;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final gutter = pageGutter(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        left: false,
+        right: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: gutter,
+              vertical: Space.sm,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A free-standing block on the page gutter with the gap above it.
 class _Block extends StatelessWidget {
   const _Block({required this.child});
@@ -701,16 +767,22 @@ class _WarningRow extends StatelessWidget {
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Wrap(
+                      spacing: Space.lg,
                       children: [
                         if (actionLabel != null)
-                          TextButton(
+                          AppButton.text(
+                            label: actionLabel!,
                             onPressed: onAction,
-                            child: Text(actionLabel!),
                           ),
+                        // It deletes: the danger color and a bin, apart from
+                        // the harmless Unpin beside it.
                         if (removeAction != null)
-                          TextButton(
+                          AppButton.text(
+                            label: removeAction!.label,
+                            destructive: true,
+                            icon: Icons.delete_outline,
+                            iosIcon: CupertinoIcons.delete,
                             onPressed: removeAction!.onTap,
-                            child: Text(removeAction!.label),
                           ),
                       ],
                     ),
@@ -750,12 +822,16 @@ class _SessionRow extends StatelessWidget {
     final subject = task?.subject?.name;
     final change = firstPlan && item.kind == ChangeKind.added
         ? null
-        : PlanCopy.changeLabel(item.kind);
+        : PlanCopy.changeLabel(item);
     final muted = theme.colorScheme.onSurfaceVariant;
     final (changeIcon, changeColor) = switch (item.kind) {
       ChangeKind.added => (
         ios ? CupertinoIcons.add_circled : Icons.add_circle_outline,
         semantic.success,
+      ),
+      ChangeKind.moved when item.sameStart => (
+        ios ? CupertinoIcons.timer : Icons.timelapse,
+        semantic.info,
       ),
       ChangeKind.moved => (
         ios ? CupertinoIcons.arrow_right_arrow_left : Icons.swap_horiz,
@@ -806,9 +882,10 @@ class _SessionRow extends StatelessWidget {
             semanticsLabel: spokenText(when),
             style: context.appText.numericSmall.copyWith(color: muted),
           ),
-          if (item.movedFrom != null)
+          if (PlanCopy.before(item) case final was?)
             Text(
-              PlanCopy.movedFrom(item.movedFrom!),
+              was,
+              semanticsLabel: spokenText(was),
               style: context.appText.numericSmall.copyWith(color: muted),
             ),
           if (item.kind != ChangeKind.removed)

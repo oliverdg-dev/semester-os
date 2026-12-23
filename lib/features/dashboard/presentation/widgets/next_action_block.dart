@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
+import '../../../../core/widgets/app_button.dart';
 
 /// Today's single visual anchor (DESIGN_SYSTEM §7, UX_FLOWS §3): what to do
 /// next, one supporting line and at most one primary action. It sits at the
@@ -62,16 +63,18 @@ class NextActionBlock extends StatelessWidget {
         if (primary != null || secondary.isNotEmpty) ...[
           const SizedBox(height: Space.lg),
           Wrap(
-            spacing: Space.sm,
+            // Text buttons have no side padding; the gap separates them.
+            spacing: Space.lg,
             runSpacing: Space.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (primary != null)
-                FilledButton(
+                AppButton.filled(
+                  label: primary!.label,
                   onPressed: primary!.onPressed,
-                  child: Text(primary!.label),
                 ),
               for (final b in secondary)
-                TextButton(onPressed: b.onPressed, child: Text(b.label)),
+                AppButton.text(label: b.label, onPressed: b.onPressed),
             ],
           ),
         ],

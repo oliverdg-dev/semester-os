@@ -15,7 +15,7 @@ import '../../support/plan_ui.dart';
 import '../../support/ui_helpers.dart';
 
 const _tue = '2026-10-13';
-const _over = '4 h 1 m planned, over your 4 h limit';
+const _over = '4 h 1 m of study, over your 4 h limit';
 
 /// Tuesday's study: [minutes] from 10:00, pinned, one task.
 Future<PlanHarness> _day(WidgetTester tester, int minutes) async {
@@ -281,8 +281,8 @@ void main() {
   group('said in words', () {
     for (final (minutes, said, over) in [
       (0, null, false),
-      (239, '3 h 59 m planned', false),
-      (240, '4 h planned', false),
+      (239, '3 h 59 m of study', false),
+      (240, '4 h of study', false),
       (241, _over, true),
     ]) {
       testWidgets('day strip at $minutes minutes', (tester) async {
@@ -324,7 +324,7 @@ void main() {
           );
           expect(
             find.bySemanticsLabel(
-              over ? 'Tue 13 Oct, $_over' : 'Tue 13 Oct, 4 h planned',
+              over ? 'Tue 13 Oct, $_over' : 'Tue 13 Oct, 4 h of study',
             ),
             findsOneWidget,
           );
@@ -349,7 +349,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pumpPlan(tester, await _day(tester, 240), height: 2000);
       expect(find.textContaining('planned,'), findsNothing);
-      expect(find.text('4 h planned'), findsNothing);
+      expect(find.text('4 h of study'), findsNothing);
     }, variant: bothPlatforms);
 
     testWidgets('a day holding only the end of a session says so', (
@@ -361,7 +361,7 @@ void main() {
         await h.addSession(t.id, _tue, 23, 0, minutes: 120, pinned: true);
       });
       await pumpPlan(tester, h);
-      await tester.tap(find.bySemanticsLabel('Wed 14 Oct, 1 h planned'));
+      await tester.tap(find.bySemanticsLabel('Wed 14 Oct, 1 h of study'));
       await tester.pumpAndSettle();
       expect(find.text(PlanCopy.carriedOver), findsOneWidget);
       expect(find.text(PlanCopy.nothingPlannedDay), findsNothing);
@@ -393,11 +393,11 @@ void main() {
           expect(find.text(PlanCopy.carriedOver), findsNothing);
           expect(find.textContaining('planned,'), findsNothing);
           expect(
-            find.bySemanticsLabel(RegExp(r'^(Today, )?Mon 12 Oct.*h planned')),
+            find.bySemanticsLabel(RegExp(r'^(Today, )?Mon 12 Oct.*h of study')),
             findsNothing,
           );
           if (width < 600) {
-            expect(find.textContaining('1 h planned'), findsNothing);
+            expect(find.textContaining('1 h of study'), findsNothing);
             expect(find.text(PlanCopy.nothingPlannedDay), findsOneWidget);
           }
           handle.dispose();
@@ -463,7 +463,7 @@ void main() {
         final h = await monday(tester, done: true, upcoming: upcoming);
         await pumpPlan(tester, h, height: 2400);
         expect(find.text('Today, Mon 12 Oct'), findsOneWidget);
-        expect(find.text('5 h planned, over your 4 h limit'), findsOneWidget);
+        expect(find.text('5 h of study, over your 4 h limit'), findsOneWidget);
         expect(find.text(PlanCopy.sessionsHeader), findsOneWidget);
         expect(find.text(PlanCopy.carriedOver), findsNothing);
       }, variant: bothPlatforms);
@@ -487,7 +487,7 @@ void main() {
       });
       await pumpPlan(tester, h, height: 2400);
       expect(find.text('Wed 14 Oct'), findsOneWidget);
-      expect(find.text('6 h planned, over your 4 h limit'), findsOneWidget);
+      expect(find.text('6 h of study, over your 4 h limit'), findsOneWidget);
       // Listed under both days, and under the second it says where from.
       expect(find.byType(PlanSessionRow), findsNWidgets(2));
       expect(find.textContaining('Tue 13 Oct, 20:00'), findsOneWidget);
@@ -526,7 +526,7 @@ void main() {
         await h.addSession(t.id, _tue, 16, 0);
       });
       await pumpPlan(tester, h, height: 3000);
-      expect(find.text('6 h planned, over your 4 h limit'), findsOneWidget);
+      expect(find.text('6 h of study, over your 4 h limit'), findsOneWidget);
       expect(find.text(PlanCopy.sessionsHeader), findsOneWidget);
       expect(find.text(PlanCopy.upcomingHeader), findsNothing);
       int hour(DateTime at) =>

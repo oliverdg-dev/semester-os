@@ -228,6 +228,9 @@ class _TodayBody extends ConsumerWidget {
       sessions,
       nowUtcMs: nowMs,
     );
+    if (overdue.isEmpty) {
+      ref.read(bannerAnnouncementsProvider).forget(BannerSubject.overdue);
+    }
     final banner = chooseBanner({
       if (ref.watch(planAttentionProvider).needsAttention)
         TodayBanner.planAttention,
@@ -247,6 +250,7 @@ class _TodayBody extends ConsumerWidget {
       TodayBanner.overdue => Padding(
         padding: const EdgeInsets.only(top: Space.lg),
         child: AttentionBanner(
+          subject: BannerSubject.overdue,
           title: TodayCopy.overdueTitle(overdue.length),
           message: TodayCopy.overdueMessage,
           actionLabel: TodayCopy.planItNow,

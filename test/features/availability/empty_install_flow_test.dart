@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/onboarding/presentation/onboarding_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_strip.dart';
@@ -39,7 +39,7 @@ void main() {
     expect(find.text(PlanCopy.noStudyTimesHeadline), findsOneWidget);
     expect(find.text(PlanCopy.noStudyTimesMessage), findsOneWidget);
     expect(find.text(PlanCopy.generatePlan), findsNothing);
-    await tester.tap(find.widgetWithText(FilledButton, 'Set study times'));
+    await tester.tap(appButton(AppButtonKind.filled, 'Set study times'));
     await tester.pumpAndSettle();
 
     // Study times: seven empty days, Monday first.
@@ -60,10 +60,10 @@ void main() {
     await tapPlanAction(tester, PlanCopy.generatePlan);
     expect(find.text(PlanCopy.reviewTitle), findsOneWidget);
     await tester.ensureVisible(
-      find.widgetWithText(FilledButton, PlanCopy.accept),
+      appButton(AppButtonKind.filled, PlanCopy.accept),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, PlanCopy.accept));
+    await tester.tap(appButton(AppButtonKind.filled, PlanCopy.accept));
     await tester.pumpAndSettle();
     expect(find.text(PlanCopy.planUpdated), findsOneWidget);
 

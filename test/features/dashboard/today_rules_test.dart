@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/presentation/plan_strip.dart';
 import 'package:semester_os/features/sessions/presentation/session_actions.dart';
 
@@ -200,8 +201,8 @@ void main() {
       expect(find.text("Today's plan is done"), findsOneWidget);
       expect(find.text('50 m studied today'), findsWidgets);
       expect(find.text('Next: Essay, Tomorrow 18:00'), findsOneWidget);
-      expect(find.byType(FilledButton), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Open Plan'), findsOneWidget);
+      expect(appButtons(AppButtonKind.filled), findsOneWidget);
+      expect(appButton(AppButtonKind.filled, 'Open Plan'), findsOneWidget);
       expect(find.text('Plan tomorrow'), findsNothing);
       await tester.tap(find.text('Open Plan'));
       await tester.pumpAndSettle();
@@ -233,7 +234,7 @@ void main() {
       await pumpToday(tester, h, settle: true);
       expect(find.text('Next: Essay'), findsOneWidget);
       expect(find.text('A few sessions slipped by'), findsNothing);
-      expect(find.widgetWithText(FilledButton, 'Start now'), findsOneWidget);
+      expect(appButton(AppButtonKind.filled, 'Start now'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('otherwise Re-plan leads and Study now is the way out', (
@@ -246,9 +247,9 @@ void main() {
         await h.addSession(task, '2026-10-13', 10, 0, minutes: 30);
       });
       await pumpToday(tester, h, settle: true);
-      expect(find.widgetWithText(FilledButton, 'Re-plan'), findsOneWidget);
-      expect(find.byType(FilledButton), findsOneWidget);
-      expect(find.widgetWithText(TextButton, 'Study now'), findsOneWidget);
+      expect(appButton(AppButtonKind.filled, 'Re-plan'), findsOneWidget);
+      expect(appButtons(AppButtonKind.filled), findsOneWidget);
+      expect(appButton(AppButtonKind.text, 'Study now'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets('a re-plan that can place nothing is not a loop: Study now '

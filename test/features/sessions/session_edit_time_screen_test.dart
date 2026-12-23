@@ -4,6 +4,7 @@ import 'package:semester_os/app/router.dart';
 import 'package:semester_os/core/widgets/form_widgets.dart';
 import 'package:semester_os/features/planner/application/plan_attention.dart';
 import 'package:semester_os/features/planner/domain/scheduling_settings.dart';
+import 'package:semester_os/features/sessions/presentation/session_copy.dart';
 import 'package:semester_os/features/sessions/presentation/session_edit_time_screen.dart';
 
 import '../../support/fake_zones.dart';
@@ -151,6 +152,41 @@ void main() {
         (await stored(tester, h, id)).plannedStart,
         h.instant('2026-10-13', 18),
       );
+    }, variant: bothPlatforms);
+
+    testWidgets('an overlap that appears while the screen is open shows, and '
+        'goes when the other session does', (tester) async {
+      final h = todayHarness();
+      final task = await seedEssay(tester, h);
+      final id = await session(tester, h, task);
+      await openEdit(tester, h, id, [17 * 60 + 30]);
+      await pick(tester, 'Starts');
+      expect(find.textContaining('SEM-SESSION-003'), findsNothing);
+      final other = await session(tester, h, task, hour: 17);
+      await settleUi(tester);
+      expect(
+        find.text(
+          'That overlaps Essay, Tue 13 Oct, 17:00\u2060–\u206018:00. '
+          '(SEM-SESSION-003)',
+        ),
+        findsOneWidget,
+      );
+      await seed(tester, () => h.sessions.remove(other));
+      await settleUi(tester);
+      expect(find.textContaining('SEM-SESSION-003'), findsNothing);
+    }, variant: bothPlatforms);
+
+    testWidgets('an untouched form shows no error, even over another session', (
+      tester,
+    ) async {
+      final h = todayHarness();
+      final task = await seedEssay(tester, h);
+      // Two sessions already on one time (a change before this screen).
+      await session(tester, h, task);
+      final id = await session(tester, h, task);
+      await openEdit(tester, h, id, []);
+      expect(find.textContaining('SEM-SESSION'), findsNothing);
+      expect(find.text(SessionCopy.endAfterStart), findsNothing);
     }, variant: bothPlatforms);
 
     testWidgets('outside the study times: SEM-SESSION-004', (tester) async {

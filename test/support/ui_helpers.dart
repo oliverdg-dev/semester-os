@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/database/app_database.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/core/widgets/form_widgets.dart';
 
 import '../fixtures/seed_semester.dart';
@@ -282,3 +283,14 @@ void expectNoTruncation(
   tester.binding.rootElement!.visitChildren(visit);
   expect(cut, isEmpty, reason: reason ?? 'text cut off');
 }
+
+/// The app's buttons of one kind, on either platform (on iOS they are not
+/// Material widgets, so a test must not look for `FilledButton` there).
+Finder appButtons(AppButtonKind kind) => find.byWidgetPredicate(
+  (w) => w is AppButton && w.kind == kind,
+  description: '${kind.name} AppButton',
+);
+
+/// The app button of [kind] that says [label].
+Finder appButton(AppButtonKind kind, String label) =>
+    find.ancestor(of: find.text(label), matching: appButtons(kind));

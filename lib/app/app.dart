@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/time/recompute_service.dart';
+import '../core/widgets/attention_banner.dart';
 import '../core/widgets/undo_snackbar.dart';
 import '../features/onboarding/application/onboarding_providers.dart';
 import '../features/planner/application/plan_attention.dart';
@@ -35,6 +36,12 @@ class _SemesterOsAppState extends ConsumerState<SemesterOsApp> {
 
   @override
   Widget build(BuildContext context) {
+    // Cleared attention may be announced again when it comes back, whichever
+    // tab is open then.
+    ref.listen(planAttentionProvider, (_, next) {
+      if (next.needsAttention) return;
+      ref.read(bannerAnnouncementsProvider).forget(BannerSubject.planAttention);
+    });
     // The first location depends on whether onboarding is needed, which the
     // database answers; until it has, a blank page (a few milliseconds).
     final gate = widget.router == null

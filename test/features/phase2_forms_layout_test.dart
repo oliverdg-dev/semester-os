@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 
 import '../support/load_fonts.dart';
 import '../support/pump_app.dart';
@@ -187,12 +188,12 @@ void main() {
       ) async {
         await open(tester);
         noOverflow(tester, 'Today, no tasks');
-        expect(find.widgetWithText(FilledButton, 'Quick add'), findsOneWidget);
+        expect(appButton(AppButtonKind.filled, 'Quick add'), findsOneWidget);
         await tester.ensureVisible(
-          find.widgetWithText(FilledButton, 'Quick add'),
+          appButton(AppButtonKind.filled, 'Quick add'),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(FilledButton, 'Quick add'));
+        await tester.tap(appButton(AppButtonKind.filled, 'Quick add'));
         await tester.pumpAndSettle();
         noOverflow(tester, 'quick add from Today');
         await typeInto(tester, 0, 'A task with a rather long title indeed');

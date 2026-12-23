@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/router.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/core/widgets/attention_banner.dart';
 import 'package:semester_os/features/availability/domain/availability.dart';
 import 'package:semester_os/features/dashboard/domain/today_summary.dart';
@@ -120,7 +121,7 @@ void main() {
       expect(find.text(PlanCopy.attentionTitle), findsNothing);
       expect(find.textContaining('stay where they are'), findsNothing);
       expect(
-        find.widgetWithText(OutlinedButton, 'Generate plan'),
+        appButton(AppButtonKind.secondary, 'Generate plan'),
         findsOneWidget,
       );
     }, variant: bothPlatforms);
@@ -507,8 +508,8 @@ void main() {
     });
   });
 
-  group('Skip is under More', () {
-    /// Where the More button is for each block.
+  group('Skip is one step away', () {
+    /// A paused session, with its timer or detail open.
     Future<(PlanHarness, String)> paused(
       WidgetTester tester,
       String where,
@@ -531,41 +532,48 @@ void main() {
     }
 
     for (final where in ['today', 'timer', 'detail']) {
-      testWidgets('on $where: one filled button, no Skip until More; the '
-          'sheet is destructive and asks; a double tap writes once', (
-        tester,
-      ) async {
+      testWidgets('on $where: one filled button; Skip asks first; a double tap '
+          'writes once', (tester) async {
         final (h, id) = await paused(tester, where);
-        expect(find.text('Skip'), findsNothing);
-        expect(find.byType(FilledButton), findsOneWidget);
-        final more = find.text('More').last;
-
-        // Two quick taps open one list.
-        await tester.tap(more);
-        await tester.tap(more, warnIfMissed: false);
-        await settleUi(tester);
-        expect(find.text('Skip'), findsOneWidget);
-        if (isIos) {
-          expect(find.byType(CupertinoActionSheet), findsOneWidget);
-          expect(
-            tester
-                .widget<CupertinoActionSheetAction>(
-                  find.widgetWithText(CupertinoActionSheetAction, 'Skip'),
-                )
-                .isDestructiveAction,
-            isTrue,
-          );
+        expect(appButtons(AppButtonKind.filled), findsOneWidget);
+        // Today's More holds two actions, so it stays a menu. Elsewhere Skip
+        // was the only one, so the button says it.
+        if (where == 'today') {
+          expect(find.text('Skip'), findsNothing);
+          final more = find.text('More').last;
+          // Two quick taps open one list.
+          await tester.tap(more);
+          await tester.tap(more, warnIfMissed: false);
+          await settleUi(tester);
+          if (isIos) {
+            expect(find.byType(CupertinoActionSheet), findsOneWidget);
+            expect(
+              tester
+                  .widget<CupertinoActionSheetAction>(
+                    find.widgetWithText(CupertinoActionSheetAction, 'Skip'),
+                  )
+                  .isDestructiveAction,
+              isTrue,
+            );
+          } else {
+            final text = tester.widget<Text>(find.text('Skip'));
+            expect(
+              text.style!.color,
+              Theme.of(tester.element(find.text('Skip'))).colorScheme.error,
+            );
+          }
+          await tapAndSettle(tester, find.text('Skip'));
         } else {
-          final text = tester.widget<Text>(find.text('Skip'));
-          expect(
-            text.style!.color,
-            Theme.of(tester.element(find.text('Skip'))).colorScheme.error,
-          );
+          expect(find.text('More'), findsNothing);
+          final skip = find.text('Skip').last;
+          await tester.ensureVisible(skip);
+          await tester.tap(skip);
+          await tester.tap(skip, warnIfMissed: false);
+          await settleUi(tester);
         }
 
         // Skip asks first: nothing is written by choosing it.
-        await tapAndSettle(tester, find.text('Skip'));
-        expect(find.text('Skip this session?'), findsWidgets);
+        expect(find.text('Skip this session?'), findsOneWidget);
         expect(await statusOf(tester, h, id), SessionStatus.paused);
         await tester.tap(saveButton('Skip session'));
         await tester.tap(saveButton('Skip session'), warnIfMissed: false);
@@ -585,11 +593,8 @@ void main() {
       await paused(tester, 'today');
       // Keyboard and screen-reader presses skip the pointer block a new route
       // puts up, so call the button itself.
-      final button = tester.widget<ButtonStyleButton>(
-        find.ancestor(
-          of: blockText('More'),
-          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-        ),
+      final button = tester.widget<AppButton>(
+        find.ancestor(of: blockText('More'), matching: find.byType(AppButton)),
       );
       button.onPressed!();
       button.onPressed!();
@@ -627,7 +632,7 @@ void main() {
         await expectGuidelines(tester);
         await tapAndSettle(tester, find.text('Open timer'));
         await expectGuidelines(tester);
-        await tapAndSettle(tester, find.text('More'));
+        await tapAndSettle(tester, find.text('Skip'));
         await expectGuidelines(tester);
       }, variant: bothPlatforms);
     }
@@ -686,8 +691,8 @@ void main() {
             of: find.byType(SessionDetailScreen),
             matching: f,
           );
-          expect(detail(find.byType(FilledButton)), findsOneWidget);
-          expect(detail(find.text('Skip')), findsNothing);
+          expect(detail(appButtons(AppButtonKind.filled)), findsOneWidget);
+          expect(detail(find.text('Skip')), findsOneWidget);
           final remove = detail(find.text('Remove session'));
           await tester.ensureVisible(remove);
           await settleUi(tester);
@@ -710,15 +715,17 @@ void main() {
       final h = layoutHarness();
       await seedWeek(tester, h);
       await pumpPlan(tester, h, width: 400);
-      expect(find.text('45 m planned'), findsOneWidget);
+      expect(find.text('45 m of study'), findsOneWidget);
       await tapAndSettle(tester, find.text('13'));
-      expect(find.text('1 h 45 m planned'), findsOneWidget);
+      expect(find.text('1 h 45 m of study'), findsOneWidget);
       // An empty day has no number to say.
       await tapAndSettle(tester, find.text('17'));
       expect(find.textContaining(RegExp(r'[hm] planned$')), findsNothing);
     }, variant: bothPlatforms);
 
-    testWidgets('a grid title is one line with an ellipsis', (tester) async {
+    testWidgets('a grid title uses the lines its block has, then an ellipsis', (
+      tester,
+    ) async {
       final h = layoutHarness();
       final ids = await seedStudent(tester, h);
       const long = 'Electroencephalography';
@@ -728,13 +735,12 @@ void main() {
         await h.addSession(ids.essay, '2026-10-14', 16, 0);
       });
       await pumpPlan(tester, h, width: 1024);
+      // The first: the tray beside the hours names it too.
       final text = tester.widget<Text>(
-        find.descendant(of: gridFinder, matching: find.text(long)),
+        find.descendant(of: gridFinder, matching: find.text(long)).first,
       );
-      expect(
-        (text.maxLines, text.softWrap, text.overflow),
-        (1, false, TextOverflow.ellipsis),
-      );
+      expect(text.overflow, TextOverflow.ellipsis);
+      expect(text.maxLines, greaterThan(1));
       expect(tester.takeException(), isNull);
     }, variant: bothPlatforms);
 
@@ -771,8 +777,9 @@ void main() {
           await raise(tester);
           Finder inGrid(Finder f) =>
               find.descendant(of: gridFinder, matching: f);
-          final title = inGrid(find.text('Essay'));
-          final block = inGrid(find.bySemanticsLabel(RegExp('^Essay,')));
+          // The first: the tray beside the hours names it too.
+          final title = inGrid(find.text('Essay')).first;
+          final block = inGrid(find.bySemanticsLabel(RegExp('^Essay,'))).first;
           expect(title.hitTestable(), findsOneWidget);
           expect(inGrid(find.text('13')).hitTestable(), findsOneWidget);
           expect(find.text(PlanCopy.updatePlan).hitTestable(), findsOneWidget);

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:semester_os/app/router.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/application/plan_attention.dart';
 import 'package:semester_os/features/planner/domain/plan_attention.dart';
 import 'package:semester_os/features/sessions/domain/study_session.dart';
@@ -74,9 +75,9 @@ void main() {
       expect(clockText(tester), '5:00');
       expect(find.text('1 h planned'), findsOneWidget);
       expect(find.text('Studying'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Pause'), findsOneWidget);
-      expect(find.widgetWithText(OutlinedButton, 'Complete'), findsOneWidget);
-      expect(find.widgetWithText(TextButton, 'More'), findsOneWidget);
+      expect(appButton(AppButtonKind.filled, 'Pause'), findsOneWidget);
+      expect(appButton(AppButtonKind.secondary, 'Complete'), findsOneWidget);
+      expect(appButton(AppButtonKind.text, 'Skip'), findsOneWidget);
       expect(barShown(tester), isFalse, reason: 'hidden on the timer');
     }, variant: bothPlatforms);
 
@@ -103,7 +104,7 @@ void main() {
       await tapAndSettle(tester, find.text('Open timer'));
       expect(clockText(tester), '12:34');
       expect(find.text('Paused'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Resume'), findsOneWidget);
+      expect(appButton(AppButtonKind.filled, 'Resume'), findsOneWidget);
       await elapse(tester, h, const Duration(hours: 1));
       expect(clockText(tester), '12:34');
     }, variant: bothPlatforms);
@@ -137,7 +138,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('No session is running'), findsOneWidget);
-      expect(find.byType(FilledButton), findsNothing);
+      expect(appButtons(AppButtonKind.filled), findsNothing);
     }, variant: bothPlatforms);
   });
 
@@ -180,7 +181,7 @@ void main() {
       expect(clockText(tester), '51:00');
       expect(find.text('50 m planned · 1 m over'), findsOneWidget);
       expect(
-        find.widgetWithText(FilledButton, 'Pause'),
+        appButton(AppButtonKind.filled, 'Pause'),
         findsOneWidget,
         reason: 'nothing stops by itself',
       );
@@ -256,7 +257,6 @@ void main() {
       tester,
     ) async {
       final (h, id) = await openTimer(tester);
-      await tapAndSettle(tester, find.text('More'));
       await tapAndSettle(tester, find.text('Skip'));
       await tapAndSettle(tester, find.text('Skip session'));
       expect(await statusOf(tester, h, id), SessionStatus.skipped);
@@ -538,7 +538,7 @@ void main() {
           }
           final buttons = find.descendant(
             of: find.byType(SessionTimerScreen),
-            matching: find.byType(FilledButton),
+            matching: appButtons(AppButtonKind.filled),
           );
           await tester.ensureVisible(buttons);
           expect(tester.getRect(buttons).right, lessThanOrEqualTo(w + 0.5));

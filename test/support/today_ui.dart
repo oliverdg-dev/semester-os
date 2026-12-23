@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/app.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/dashboard/presentation/widgets/next_action_block.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/planner/data/attention_store.dart';
@@ -15,6 +16,7 @@ import 'package:semester_os/features/subjects/domain/subject.dart';
 import 'plan_harness.dart';
 import 'plan_ui.dart';
 import 'pump_app.dart';
+import 'ui_helpers.dart';
 
 /// Tue 13 Oct 2026, 15:00 in Manila (07:00 UTC): "now" for the Today tests.
 PlanHarness todayHarness({String now = '2026-10-13 07:00'}) =>
@@ -194,7 +196,7 @@ Future<void> openSkip(WidgetTester tester) async {
 }
 
 /// A button of [type] with [label] inside the next-action block.
-Finder blockWidget(Type type, String label) => find.descendant(
+Finder blockWidget(AppButtonKind kind, String label) => find.descendant(
   of: find.byType(NextActionBlock),
-  matching: find.widgetWithText(type, label),
+  matching: appButton(kind, label),
 );

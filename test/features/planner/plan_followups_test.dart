@@ -243,11 +243,27 @@ void main() {
         of: find.byType(PlanTimeGrid),
         matching: find.byType(SingleChildScrollView),
       );
-      expect(scroll, findsOneWidget);
+      // The pinned days and the hours under them.
+      expect(scroll, findsNWidgets(2));
       final last = find.bySemanticsLabel(RegExp('^Essay, Sun 18 Oct, 16:30'));
       final handle = tester.ensureSemantics();
       await tester.ensureVisible(last);
       await tester.pumpAndSettle();
+      // The days followed the hours sideways: Sunday sits over its column.
+      final sunday = tester.getRect(
+        find.descendant(
+          of: find.byType(PlanTimeGrid),
+          matching: find.text('18'),
+        ),
+      );
+      final block = tester.getRect(last);
+      final positions = [
+        for (final view in tester.widgetList<SingleChildScrollView>(scroll))
+          view.controller!.offset,
+      ];
+      expect(positions.first, positions.last);
+      expect(positions.first, greaterThan(0));
+      expect((sunday.center.dx - block.center.dx).abs(), lessThan(200));
       await tester.tap(last);
       await tester.pumpAndSettle();
       expect(find.byType(SessionDetailScreen), findsOneWidget);

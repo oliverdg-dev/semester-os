@@ -58,6 +58,7 @@ class PlanAttentionBanner extends ConsumerWidget {
     return Padding(
       padding: EdgeInsets.only(top: topGap),
       child: AttentionBanner(
+        subject: BannerSubject.planAttention,
         title: planned ? PlanCopy.attentionTitle : PlanCopy.firstPlanTitle,
         message: planned
             ? PlanCopy.attentionMessage

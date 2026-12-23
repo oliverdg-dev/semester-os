@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/router.dart';
 import 'package:semester_os/core/errors/failure.dart';
-
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/subjects/domain/subject.dart';
 
 import '../../support/plan_harness.dart';
@@ -19,8 +18,8 @@ import '../../support/ui_helpers.dart';
 /// when Retry is tapped, and shows its content again when that works. Never a
 /// blank page, never a spinner that does not end.
 void main() {
-  final retry = find.widgetWithText(FilledButton, 'Retry');
-  final goToday = find.widgetWithText(OutlinedButton, 'Go to Today');
+  final retry = appButton(AppButtonKind.filled, 'Retry');
+  final goToday = appButton(AppButtonKind.secondary, 'Go to Today');
 
   /// Fails -> error with code -> Retry asks once more -> [recovered] shows.
   Future<void> failThenRecover(

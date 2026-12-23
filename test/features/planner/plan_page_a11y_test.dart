@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_scheduler/semester_scheduler.dart';
 
@@ -51,14 +52,12 @@ Future<void> _open(
     case _State.noPlan:
       break;
     case _State.generating:
-      await tester.tap(
-        find.widgetWithText(FilledButton, PlanCopy.generatePlan),
-      );
+      await tester.tap(appButton(AppButtonKind.filled, PlanCopy.generatePlan));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
     case _State.agenda || _State.planBanner:
       await tapPlanAction(tester, PlanCopy.generatePlan);
-      final accept = find.widgetWithText(FilledButton, PlanCopy.accept);
+      final accept = appButton(AppButtonKind.filled, PlanCopy.accept);
       await tester.ensureVisible(accept);
       await tester.pumpAndSettle();
       await tester.tap(accept);

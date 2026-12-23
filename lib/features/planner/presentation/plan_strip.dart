@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/time/civil_time.dart';
+import '../../../core/widgets/app_button.dart';
 import '../domain/plan_days.dart';
 import 'plan_copy.dart';
 
@@ -66,9 +67,10 @@ class PlanRangeBar extends StatelessWidget {
           onPressed: onNext,
         ),
         if (showToday)
-          TextButton(
+          AppButton.text(
+            label: PlanCopy.todayButton,
             onPressed: onToday,
-            child: const Text(PlanCopy.todayButton),
+            flush: false,
           ),
       ],
     );

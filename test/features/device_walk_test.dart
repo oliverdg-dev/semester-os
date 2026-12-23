@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/time/civil_format.dart';
+import 'package:semester_os/core/widgets/app_button.dart';
 import 'package:semester_os/features/onboarding/presentation/onboarding_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_extras.dart';
@@ -88,12 +89,9 @@ void main() {
     await tester.runAsync(() => h.addTask('Essay', date: '2026-10-16'));
     await tester.pumpAndSettle();
     expect(find.text(PlanCopy.firstPlanTitle), findsOneWidget);
-    expect(
-      find.widgetWithText(OutlinedButton, 'Generate plan'),
-      findsOneWidget,
-    );
+    expect(appButton(AppButtonKind.secondary, 'Generate plan'), findsOneWidget);
     expect(find.text('Update plan'), findsNothing);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Generate plan'));
+    await tester.tap(appButton(AppButtonKind.secondary, 'Generate plan'));
     await tester.pumpAndSettle();
     expect(find.text(PlanCopy.reviewTitle), findsOneWidget);
   }, variant: bothPlatforms);
@@ -204,6 +202,11 @@ void main() {
   });
 
   group('the running block', () {
+    setUpAll(() async {
+      await loadAppFonts();
+      await loadIosStandInFont();
+    });
+
     Future<void> today(WidgetTester tester, double width, double height) async {
       final h = todayHarness();
       await runningSession(tester, h, await seedEssay(tester, h));
