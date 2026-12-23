@@ -179,6 +179,8 @@ Phase 5 device check, 2026-12-23, on `1111f19`: Pixel Fold emulator unfolded, da
 
 Phase 5 security review (built-in `/security-review`, 2026-12-23, `1111f19`): no high or medium findings. By reading only, no build or device; release permissions inferred from the source manifest and debug output. Noted, below the bar: another installed Android app can open a route by explicit intent; every route only reads until the student taps.
 
+Phase 5 `/cso` (2026-12-23, run `1798039635835-12ce6420bc312fa4`, diff `73cfa4a..3480b18`, daily, offline): no supported findings; completeness partial. Gaps: no scanner ran, no advisory lookup for locked packages, third-party package source and GitHub repository settings not read, agent configuration excluded from the snapshot, no device test of a route opened by another app.
+
 Audit of the whole repository (`/ponytail-audit`, 2026-12-23): no must-fix. Fixed: the recovery screen shows the backup's date, the effort rule runs once, ten unused members deleted. Open: `Motion` tokens are unused (Phase 6). `/ponytail-debt`: no `shortcut:` or `ponytail:` comments in the code.
 
 ### Phase 6 — Responsive design and polish
