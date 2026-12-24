@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -22,7 +24,7 @@ enum AppButtonKind {
 /// A [AppButtonKind.text] button has no side padding, so its words start on the
 /// margin of the text above it, and keeps the 48 dp / 44 pt target. Turn
 /// [flush] off for one at the trailing end of a row.
-class AppButton extends StatelessWidget {
+class AppButton extends StatefulWidget {
   const AppButton.filled({
     super.key,
     required this.label,
@@ -77,7 +79,8 @@ class AppButton extends StatelessWidget {
   /// Takes the whole width, its words centred.
   final bool expand;
 
-  /// Inline progress before the words.
+  /// Inline progress before the words, which a screen reader is told of.
+  /// Keyboard focus lost to the disabled button comes back afterwards.
   final bool busy;
   final bool flush;
 
@@ -91,21 +94,80 @@ class AppButton extends StatelessWidget {
   final FocusNode? focusNode;
 
   @override
+  State<AppButton> createState() => _AppButtonState();
+}
+
+class _AppButtonState extends State<AppButton> {
+  /// The node of a filled or secondary button, the ones that can be busy.
+  final _node = FocusNode();
+
+  bool _refocus = false;
+
+  /// Where focus went when the busy button gave it up.
+  FocusNode? _parked;
+
+  @override
+  void didUpdateWidget(AppButton old) {
+    super.didUpdateWidget(old);
+    if (widget.busy && !old.busy && _node.hasPrimaryFocus) {
+      _refocus = true;
+      _parked = null;
+      // Focus changes apply in a microtask after the frame that disables.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => scheduleMicrotask(
+          () => _parked = FocusManager.instance.primaryFocus,
+        ),
+      );
+    } else if (!widget.busy && old.busy && _refocus) {
+      _refocus = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Not if the student moved on, or the page is no longer the one shown.
+        if (mounted &&
+            FocusManager.instance.primaryFocus == _parked &&
+            (ModalRoute.of(context)?.isCurrent ?? true) &&
+            TickerMode.valuesOf(context).enabled) {
+          _node.requestFocus();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  AppButtonKind get kind => widget.kind;
+  VoidCallback? get onPressed => widget.onPressed;
+  bool get flush => widget.flush;
+  bool get expand => widget.expand;
+  bool get destructive => widget.destructive;
+  FocusNode? get focusNode => widget.focusNode;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final ios = isCupertinoPlatform(theme.platform);
     final enabled = onPressed != null;
-    final glyph = ios ? iosIcon ?? icon : icon;
+    final glyph = ios ? widget.iosIcon ?? widget.icon : widget.icon;
     final child = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (busy) ...[
-          SizedBox.square(
-            dimension: Space.lg,
-            child: ios
-                ? const CupertinoActivityIndicator()
-                : const CircularProgressIndicator(strokeWidth: 2),
+        if (widget.busy) ...[
+          // The app's word for a spinner (DelayedProgress), live so it is
+          // said when the button turns busy.
+          Semantics(
+            label: 'Loading',
+            liveRegion: true,
+            excludeSemantics: true,
+            child: SizedBox.square(
+              dimension: Space.lg,
+              child: ios
+                  ? const CupertinoActivityIndicator()
+                  : const CircularProgressIndicator(strokeWidth: 2),
+            ),
           ),
           const SizedBox(width: Space.sm),
         ],
@@ -115,8 +177,8 @@ class AppButton extends StatelessWidget {
         ],
         Flexible(
           child: Text(
-            label,
-            semanticsLabel: semanticLabel,
+            widget.label,
+            semanticsLabel: widget.semanticLabel,
             textAlign: flush ? TextAlign.start : TextAlign.center,
           ),
         ),
@@ -135,8 +197,13 @@ class AppButton extends StatelessWidget {
   }
 
   Widget _material(ColorScheme scheme, Widget child) => switch (kind) {
-    AppButtonKind.filled => FilledButton(onPressed: onPressed, child: child),
+    AppButtonKind.filled => FilledButton(
+      focusNode: _node,
+      onPressed: onPressed,
+      child: child,
+    ),
     AppButtonKind.secondary => OutlinedButton(
+      focusNode: _node,
       onPressed: onPressed,
       child: child,
     ),
@@ -167,6 +234,7 @@ class AppButton extends StatelessWidget {
     switch (kind) {
       case AppButtonKind.filled:
         return CupertinoButton.filled(
+          focusNode: _node,
           minimumSize: size,
           padding: padding,
           // The stock disabled fill keeps white words, which cannot be read.
@@ -179,6 +247,7 @@ class AppButton extends StatelessWidget {
         // The accent container keeps accent words at 4.5:1 in both themes,
         // which the stock translucent tint does not.
         return CupertinoButton(
+          focusNode: _node,
           minimumSize: size,
           padding: padding,
           color: scheme.primaryContainer,
