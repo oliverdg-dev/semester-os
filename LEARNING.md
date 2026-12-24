@@ -127,3 +127,7 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-24: iOS Reduce Motion reaches no `AnimationController`; Android "Remove animations" does.
 - 2026-12-24: A `SafeArea` test can pass because `ListTile` guards itself. Check every text on the page, and plant the defect.
 - 2026-12-24: Do not put `SliverConstrainedCrossAxis` around a lazy list: it drops `scrollOffsetCorrection` (Flutter 3.47.7). Use `SliverReadingWidth`. A layout assertion can be the late effect of an earlier frame, so check the first frame for blank content too.
+- 2026-12-24: Never call `ScaffoldFeatureController.close()` on a snackbar that may still be queued: it asserts, and in release it hides the wrong one. Flutter also reads `persist` and `accessibleNavigation` only once, so `undo_snackbar.dart` keeps its own timer.
+- 2026-12-24: Above text scale 1.4 `CupertinoDialogAction` drops its button semantics. Read the accessibility tree on a device at the largest text size; the widget tests had only checked normal text.
+- 2026-12-24: `isDefaultAction` is only bold text. Once Enter follows it, check every alert: one that opens by itself must not save on one key.
+- 2026-12-24: An agent ran `rm -rf` on the whole scratchpad and deleted simulator backups. Give each agent its own subfolder, and keep backups of user data outside the scratchpad.

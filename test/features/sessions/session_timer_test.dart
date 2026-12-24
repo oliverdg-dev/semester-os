@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:semester_os/app/router.dart';
@@ -14,6 +15,7 @@ import 'package:semester_os/features/planner/domain/plan_attention.dart';
 import 'package:semester_os/features/sessions/domain/study_session.dart';
 import 'package:semester_os/features/sessions/presentation/session_timer_screen.dart';
 
+import '../../support/a11y_ui.dart';
 import '../../support/fake_zones.dart';
 import '../../support/plan_harness.dart';
 import '../../support/session_ui.dart';
@@ -140,6 +142,43 @@ void main() {
       expect(find.text('No session is running'), findsOneWidget);
       expect(appButtons(AppButtonKind.filled), findsNothing);
     }, variant: bothPlatforms);
+
+    testWidgets(
+      'no session at 320 dp and text 3.0: the words scroll into view',
+      (tester) async {
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final h = todayHarness();
+        await seedEssay(tester, h);
+        await pumpToday(tester, h, settle: true, width: 320, height: 568);
+        unawaited(
+          GoRouter.of(tester.element(find.byType(Scaffold).first))
+              .pushNamed<void>(Routes.timer(Routes.today)),
+        );
+        await tester.pumpAndSettle();
+        tester.platformDispatcher.textScaleFactorTestValue = 3;
+        await tester.pumpAndSettle();
+        // The iOS tab bar itself overflows at this size (LEARNING.md).
+        tester.takeException();
+        final message = find.text('Start one from Today or the Plan.');
+        // By hand: ensureVisible would scroll a page the student cannot.
+        await tester.dragFrom(const Offset(160, 400), const Offset(0, -900));
+        await tester.pumpAndSettle();
+        // Its last line ends where the scroll view does, not below it.
+        final view = find
+            .ancestor(of: message, matching: find.byType(Scrollable))
+            .first;
+        expect(
+          tester.getRect(message).bottom,
+          lessThanOrEqualTo(tester.getRect(view).bottom),
+        );
+        expect(
+          tester.state<ScrollableState>(view).position.pixels,
+          greaterThan(0),
+        );
+        expect(tester.takeException(), isNull);
+      },
+      variant: bothPlatforms,
+    );
   });
 
   group('at and past the planned end', () {
@@ -219,6 +258,36 @@ void main() {
       expect((await stored(tester, h, id)).actualMinutes, 60);
       expect(find.text('Study timer'), findsNothing, reason: 'it closed');
     }, variant: bothPlatforms);
+
+    testWidgets(
+      'Enter on opening saves nothing; Tab to Save then Enter saves',
+      (tester) async {
+        final (h, id) = await openTimer(tester, minutesAgo: 121);
+        await settleUi(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settleUi(tester);
+        expect(find.text('Still studying Essay?'), findsOneWidget);
+        expect(await statusOf(tester, h, id), SessionStatus.active);
+        expect((await stored(tester, h, id)).actualMinutes, isNull);
+
+        for (var i = 0; i < 8; i++) {
+          await tab(tester);
+          final node = FocusManager.instance.primaryFocus!.context!;
+          final onField =
+              node.findAncestorWidgetOfExactType<EditableText>() != null;
+          if (!onField &&
+              describeFocus(FocusManager.instance.primaryFocus!)
+                  .contains('Save')) {
+            break;
+          }
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settleUi(tester);
+        expect(await statusOf(tester, h, id), SessionStatus.completed);
+        expect((await stored(tester, h, id)).actualMinutes, 60);
+      },
+      variant: bothPlatforms,
+    );
   });
 
   group('actions', () {

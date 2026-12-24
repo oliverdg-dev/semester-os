@@ -491,8 +491,9 @@ class _LongSessionDialogState extends State<_LongSessionDialog> {
             onPressed: () => Navigator.of(context).pop(),
             child: const Text(SessionCopy.keepStudying),
           ),
+          // No default action: the dialog opens by itself and Save has no
+          // Undo, so one Enter must not save.
           CupertinoDialogAction(
-            isDefaultAction: true,
             onPressed: _save,
             child: const Text(SessionCopy.save),
           ),

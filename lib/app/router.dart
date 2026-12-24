@@ -354,7 +354,7 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
   final needed = gate?.needed ?? false;
   final tasksTab = GlobalKey<NavigatorState>();
   final tasksDetail = GlobalKey<NavigatorState>();
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: !needed
         ? '/${Routes.today}'
         : gate!.resume
@@ -555,4 +555,16 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
       ),
     ],
   );
+  if (undo != null) {
+    // A jump to another tab or to a tab's root ("Open Plan", "Go to Today")
+    // can show a page that already exists, which no observer hears of.
+    var last = '';
+    router.routerDelegate.addListener(() {
+      final matches = router.routerDelegate.currentConfiguration;
+      final here = matches.isEmpty ? '' : matches.last.matchedLocation;
+      if (here != last) undo.expireAll();
+      last = here;
+    });
+  }
+  return router;
 }

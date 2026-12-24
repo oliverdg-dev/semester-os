@@ -17,7 +17,7 @@ void reportFailure(
   Object error, [
   StackTrace? stack,
 ]) {
-  final failure = _failureOf(ref, error, stack);
+  final failure = recordFailure(ref.read(errorLogProvider), error, stack);
   if (failure is TaskHasLiveSessionFailure) {
     showNoticeDialog(context, message: failure.userMessage);
     return;
@@ -33,17 +33,18 @@ void reportFailure(
 /// sheet (a snackbar would sit behind it). Records the failure like
 /// [reportFailure] does.
 String failureMessage(WidgetRef ref, Object error, [StackTrace? stack]) {
-  final failure = _failureOf(ref, error, stack);
+  final failure = recordFailure(ref.read(errorLogProvider), error, stack);
   return '${failure.userMessage} (${failure.code})';
 }
 
-Failure _failureOf(WidgetRef ref, Object error, StackTrace? stack) {
+/// [error] as a coded [Failure], kept in [log] when it is worth keeping.
+Failure recordFailure(ErrorLog log, Object error, [StackTrace? stack]) {
   final failure = error is Failure ? error : const UnexpectedFailure();
   // Refusals the student can act on are not errors worth keeping.
   if (failure is! TaskHasLiveSessionFailure &&
       failure is! InvalidInputFailure &&
       failure is! NotFoundFailure) {
-    ref.read(errorLogProvider).record(error, stack);
+    log.record(error, stack);
   }
   return failure;
 }

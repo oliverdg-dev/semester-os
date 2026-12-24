@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/features/onboarding/presentation/onboarding_copy.dart';
 import 'package:semester_os/features/subjects/domain/subject.dart';
 import 'package:semester_scheduler/semester_scheduler.dart' as sched;
 
 import '../../support/a11y_ui.dart';
+import '../../support/onboarding_ui.dart';
 import '../../support/plan_harness.dart';
 import '../../support/plan_ui.dart';
 import '../../support/session_ui.dart';
@@ -226,6 +228,22 @@ void main() {
     await pumpPlan(tester, h, height: 2400, openPlanTab: false);
     await openPlanningDefaults(tester);
     _expectSpoken(tester, 'planning defaults', names: const []);
+    handle.dispose();
+  }, variant: bothPlatforms);
+
+  testWidgets('onboarding: session length, break and daily limit', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final h = todayHarness();
+    addTearDown(h.db.close);
+    await pumpOnboarding(tester, h, height: 1600);
+    await tapText(tester, OnboardingCopy.getStarted);
+    await tapText(tester, OnboardingCopy.continueLabel);
+    _expectSpoken(tester, 'rhythm', names: const [], words: '50 minutes');
+    _expectSpoken(tester, 'rhythm break', names: const [], words: '10 minutes');
+    await tapText(tester, OnboardingCopy.continueLabel);
+    _expectSpoken(tester, 'limits', names: const [], words: '4 hours');
     handle.dispose();
   }, variant: bothPlatforms);
 }

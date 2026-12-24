@@ -144,6 +144,7 @@ class _TasksFateDialogState extends State<_TasksFateDialog> {
       ),
       actions: [
         TextButton(
+          autofocus: true,
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),

@@ -61,20 +61,40 @@ class AdaptiveAlert extends StatelessWidget {
     autofocus: true,
     skipTraversal: true,
     includeSemantics: false,
-    onKeyEvent: (_, event) {
-      if (event is! KeyDownEvent ||
-          event.logicalKey != LogicalKeyboardKey.escape) {
-        return KeyEventResult.ignored;
+    onKeyEvent: (node, event) {
+      if (event is! KeyDownEvent) return KeyEventResult.ignored;
+      if (event.logicalKey == LogicalKeyboardKey.escape) {
+        Navigator.of(context).pop();
+        return KeyEventResult.handled;
       }
-      Navigator.of(context).pop();
-      return KeyEventResult.handled;
+      // Enter uses the default action until Tab has chosen one; a focused
+      // action or text field keeps the key.
+      if (node.hasPrimaryFocus &&
+          (event.logicalKey == LogicalKeyboardKey.enter ||
+              event.logicalKey == LogicalKeyboardKey.numpadEnter)) {
+        final chosen = actions.where((a) => a.isDefaultAction).firstOrNull;
+        if (chosen != null) {
+          chosen.onPressed!();
+          return KeyEventResult.handled;
+        }
+      }
+      return KeyEventResult.ignored;
     },
     child: CupertinoAlertDialog(
       title: title,
       content: content,
       actions: [
         for (final a in actions)
-          KeyboardTarget(onActivate: a.onPressed!, child: a),
+          // Above this text scale Flutter's own action is no button to a
+          // screen reader (dialog.dart, `_isInAccessibilityMode`).
+          if (MediaQuery.textScalerOf(context).scale(14) > 14 * 1.4)
+            Semantics(
+              button: true,
+              onTap: a.onPressed,
+              child: KeyboardTarget(onActivate: a.onPressed!, child: a),
+            )
+          else
+            KeyboardTarget(onActivate: a.onPressed!, child: a),
       ],
     ),
   );
@@ -93,6 +113,8 @@ Future<bool> showConfirmDialog(
   final result = _cupertino(context)
       ? await showCupertinoDialog<bool>(
           context: context,
+          // A tap outside is Cancel, as on Android.
+          barrierDismissible: true,
           builder: (context) => AdaptiveAlert(
             title: Text(title),
             content: message == null
@@ -103,6 +125,8 @@ Future<bool> showConfirmDialog(
                   ),
             actions: [
               CupertinoDialogAction(
+                // The safe choice reads as the default.
+                isDefaultAction: destructive,
                 onPressed: () => Navigator.of(context).pop(false),
                 child: Text(cancelLabel),
               ),
@@ -128,6 +152,8 @@ Future<bool> showConfirmDialog(
             scrollable: true,
             actions: [
               TextButton(
+                // So Enter alone never destroys anything.
+                autofocus: destructive,
                 onPressed: () => Navigator.of(context).pop(false),
                 child: Text(cancelLabel),
               ),

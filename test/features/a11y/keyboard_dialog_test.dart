@@ -1,5 +1,9 @@
+import 'dart:ui' show Tristate;
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/theme/app_theme.dart';
@@ -196,4 +200,129 @@ void main() {
     );
     handle.dispose();
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('the node that holds an alert\'s focus is not spoken', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _host(
+      tester,
+      (context) => showConfirmDialog(
+        context,
+        title: 'Delete it?',
+        confirmLabel: 'Delete',
+      ),
+    );
+    final holder = tester.widget<Focus>(
+      find
+          .descendant(
+            of: find.byType(AdaptiveAlert),
+            matching: find.byType(Focus),
+          )
+          .first,
+    );
+    expect(holder.includeSemantics, isFalse);
+    // And nothing nameless can take screen reader focus in the alert.
+    final nameless = <SemanticsNode>[];
+    bool visit(SemanticsNode node) {
+      final data = node.getSemanticsData();
+      if (data.flagsCollection.isFocused != Tristate.none &&
+          data.label.isEmpty) {
+        nameless.add(node);
+      }
+      node.visitChildren(visit);
+      return true;
+    }
+
+    visit(
+      tester
+          .binding
+          .renderViews
+          .single
+          .owner!
+          .semanticsOwner!
+          .rootSemanticsNode!,
+    );
+    expect(nameless, isEmpty);
+    handle.dispose();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('Enter in an alert: the default, unless something else has the '
+      'focus', (tester) async {
+    Future<List<Object?>> open(Widget? field) => _host(
+      tester,
+      (context) => showCupertinoDialog<String>(
+        context: context,
+        builder: (context) => AdaptiveAlert(
+          content: field,
+          actions: [
+            CupertinoDialogAction(
+              onPressed: () => Navigator.of(context).pop('other'),
+              child: const Text('Other'),
+            ),
+            CupertinoDialogAction(
+              isDefaultAction: true,
+              onPressed: () => Navigator.of(context).pop('default'),
+              child: const Text('Default'),
+            ),
+          ],
+        ),
+      ),
+    );
+    Future<void> enter([
+      LogicalKeyboardKey key = LogicalKeyboardKey.enter,
+    ]) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    var result = await open(null);
+    await enter();
+    expect(result.single, 'default');
+
+    result = await open(null);
+    await enter(LogicalKeyboardKey.numpadEnter);
+    expect(result.single, 'default');
+
+    result = await open(null);
+    await _reach(tester, 'Other');
+    await enter();
+    expect(result.single, 'other', reason: 'the focused action wins');
+
+    result = await open(const CupertinoTextField());
+    await tester.tap(find.byType(CupertinoTextField));
+    await tester.pumpAndSettle();
+    await enter();
+    expect(result.single, _pending, reason: 'the field keeps the key');
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  for (final scale in [1.0, 1.39, 1.41, 3.0]) {
+    testWidgets('text $scale: alert actions are buttons a screen reader can '
+        'use', (tester) async {
+      final semantics = tester.ensureSemantics();
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final (label, answer) in [('Cancel', false), ('Delete', true)]) {
+        final result = await _host(
+          tester,
+          (context) => showConfirmDialog(
+            context,
+            title: 'Delete it?',
+            confirmLabel: 'Delete',
+            destructive: true,
+          ),
+        );
+        final node = find.semantics.byLabel(label);
+        expect(
+          node,
+          isSemantics(label: label, isButton: true, hasTapAction: true),
+        );
+        expect(spokenNodes(tester).where((n) => n == label), hasLength(1));
+        tester.semantics.tap(node);
+        await tester.pumpAndSettle();
+        expect(result.single, answer, reason: label);
+      }
+      semantics.dispose();
+    }, variant: bothPlatforms);
+  }
 }

@@ -286,8 +286,15 @@
 - The iOS date and time wheels take no keyboard focus (`CupertinoDatePicker` has none): the keyboard reaches Cancel and Done only.
 - iOS sheets, dialogs and the segmented control still animate under Reduce Motion.
 - `AdaptiveAlert` crashes if a caller passes a disabled action; none does.
-- Tests to add: spoken durations in onboarding; the timer's no-session page scrolling at 320 dp and text 3.0; the alert's focus node staying out of the semantics tree.
-- The keyboard walk leaves out Android pickers, popup menus and snackbar actions.
+- The keyboard walk leaves out Android pickers and popup menus.
+
+## Undo and confirmations (QA and iPad check, 2026-12-24)
+
+- Owner to confirm: Undo without a time limit under a screen reader; a tap outside an iOS confirmation cancels. A keyboard alone still gets 10 s.
+- Long snackbar messages at text 2.0 and more in short landscape windows can still run off screen, mostly on the Plan with a session bar. Older than this batch.
+- An Undo that fails after a newer delete shows its error only once the newer Undo has gone.
+- iPad landscape at the largest text: "Subjects" is cut off in the segmented control of the 360 dp list pane.
+- Removing a milestone has no confirmation and no Undo; UX_FLOWS describes none.
 
 ## Phase 7 follow-ups (2026-12-23)
 

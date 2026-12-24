@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../domain/undo_token.dart';
+import '../errors/error_log.dart';
+import '../errors/failure.dart';
 import 'failure_feedback.dart';
 
 /// The one registry of in-memory undo tokens (ARCHITECTURE §8). Navigation
@@ -146,7 +149,9 @@ class _SnackBarReflowState extends State<SnackBarReflow> {
       element.visitChildren(visit);
     }
 
-    bar.visitChildren(visit);
+    // With a screen reader on the bar has no such Align; the first one found
+    // would be the one around Undo.
+    if (!MediaQuery.accessibleNavigationOf(context)) bar.visitChildren(visit);
     if (full != null) return full;
     final box = bar.renderObject;
     return box is RenderBox && box.hasSize ? box.size.height : null;
@@ -237,45 +242,226 @@ void showConfirmationSnackBar(BuildContext context, String message) {
 }
 
 /// Shows [message] with an Undo action for 10 seconds and keeps [token] valid
-/// for exactly as long: the token expires when the snackbar closes, when
-/// another delete replaces it, or on navigation, and the snackbar closes when
-/// the token expires. A failed Undo shows its coded message.
+/// for exactly as long: the token expires when the bar closes, when another
+/// delete replaces it, or on navigation, and the bar closes when the token
+/// expires. While a screen reader or switch access is on
+/// (`accessibleNavigation`) no time runs out; turning it off starts the 10
+/// seconds. A restore that fails shows its coded message with Undo again.
 void showUndoSnackBar(
   BuildContext context,
   WidgetRef ref, {
   required String message,
   required UndoToken token,
 }) {
-  ref.read(undoRegistryProvider).register(token);
+  // Taken now: the row that asked for the delete is often gone by the time
+  // Undo is pressed.
+  final registry = ref.read(undoRegistryProvider);
+  final errors = ref.read(errorLogProvider);
   final messenger = ScaffoldMessenger.of(context);
-  messenger.hideCurrentSnackBar();
-  final controller = messenger.showSnackBar(
-    SnackBar(
-      content: Text(message),
-      duration: undoSnackBarDuration,
-      // A snackbar with an action stays until dismissed by default; Undo is
-      // only valid for 10 seconds (ARCHITECTURE §8).
-      persist: false,
-      margin: fabClearMargin(context),
-      action: SnackBarAction(
-        label: 'Undo',
-        onPressed: () async {
-          try {
-            await token.undo();
-          } on Object catch (error, stack) {
-            if (!context.mounted) return;
-            reportFailure(context, ref, error, stack);
+  final margin = fabClearMargin(context);
+  registry.register(token);
+
+  var shown = 0;
+  void show(String text) {
+    final mine = ++shown;
+    messenger.hideCurrentSnackBar();
+    final bar = _UndoBarState(messenger);
+    final action = SnackBarAction(
+      label: 'Undo',
+      onPressed: () async {
+        try {
+          await token.undo();
+        } on Object catch (error, stack) {
+          final failure = recordFailure(errors, error, stack);
+          if (!messenger.mounted) return;
+          final said = '${failure.userMessage} (${failure.code})';
+          // A refusal would be refused again; and nothing is offered once
+          // navigation or a newer delete has ended this Undo.
+          if (registry.current == token &&
+              failure is! InvalidInputFailure &&
+              failure is! NotFoundFailure) {
+            show(said);
+            return;
           }
-        },
+          token.expire();
+          messenger.showSnackBar(SnackBar(content: Text(said), margin: margin));
+        }
+      },
+    );
+    final controller = messenger.showSnackBar(
+      SnackBar(
+        content: _UndoContent(bar: bar, text: text, action: action),
+        // Timed by [bar], which follows accessibleNavigation while it shows;
+        // the messenger reads it only once.
+        persist: true,
+        margin: margin,
+        padding: const EdgeInsetsDirectional.only(
+          start: Space.lg,
+          end: Space.sm,
+        ),
       ),
-    ),
-  );
-  var closed = false;
-  token.onExpire(() {
-    if (!closed) controller.close();
+    );
+    token.onExpire(bar.end);
+    controller.closed.then((_) {
+      bar.close();
+      // Not a bar that the retry has replaced: the retry's Undo is this token.
+      if (mine == shown) token.expire();
+    });
+  }
+
+  show(message);
+}
+
+/// What one Undo bar knows outside its widgets. A bar can be queued behind
+/// another (no widget yet) or built by more than one Scaffold, so the time and
+/// the ending live here.
+///
+/// Only the bar at the head of the messenger's queue is ever built, so a
+/// mounted widget means `hideCurrentSnackBar` hides this bar and no other. A
+/// queued one must never be closed from outside (that would hit the bar in
+/// front): it is marked and leaves as soon as it is built.
+class _UndoBarState {
+  _UndoBarState(this.messenger);
+
+  final ScaffoldMessengerState messenger;
+  Timer? _timer;
+  var _mounted = 0;
+  var _ended = false;
+  var _closed = false;
+
+  /// The Undo is over: the bar must not stay.
+  void end() {
+    _ended = true;
+    if (_mounted > 0) _hide();
+  }
+
+  void _hide() {
+    if (!_closed && messenger.mounted) messenger.hideCurrentSnackBar();
+  }
+
+  void mount() {
+    _mounted++;
+    if (!_ended) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_closed || !messenger.mounted) return;
+      _closed = true;
+      messenger.removeCurrentSnackBar();
+    });
+  }
+
+  void unmount() {
+    if (--_mounted > 0) return;
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  /// The bar has arrived, or the setting changed while it shows.
+  void time({required bool stays}) {
+    if (stays) {
+      _timer?.cancel();
+      _timer = null;
+    } else if (!_closed) {
+      _timer ??= Timer(undoSnackBarDuration, _hide);
+    }
+  }
+
+  void close() {
+    _closed = true;
+    _timer?.cancel();
+    _timer = null;
+  }
+}
+
+/// The message and Undo, laid out for the window and text size of now. Flutter's
+/// own `action` slot sizes the button without the text scale, so it is not used.
+class _UndoContent extends StatefulWidget {
+  const _UndoContent({
+    required this.bar,
+    required this.text,
+    required this.action,
   });
-  controller.closed.then((_) {
-    closed = true;
-    token.expire();
-  });
+
+  final _UndoBarState bar;
+  final String text;
+  final Widget action;
+
+  @override
+  State<_UndoContent> createState() => _UndoContentState();
+}
+
+class _UndoContentState extends State<_UndoContent> {
+  Animation<double>? _arrival;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.bar.mount();
+    _arrival = context.findAncestorWidgetOfExactType<SnackBar>()?.animation
+      ?..addStatusListener(_time);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _time(_arrival?.status ?? AnimationStatus.completed);
+  }
+
+  void _time(AnimationStatus status) {
+    if (!mounted || !status.isCompleted) return;
+    widget.bar.time(stays: MediaQuery.accessibleNavigationOf(context));
+  }
+
+  @override
+  void dispose() {
+    _arrival?.removeStatusListener(_time);
+    widget.bar.unmount();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Read on every build so a change of the setting is heard of.
+    MediaQuery.accessibleNavigationOf(context);
+    if (widget.bar._ended && !widget.bar._closed) {
+      // Gone before it arrived; [mount] takes the bar away.
+      if (_arrival?.value == 0) return const SizedBox.shrink();
+    }
+    final size = MediaQuery.sizeOf(context);
+    final large = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3;
+    // Not on a short landscape window, which has no height for a second row.
+    final stacked = large && size.width < 600 && size.width < size.height;
+    final text = widget.text;
+    final stop = text.endsWith('.') || text.endsWith(')') ? '' : '.';
+    final words = ConstrainedBox(
+      // A long message scrolls before the bar outgrows the window.
+      constraints: BoxConstraints(maxHeight: size.height * 0.4),
+      // The bar is a live region: this label is what a screen reader hears. A
+      // scroll view would keep the words off it, and iOS reads only that.
+      child: Semantics(
+        label: '$text$stop Undo available.',
+        child: ExcludeSemantics(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text(text),
+          ),
+        ),
+      ),
+    );
+    return Flex(
+      direction: stacked ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: stacked
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
+      children: [
+        if (stacked) words else Expanded(child: words),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          widthFactor: stacked ? null : 1,
+          heightFactor: 1,
+          child: widget.action,
+        ),
+      ],
+    );
+  }
 }

@@ -14,6 +14,11 @@
 - Changed: the "beyond your study time" figure is rounded up ("About 67 h"), and a day over the limit has a broken bar, not only another color.
 - Fixed: a scrolled list could go blank or jump to the top when the system text size grew.
 - Fixed: text and buttons cut off at large text sizes (iOS tab bar, Android navigation drawer, quick add), and content under a notch in landscape.
+- Changed: with a screen reader or switch access on, Undo stays until it is dismissed or you go to another screen. Otherwise it still lasts 10 seconds.
+- Changed: a tap outside an iOS confirmation cancels it, and Enter picks "Cancel" in delete confirmations.
+- Fixed: an Undo that could not save gave no second try, and sometimes no message. It now says what went wrong and offers Undo again.
+- Fixed: Undo could stay on screen without working after a quick tab change, and survive "Open Plan" or "Go to Today".
+- Fixed: at large text sizes the Undo message could run off the screen, and the buttons of iOS alerts were not buttons to VoiceOver.
 
 ### Phase 5: Rescheduling and insights
 
