@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/errors/error_log.dart';
+import 'package:semester_os/core/errors/failure.dart';
 import 'package:semester_os/core/time/civil_time.dart';
 import 'package:semester_os/core/time/clock_provider.dart';
 import 'package:semester_os/core/time/recompute_service.dart';
@@ -13,6 +17,8 @@ import 'package:semester_os/features/planner/data/attention_store.dart';
 import 'package:semester_os/features/planner/domain/plan_attention.dart';
 import 'package:semester_os/features/sessions/application/session_providers.dart';
 import 'package:semester_os/features/sessions/application/session_service.dart';
+import 'package:semester_os/features/sessions/data/study_session_repository.dart';
+import 'package:semester_os/features/sessions/domain/study_session.dart';
 import 'package:semester_os/features/subjects/domain/subject.dart';
 import 'package:semester_os/features/tasks/application/task_providers.dart';
 import 'package:semester_os/features/tasks/data/task_repository.dart';
@@ -23,6 +29,26 @@ import 'package:semester_scheduler/semester_scheduler.dart'
 import '../../support/plan_harness.dart';
 
 const _day = '2026-10-14';
+
+/// One [listAll] can be held after it has read, or made to fail.
+class _ScriptedSessions extends StudySessionRepository {
+  _ScriptedSessions(super.db, {required super.clock});
+
+  Completer<void>? hold;
+  Object? failure;
+
+  @override
+  Future<List<StudySession>> listAll() async {
+    final held = hold;
+    final error = failure;
+    hold = null;
+    failure = null;
+    if (error != null) throw error;
+    final rows = await super.listAll();
+    if (held != null) await held.future;
+    return rows;
+  }
+}
 
 /// The task list stream never delivers: tasks have not loaded yet.
 class _SilentTasks extends TaskRepository {
@@ -184,9 +210,16 @@ void main() {
     /// loop).
     Future<void> settle() => pumpEventQueue(times: 80);
 
-    Future<void> open({TaskRepository? tasks}) async {
+    Future<void> open({
+      TaskRepository? tasks,
+      StudySessionRepository? sessions,
+      ErrorLog? log,
+    }) async {
       container = ProviderContainer(
         overrides: [
+          if (sessions != null)
+            studySessionRepositoryProvider.overrideWithValue(sessions),
+          if (log != null) errorLogProvider.overrideWithValue(log),
           if (tasks != null) taskRepositoryProvider.overrideWithValue(tasks),
           appDatabaseProvider.overrideWithValue(h.db),
           clockProvider.overrideWithValue(h.clock),
@@ -728,6 +761,61 @@ void main() {
           expect(missed(), hasLength(done ? 0 : 1));
         });
       }
+    });
+
+    group('an evaluation that is interrupted', () {
+      Future<_ScriptedSessions> scripted({ErrorLog? log}) async {
+        await h.addSession(task.id, _day, 9, 0); // ends 10:00, now 10:00
+        final sessions = _ScriptedSessions(h.db, clock: h.clock);
+        container.dispose();
+        await open(sessions: sessions, log: log);
+        h.setLocalNow(_day, 10, 1);
+        return sessions;
+      }
+
+      Future<bool> missRaisedOrStored() async => [
+        ...state().reasons,
+        ...await readAttention(h.db),
+      ].any((r) => r.kind == AttentionKind.sessionMissed);
+
+      test('an Accept that completes while it reads drops it: nothing stale '
+          'is raised or stored', () async {
+        final sessions = await scripted();
+        final hold = sessions.hold = Completer<void>();
+        final stale = container
+            .read(planAttentionProvider.notifier)
+            .evaluateMissed();
+        await settle();
+        // The Accept mark is later than the evaluation's "now", so only the
+        // epoch can tell that what was read is out of date.
+        h.advance(const Duration(minutes: 1));
+        final plan = container.read(planServiceProvider);
+        await plan.accept(await plan.generate());
+        await settle();
+        hold.complete();
+        await stale;
+        await settle();
+        expect(await missRaisedOrStored(), isFalse);
+      });
+
+      test('a read that fails is logged, raises nothing, and the next one '
+          'works', () async {
+        final log = ErrorLog();
+        final sessions = await scripted(log: log);
+        final notifier = container.read(planAttentionProvider.notifier);
+        sessions.failure = const DatabaseWriteFailure();
+        await notifier.evaluateMissed();
+        await settle();
+        expect(log.entries.map((e) => e.code), [
+          const DatabaseWriteFailure().code,
+        ]);
+        expect(await missRaisedOrStored(), isFalse);
+
+        await notifier.evaluateMissed();
+        await settle();
+        expect(kinds(), [AttentionKind.sessionMissed]);
+        expect(log.entries, hasLength(1));
+      });
     });
 
     group('Accept clears it', () {

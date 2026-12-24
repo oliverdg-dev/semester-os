@@ -29,7 +29,8 @@ import 'plan_providers.dart';
 ///   planned session come from `SessionService` through [raise];
 /// - missed: a planned session whose end passed
 ///   ([evaluateMissed], run at start, on every task list emission and on every
-///   recompute: resume, date or zone change, timer tick): every unresolved one
+///   recompute: resume, date or zone change, the midnight timer): every
+///   unresolved one
 ///   of an open task ([unresolvedMissed], the rule Today uses) that no Accept
 ///   has answered, so those that slipped while the app was closed count.
 ///

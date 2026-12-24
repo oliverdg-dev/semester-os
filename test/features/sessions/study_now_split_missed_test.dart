@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/database/app_database.dart';
+import 'package:semester_os/core/errors/failure.dart';
 import 'package:semester_os/features/dashboard/domain/next_action.dart';
 import 'package:semester_os/features/planner/data/attention_store.dart';
 import 'package:semester_os/features/sessions/domain/study_session.dart';
@@ -80,6 +81,26 @@ void main() {
     expect(r.tail.isPinned, isFalse);
     expect(r.tail.plannedStart, h.instant('2026-10-13', 15, 30));
     expect(r.tail.plannedEnd, r.original.plannedEnd);
+  });
+
+  test('the split is all or nothing when the createdAt write fails', () async {
+    h = PlanHarness(now: '2026-10-13 07:00'); // 15:00 Manila
+    task = await h.addTask('Essay');
+    await h.addSession(task.id, '2026-10-13', 14, 0, minutes: 120);
+    await h.db.customStatement(
+      'CREATE TRIGGER boom BEFORE UPDATE OF created_at ON study_sessions '
+      "BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
+    final before = await fullDump(h.db);
+    await expectLater(
+      h.sessions.studyNow(
+        taskId: task.id,
+        start: h.now,
+        end: h.now.add(const Duration(minutes: 30)),
+      ),
+      throwsA(isA<DatabaseWriteFailure>()),
+    );
+    expect(await fullDump(h.db), before);
   });
 
   test('a pinned original: the tail is pinned and keeps createdAt', () async {
