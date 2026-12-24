@@ -13,6 +13,7 @@ import '../core/errors/error_log.dart';
 import '../core/errors/error_log_observer.dart';
 import '../core/errors/failure.dart';
 import '../core/errors/retry_policy.dart';
+import '../features/backup/data/backup_file_gateway.dart';
 import 'app.dart';
 import 'recovery_app.dart';
 
@@ -118,6 +119,9 @@ Future<Widget> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   final log = ErrorLog();
   installGlobalErrorHandlers(log);
+  // A copy of the data left by a save dialog of an earlier run. Not awaited:
+  // it never throws, and the start does not wait for it.
+  unawaited(const PlatformBackupFileGateway().deleteLeftovers());
 
   final dir = await getApplicationSupportDirectory();
   final files = DbFiles(dir);

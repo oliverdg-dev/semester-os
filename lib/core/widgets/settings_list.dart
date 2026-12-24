@@ -100,3 +100,24 @@ class SettingsSection extends StatelessWidget {
     );
   }
 }
+
+/// A settings list: clear of side insets and no wider than a reading column
+/// (RESPONSIVE_DESIGN §1).
+class SettingsColumn extends StatelessWidget {
+  const SettingsColumn({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Align(
+      alignment: AlignmentDirectional.topStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: Space.maxContentWidth),
+        child: ListView(children: children),
+      ),
+    ),
+  );
+}

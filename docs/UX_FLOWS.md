@@ -262,7 +262,7 @@ Definitions (2026-12-23):
 
 ## 10. Backup and restore
 
-- Settings > Backup shows "Last backup: {date}" or "Never backed up". "Back up now" opens the platform save dialog; success: "Backup saved". If the platform cannot confirm the save, the limitation is shown and the timestamp does not change.
+- Settings > Backup shows "Last backup: {date}" or "Never backed up" (the date has its year when it is not this year). "Back up now" opens the platform save dialog. Success is the platform reporting a saved location without an error (BD7; the file is not read back): "Backup saved", and the date becomes the moment the data was read. Cancel changes nothing and says nothing. A failed save shows SEM-BACKUP-021, a failed export SEM-BACKUP-020. If the file was saved but the date could not be stored: "Backup saved. The last backup date couldn't be updated." The button shows progress while busy; a dialog that never answers is left behind by going back. On Android, a second try while a dialog is still pending gives SEM-BACKUP-021 until the app restarts.
 - Reminder on Today (when ≥ 1 task exists and no backup in 30 days, not dismissed in the last 30 days): "Back up your semester. Your data lives only on this device." Actions "Back up now" / "Later".
 - Import: pick file → validation → "Replace everything on this device with this backup from {date}? {n} tasks, {m} subjects. This can't be undone." Buttons "Back up current data first" / "Replace" / "Cancel". Errors name the problem and code: "This backup is from a newer SemesterOS (format 2). Update the app, then try again. (SEM-BACKUP-004)".
 

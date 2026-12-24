@@ -175,10 +175,13 @@ final class BackupDocument {
   }
 }
 
+/// How every backup file name starts.
+const backupFileNamePrefix = 'semesteros-backup-';
+
 /// `semesteros-backup-YYYY-MM-DD-HHmm.json` for the student's wall clock
 /// [local] (BD7).
 String backupFileName(CivilDateTime local) {
   String two(int n) => n.toString().padLeft(2, '0');
-  return 'semesteros-backup-${local.date.toIso()}-'
+  return '$backupFileNamePrefix${local.date.toIso()}-'
       '${two(local.hour)}${two(local.minute)}.json';
 }

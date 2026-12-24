@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 7: Backup and reminders (in progress)
+
+- Added: Settings > Backup saves everything to a file you choose the place for, and shows the date of the last backup.
+- Changed: screen readers say "Loading" while a button is working, and keyboard focus returns to it afterwards.
+- Fixed: the date pickers could fail on a date outside 2000 to 2100.
+
 ### Phase 6: Responsive design and polish (in progress)
 
 - Added: on wide windows, Tasks and Subjects show the list beside the open item. Rotating or resizing keeps the item, unsaved text and scroll position.

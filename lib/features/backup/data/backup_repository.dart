@@ -1,6 +1,10 @@
+import 'dart:isolate';
+import 'dart:math' as math;
+
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
+import '../../../core/config/app_limits.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/db_guard.dart';
 import '../../../core/database/repository_support.dart';
@@ -12,19 +16,37 @@ import '../../sessions/domain/session_timing.dart';
 import '../domain/backup_codec.dart';
 import '../domain/backup_document.dart';
 
-/// Reads everything a backup holds (ARCHITECTURE §11).
+/// Turns a document into the file bytes. [BackupRepository] takes one so a
+/// test can swap it; production uses [encodeBackupInIsolate].
+typedef BackupEncoder = Future<Uint8List> Function(BackupDocument document);
+
+/// [encodeBackup] in a short-lived isolate: a large semester is encoded and
+/// read back without freezing the screen.
+Future<Uint8List> encodeBackupInIsolate(BackupDocument document) =>
+    Isolate.run(() => encodeBackup(document));
+
+/// Reads everything a backup holds (ARCHITECTURE §11), and notes on this device
+/// when one was saved.
 class BackupRepository {
-  BackupRepository(this._db, {required this._clock});
+  BackupRepository(
+    this._db, {
+    required this._clock,
+    this._encode = encodeBackupInIsolate,
+  });
 
   final AppDatabase _db;
   final Clock _clock;
+  final BackupEncoder _encode;
 
   /// The file bytes, already validated ([encodeBackup]). Anything that goes
   /// wrong is [BackupExportFailure] (SEM-BACKUP-020), except corruption, which
-  /// passes through to the recovery screen.
-  Future<Uint8List> export() async {
+  /// passes through to the recovery screen. [onRead] gets the instant the data
+  /// was read at, the file's `exportedAt`.
+  Future<Uint8List> export({void Function(int exportedAt)? onRead}) async {
     try {
-      return encodeBackup(await read());
+      final document = await read();
+      onRead?.call(document.exportedAt!);
+      return await _encode(document);
     } on Failure {
       rethrow;
     } on Object catch (error, stack) {
@@ -32,6 +54,22 @@ class BackupRepository {
       Error.throwWithStackTrace(const BackupExportFailure(), stack);
     }
   }
+
+  /// When the last backup was saved (UTC milliseconds), or null when never.
+  Stream<int?> watchLastExport() =>
+      (_db.select(_db.settings)..where((s) => s.id.equals(1))).watch().map(
+        (rows) => rows.isEmpty ? null : rows.single.lastSuccessfulExportAt,
+      );
+
+  /// Records a saved backup. A fact about this device, not a change to the
+  /// semester: `updatedAt` and DataVersion stay.
+  Future<void> markExported(int at) => runWrite(_db, () async {
+    final changed =
+        await (_db.update(_db.settings)..where((s) => s.id.equals(1))).write(
+          SettingsCompanion(lastSuccessfulExportAt: Value(at)),
+        );
+    if (changed == 0) throw const NotFoundFailure();
+  });
 
   /// One transaction, so no write lands between two tables. Deleted rows are
   /// left out, and so is whatever belongs to a deleted task; a task of a
@@ -155,6 +193,7 @@ class BackupRepository {
   /// its studied time.
   BackupSession _session(StudySessionRow s, int now) {
     final running = s.status == SessionStatus.active;
+    final actual = s.actualMinutes;
     return (
       id: s.id,
       taskId: s.taskId,
@@ -165,8 +204,15 @@ class BackupRepository {
       isAdHoc: s.isAdHoc,
       startedAt: s.startedAt,
       endedAt: s.endedAt,
-      accumulatedSeconds: elapsedSeconds(sessionFromRow(s), now),
-      actualMinutes: s.actualMinutes,
+      // Capped at what an import accepts: a restored session at the maximum
+      // still gains time when resumed, and must not block every later export.
+      accumulatedSeconds: math.min(
+        elapsedSeconds(sessionFromRow(s), now),
+        AppLimits.backupMaxSeconds,
+      ),
+      actualMinutes: actual == null
+          ? null
+          : math.min(actual, AppLimits.backupMaxMinutes),
       reasons: s.reasons,
       createdAt: s.createdAt,
       updatedAt: s.updatedAt,

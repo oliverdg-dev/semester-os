@@ -5,6 +5,7 @@ import '../core/domain/undo_token.dart';
 import '../core/widgets/adaptive_shell.dart';
 import '../core/widgets/unsaved_changes_guard.dart';
 import '../features/availability/presentation/study_times_screen.dart';
+import '../features/backup/presentation/backup_screen.dart';
 import '../features/dashboard/presentation/today_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
 import '../features/insights/presentation/weekly_review_screen.dart';
@@ -49,6 +50,7 @@ abstract final class Routes {
   /// visible and Back returns to where the student was.
   static String settings(String branch) => '$branch.settings';
   static String about(String branch) => '$branch.settings.about';
+  static String backup(String branch) => '$branch.settings.backup';
   static String planningDefaults(String branch) => '$branch.settings.planning';
 
   /// Study times: reached from Settings, from the Plan tab's empty state and
@@ -153,6 +155,10 @@ abstract final class Routes {
       GoRouter.of(
         context,
       ).pushNamed<void>(sessionDetailHere(context), pathParameters: {'id': id});
+
+  /// Backup route of the tab that [context] belongs to.
+  static String backupHere(BuildContext context) =>
+      backup(branches[StatefulNavigationShell.of(context).currentIndex]);
 
   /// About route of the tab that [context] belongs to.
   static String aboutHere(BuildContext context) =>
@@ -262,6 +268,12 @@ GoRoute _branchRoute(
           name: Routes.planningDefaults(name),
           pageBuilder: (_, state) =>
               _page(state, const PlanningDefaultsScreen()),
+        ),
+        GoRoute(
+          parentNavigatorKey: over,
+          path: 'backup',
+          name: Routes.backup(name),
+          pageBuilder: (_, state) => _page(state, const BackupScreen()),
         ),
         GoRoute(
           parentNavigatorKey: over,

@@ -8,9 +8,11 @@ import 'package:semester_os/app/app.dart';
 import 'package:semester_os/app/recovery_app.dart';
 import 'package:semester_os/app/router.dart';
 import 'package:semester_os/core/errors/failure.dart';
+import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/features/sessions/presentation/session_copy.dart';
 import 'package:semester_os/features/tasks/presentation/quick_add_sheet.dart';
 
+import '../support/fake_zones.dart';
 import '../support/load_fonts.dart';
 import '../support/pump_app.dart';
 import '../support/session_ui.dart';
@@ -101,6 +103,40 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
     });
+
+    // A UTC instant at noon and a fixed zone, so the date is the same on every
+    // machine.
+    Future<void> backup(WidgetTester tester, {required bool ios}) async {
+      final db = await testDatabase(tester);
+      await tester.runAsync(
+        () => db.customStatement(
+          'UPDATE settings SET last_successful_export_at = '
+          '${DateTime.utc(2026, 10, 9, 12).millisecondsSinceEpoch}',
+        ),
+      );
+      await pumpApp(
+        tester,
+        width: ios ? 390 : 360,
+        height: 800,
+        database: db,
+        overrides: [zoneConverterProvider.overrideWithValue(manila())],
+      );
+      await tester.tap(
+        ios
+            ? find.bySemanticsLabel('Settings').first
+            : find.byTooltip('Settings'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Backup'));
+      await tester.pumpAndSettle();
+    }
+
+    golden('backup', (tester) => backup(tester, ios: false));
+    golden(
+      'backup',
+      (tester) => backup(tester, ios: true),
+      platform: TargetPlatform.iOS,
+    );
 
     golden('about', (tester) async {
       final db = await testDatabase(tester);

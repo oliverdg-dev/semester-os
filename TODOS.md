@@ -171,7 +171,7 @@
 - Onboarding flow tests: add the unmount teardown so a failing test reports at once instead of hanging.
 - `read_scan.dart`: strip block comments, and do not cut a `//` inside an SQL string.
 - Before the gate resolves the app shows a bare themed page for a few milliseconds. The docs define no launch screen, so this is the chosen state (pinned by `test/features/states/launch_state_test.dart`); a real launch screen comes with Phase 9's launch assets.
-- Settings > Reminders and Backup rows, the Notices page, term overload and the weekly review have no loading, empty or error states yet because the screens do not exist; add them with their phases (DESIGN_SYSTEM §11 lists what each needs).
+- Settings > Reminders row, the Notices page, term overload and the weekly review have no loading, empty or error states yet because the screens do not exist; add them with their phases (DESIGN_SYSTEM §11 lists what each needs).
 
 ## Follow-ups from states and journey (2026-12-22)
 
@@ -342,6 +342,8 @@ Noted by QA:
 
 - Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data; handle it in the import.
 - Decide whether to refresh the database backup regularly. Today it is written only before a database upgrade, so "Restore from a backup" (which shows its date) can be months old.
+- Backup: "Backup saved. The last backup date couldn't be updated." and the SEM-BACKUP-021 message do not fit small windows at text 3.0 (320x568, 360x640, 667x375, 600x400 and 840x400; the known snackbar limit).
+- Phase 9: strip `android.util.Log.d` in release builds (the save plugin logs the file name and document path).
 
 ## Daily limit and midnight (2026-12-23)
 

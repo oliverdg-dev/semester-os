@@ -318,6 +318,15 @@ final class BackupExportFailure extends Failure {
   String get userMessage => "Backup couldn't be created.";
 }
 
+/// The save dialog or the file write failed.
+final class BackupSaveFailure extends Failure {
+  const BackupSaveFailure();
+  @override
+  String get code => 'SEM-BACKUP-021';
+  @override
+  String get userMessage => "Couldn't save the file.";
+}
+
 /// The file was written in a newer backup format.
 final class BackupNewerFailure extends Failure {
   const BackupNewerFailure(this.format);

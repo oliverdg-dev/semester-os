@@ -14,12 +14,13 @@ import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../availability/presentation/study_times_copy.dart';
+import '../../backup/presentation/backup_screen.dart';
 import '../../onboarding/presentation/onboarding_widgets.dart';
 import '../application/settings_providers.dart';
 import 'planning_defaults_screen.dart';
 
-/// Settings. Planning defaults, Study times, Theme and About & diagnostics so
-/// far; reminders and backup arrive with their phases.
+/// Settings. Planning defaults, Study times, Theme, Backup and About &
+/// diagnostics so far; reminders arrive with their phase.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -43,7 +44,7 @@ class SettingsScreen extends ConsumerWidget {
     final ios = isCupertinoPlatform(Theme.of(context).platform);
     return DetailScaffold(
       title: 'Settings',
-      body: _SettingsColumn(
+      body: SettingsColumn(
         children: [
           SettingsSection(
             tiles: [
@@ -83,6 +84,12 @@ class SettingsScreen extends ConsumerWidget {
           SettingsSection(
             tiles: [
               SettingsTile(
+                title: BackupCopy.title,
+                icon: Icons.save_alt,
+                iosIcon: CupertinoIcons.tray_arrow_down,
+                onTap: () => context.pushNamed(Routes.backupHere(context)),
+              ),
+              SettingsTile(
                 title: 'About & diagnostics',
                 subtitle: 'Version, data format and recent error codes',
                 icon: Icons.info_outline,
@@ -119,7 +126,7 @@ class AboutDiagnosticsScreen extends ConsumerWidget {
     final last = log.last;
     return DetailScaffold(
       title: 'About & diagnostics',
-      body: _SettingsColumn(
+      body: SettingsColumn(
         children: [
           SettingsSection(
             header: 'This app',
@@ -162,25 +169,4 @@ class AboutDiagnosticsScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// A settings list: clear of side insets and no wider than a reading column
-/// (RESPONSIVE_DESIGN §1).
-class _SettingsColumn extends StatelessWidget {
-  const _SettingsColumn({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    bottom: false,
-    child: Align(
-      alignment: AlignmentDirectional.topStart,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: Space.maxContentWidth),
-        child: ListView(children: children),
-      ),
-    ),
-  );
 }

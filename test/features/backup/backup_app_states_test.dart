@@ -1,17 +1,24 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/core/config/app_limits.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/errors/failure.dart';
+import 'package:semester_os/core/time/civil_time.dart';
 import 'package:semester_os/features/availability/domain/availability.dart';
 import 'package:semester_os/features/backup/data/backup_repository.dart';
 import 'package:semester_os/features/backup/domain/backup_codec.dart';
+import 'package:semester_os/features/backup/domain/backup_document.dart';
 import 'package:semester_os/features/sessions/domain/session_state_machine.dart';
+import 'package:semester_os/features/sessions/domain/study_session.dart';
 import 'package:semester_scheduler/semester_scheduler.dart' as sched;
+import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 import '../../fixtures/seed_semester.dart';
 import '../../support/backup_reads.dart';
 import '../../support/backup_support.dart';
+import '../../support/fake_zones.dart';
 import '../../support/plan_harness.dart';
 
 // What the app itself can write must always be exportable. Sessions overlap in
@@ -57,6 +64,161 @@ Future<void> _planNow(PlanHarness h) async =>
     h.service.accept(await h.service.generate());
 
 void main() {
+  // Sessions an import takes, moved by a time edit to where it would not.
+  for (final (name, zone, start, end, to, toEnd) in [
+    (
+      'past the last instant, in UTC',
+      fixedOffset(Duration.zero),
+      '9998-12-31T22:00Z',
+      '9998-12-31T23:00Z',
+      (9998, 12, 31, 23 * 60),
+      (9999, 1, 1, 0),
+    ),
+    (
+      'past the last instant, in New York',
+      newYork(),
+      '9998-12-31T20:00Z',
+      '9998-12-31T21:00Z',
+      (9998, 12, 31, 20 * 60),
+      (9998, 12, 31, 21 * 60),
+    ),
+    (
+      'before the first one, in Manila',
+      manila(),
+      '0002-01-01T10:00Z',
+      '0002-01-01T11:00Z',
+      (2, 1, 1, 0),
+      (2, 1, 1, 60),
+    ),
+  ]) {
+    test('a time edit $name is refused, and export still works', () async {
+      final h = PlanHarness(zone: zone);
+      final task = await h.addTask('Essay');
+      final session = await h.sessions.create(
+        NewStudySession(
+          taskId: task.id,
+          plannedStart: DateTime.parse(start),
+          plannedEnd: DateTime.parse(end),
+        ),
+      );
+      final backup = BackupRepository(h.db, clock: h.clock);
+      final before = await backup.read();
+      expect(decodeBackup(await backup.export()), before);
+
+      DateTime instant((int, int, int, int) at) =>
+          DateTime.fromMillisecondsSinceEpoch(
+            zone.toInstant(
+              CivilDateTime(CivilDate(at.$1, at.$2, at.$3), at.$4),
+            ),
+            isUtc: true,
+          );
+      await expectLater(
+        h.sessions.updateTime(
+          session.id,
+          start: instant(to),
+          end: instant(toEnd),
+        ),
+        throwsA(isA<InvalidInputFailure>()),
+      );
+      expect(await backup.read(), before);
+      expect(decodeBackup(await backup.export()), before);
+    });
+  }
+
+  test('a time edit up to each end of the backup instants is taken', () async {
+    final h = _harness();
+    final task = await h.addTask('Essay');
+    final id = (await h.addSession(task.id, '2026-10-13', 10, 0)).id;
+    DateTime at(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+    const hour = Duration.millisecondsPerHour;
+    const min = AppLimits.backupMinInstant;
+    const max = AppLimits.backupMaxInstant;
+    final backup = BackupRepository(h.db, clock: h.clock);
+    for (final (start, end, taken) in [
+      (min, min + hour, true),
+      (min - 1, min + hour, false),
+      (max - hour, max, true),
+      (max - hour, max + 1, false),
+    ]) {
+      final edit = h.sessions.updateTime(id, start: at(start), end: at(end));
+      if (taken) {
+        await edit;
+      } else {
+        await expectLater(edit, throwsA(isA<InvalidInputFailure>()));
+      }
+      expect(decodeBackup(await backup.export()), await backup.read());
+    }
+  });
+
+  test('corruption met while exporting is not SEM-BACKUP-020', () async {
+    final h = _harness();
+    Future<Uint8List> failing(Object error) => BackupRepository(
+      h.db,
+      clock: h.clock,
+      encode: (_) async => throw error,
+    ).export();
+    await expectLater(
+      failing(SqliteException(extendedResultCode: 11, message: 'malformed')),
+      throwsA(isA<SqliteException>()),
+    );
+    await expectLater(
+      failing(SqliteException(extendedResultCode: 13, message: 'full')),
+      throwsA(isA<BackupExportFailure>()),
+    );
+  });
+
+  test(
+    'a session restored at the most studied time the file takes can be '
+    'resumed and paused, and then completed, and still be exported',
+    () async {
+      final h = _harness();
+      final task = await h.addTask('Essay');
+      await h.addSession(
+        task.id,
+        '2026-10-13',
+        10,
+        0,
+        status: SessionStatus.paused,
+        startedAt: h.instant('2026-10-13', 10),
+        accumulatedSeconds: AppLimits.backupMaxSeconds,
+      );
+      final backup = BackupRepository(h.db, clock: h.clock);
+      Future<BackupSession> exported() async =>
+          decodeBackup(await backup.export()).sessions.single;
+      // Accepted: what follows starts from a file an import takes.
+      final id = (await exported()).id;
+
+      await h.sessions.resume(id);
+      h.advance(const Duration(hours: 2));
+      expect((await exported()).accumulatedSeconds, AppLimits.backupMaxSeconds);
+
+      await h.sessions.pause(id);
+      expect((await exported()).accumulatedSeconds, AppLimits.backupMaxSeconds);
+
+      await h.sessions.complete(id);
+      final done = await exported();
+      expect(done.accumulatedSeconds, AppLimits.backupMaxSeconds);
+      expect(done.actualMinutes, AppLimits.backupMaxMinutes);
+    },
+  );
+
+  test(
+    'a session left running for ten days is exported with all of it',
+    () async {
+      final h = _harness();
+      final task = await h.addTask('Essay');
+      final session = await h.addSession(task.id, '2026-10-13', 10, 0);
+      await h.sessions.start(session.id);
+      h.advance(const Duration(days: 10));
+      await h.sessions.pause(session.id);
+      final bytes = await BackupRepository(h.db, clock: h.clock).export();
+      expect(
+        decodeBackup(bytes).sessions.single.accumulatedSeconds,
+        const Duration(days: 10).inSeconds,
+      );
+    },
+  );
+
   test('a missed session already answered stays answered', () async {
     final h = _harness();
     final a = await h.addTask('a');

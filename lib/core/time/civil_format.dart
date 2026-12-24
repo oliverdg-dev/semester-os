@@ -9,6 +9,12 @@ import 'civil_time.dart';
 String formatCivilDate(CivilDate date) =>
     DateFormat('EEE d MMM').format(DateTime(date.year, date.month, date.day));
 
+/// [formatCivilDate], with the year when it is not [today]'s: "Fri 16 Oct 2025".
+String formatPastCivilDate(CivilDate date, {required CivilDate today}) =>
+    date.year == today.year
+    ? formatCivilDate(date)
+    : '${formatCivilDate(date)} ${date.year}';
+
 /// "Due Fri 16 Oct, end of day" for a date-only deadline (23:59), otherwise
 /// "Due Fri 16 Oct, 14:30" (UX_FLOWS §4).
 String formatDue(CivilDateTime deadline) {

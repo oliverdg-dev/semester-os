@@ -93,7 +93,7 @@ Pinned toolchain: **Flutter 3.47.7, Dart 3.13.5** (observed after the 2026-10-12
 | cupertino_icons | iOS icons (BD6), added Phase 2 | 2.0.0 (flutter.dev, 160/160 points) | MIT | none |
 | flutter_lints | lints | 6.0.0 | BSD-3 | none |
 | flutter_local_notifications | reminders | added in Phase 7 | BSD-3 (re-check then) | none |
-| file save/pick | backup export/import | chosen in Phase 7 spike | to verify | none |
+| flutter_file_dialog | backup export (import later), behind `BackupFileGateway` | 3.3.3 (kineapps.com, 160/160 points; added Phase 7) | BSD-3 | none |
 
 Licenses, pub points and publishers were checked on pub.dev (API `/api/packages/<name>` and `/score`) before adding each package; `timezone` reports no score, so its LICENSE file was read directly (BSD, Dart team). Each later package gets the same check.
 
@@ -271,7 +271,9 @@ Definitions are in UX_FLOWS §8-9. `features/insights`:
 
 ## 11. Backup format
 
-One JSON object, `schemaVersion: 1`, at most 10 MB (10,485,760 bytes), named `semesteros-backup-YYYY-MM-DD-HHmm.json` for the student's wall clock (`backupFileName`, BD7). Code: `lib/features/backup/` (`domain/` is the typed `BackupDocument`, `encodeBackup` and `decodeBackup`; `data/BackupRepository` reads the database). No screen, file dialog or import write exists yet.
+One JSON object, `schemaVersion: 1`, at most 10 MB (10,485,760 bytes), named `semesteros-backup-YYYY-MM-DD-HHmm.json` for the student's wall clock (`backupFileName`, BD7). Code: `lib/features/backup/` (`domain/` is the typed `BackupDocument`, `encodeBackup` and `decodeBackup`; `data/BackupRepository` reads the database; `data/BackupFileGateway` is the platform save dialog; `application/BackupService` is "Back up now"; `presentation/` is Settings > Backup). No import screen or import write exists yet.
+
+**Export** (UX_FLOWS §10). The document is read in one transaction, encoded and validated off the UI isolate, and handed to the save dialog as bytes; the app writes no file of its own. `settings.last_successful_export_at` takes the read time, only after the platform reports a save (no `updatedAt` or DataVersion change). The plugin writes a temporary copy holding the data: on Android to the app cache (`File.createTempFile`), deleted after a save, cancel or error; on iOS to `NSTemporaryDirectory()`, deleted on pick or cancel. A process killed with the dialog open leaves that copy behind on both, and so does a dialog that never answers. So files named `semesteros-backup-*` directly in that directory (never through a link or a subfolder) are deleted at app start and before each save dialog, except the copy of a dialog still open in this process; a failure there never fails the export or the start. The directory is path_provider's temporary directory on Android; on iOS it is `Directory.systemTemp`, because path_provider's temporary directory there is `Library/Caches`. The Android plugin also writes the file name and the chosen document's path (not the content) to logcat, a private system log.
 
 **Versions.** `schemaVersion` counts file formats, not database schemas (now 2). The database can change without the file changing. A new column or field that an older app may safely ignore stays in format 1 with a default; format 2 is for a change an older app would get wrong.
 
@@ -287,14 +289,15 @@ One JSON object, `schemaVersion: 1`, at most 10 MB (10,485,760 bytes), named `se
 
 **Validation** is one function, `decodeBackup`, pure and safe to run in `Isolate.run`. Export runs it on its own bytes and hands out nothing that fails (SEM-BACKUP-020). In order: size on the bytes (001); nesting deeper than 32 and unreadable text (003 when the file starts with `{`, else 002); not an object, or `schemaVersion` missing, not a whole number or below 1 (002); a higher version (004); a list that is missing or not a list, a row that is not an object (003); field values (013, or 012 for a text over the app's limit, counted in code points; ids at most 64 and not `new`, which is a route; no half surrogate pair in any text, because the database would store another character); study and busy times that do not end after they start (009); duplicate ids or calibration types (008); links to a missing subject, task (005, 006, 007); more than one active or paused session (011); study times of one day that overlap, switched-off ones included, or number more than six (009, the editor's rules; touching is allowed). A UTF-8 byte order mark is accepted. Unknown fields are ignored. Failures carry no text from the file (004 names the format number).
 
-**Ranges.** Whatever passes must be safe for every read the app makes once restored (`backup_extremes_test.dart`), so the bounds in `AppLimits` are tighter than the types:
+**Ranges.** A value that passes must not break a read the app makes once restored (`backup_extremes_test.dart`), so the bounds in `AppLimits` are tighter than the types. This covers values, not volume: a file with very many rows is accepted but slow (`TODOS.md`).
 
 | Value | Accepted |
 |---|---|
 | instants (`createdAt`, `plannedStart`, `exportedAt`, ...) | `DateTime.utc(2)` to `DateTime.utc(9999)` less 1 ms |
 | `onboardingCompletedAt` | the same upper bound, either sign |
 | civil dates (`deadlineDate`, busy `date`) | years 2 to 9998, so day arithmetic and time zones stay inside 1 to 9999 |
-| `accumulatedSeconds`, `actualMinutes` | 0 to that whole span, in seconds and minutes (far above `actualMinutesMax`: a session left running for days records its real length) |
+| a session's planned times after an edit | inside the instants above: a time edit that would leave them is refused (SEM-DATA-001), or every later export would fail |
+| `accumulatedSeconds`, `actualMinutes` | 0 to that whole span, in seconds and minutes (far above `actualMinutesMax`: a session left running for days records its real length). Export caps both here: a restored session at the maximum still gains time when resumed, and must not block later exports |
 | `sortOrder`, `dismissedAtQualifyingCount` | 0 to 2,147,483,647, so adding one cannot wrap |
 | planned session length | at most 48 hours. The app's longest is from Edit time: under 24 hours of wall clock, 25 across a clock change. Plans and "Study now" stay within 180 minutes |
 
