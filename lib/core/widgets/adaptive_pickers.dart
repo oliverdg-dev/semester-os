@@ -41,8 +41,12 @@ Future<CivilDate?> pickCivilDate(
   CivilDate? first,
   CivilDate? last,
 }) async {
-  final firstDate = first ?? CivilDate(2000, 1, 1);
-  final lastDate = last ?? CivilDate(2100, 12, 31);
+  var firstDate = first ?? CivilDate(2000, 1, 1);
+  var lastDate = last ?? CivilDate(2100, 12, 31);
+  // A restored date can lie outside the range, and both pickers assert on an
+  // initial date they cannot offer.
+  if (initial.isBefore(firstDate)) firstDate = initial;
+  if (initial.isAfter(lastDate)) lastDate = initial;
   DateTime asDateTime(CivilDate d) => DateTime(d.year, d.month, d.day);
 
   if (isCupertinoPlatform(Theme.of(context).platform)) {

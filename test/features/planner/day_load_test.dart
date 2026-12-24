@@ -246,6 +246,11 @@ void main() {
       expect(await over('2026-10-12', 23, 360), ['2026-10-13']);
     });
 
+    test('a day before the first one is left out, over or not', () async {
+      // 360 minutes on Mon 12, 240 (exactly the limit) on Tue 13.
+      expect(await over('2026-10-12', 18, 600), isEmpty);
+    });
+
     test(
       'a parked session loads the day it began, not the planned one',
       () async {

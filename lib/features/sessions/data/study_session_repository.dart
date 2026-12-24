@@ -288,7 +288,11 @@ class StudySessionRepository {
     required DateTime start,
     required DateTime end,
   }) async {
-    if (!end.isAfter(start)) {
+    // A time a backup cannot hold would block every later export: a date at
+    // either end of the accepted years can be edited past it.
+    if (!end.isAfter(start) ||
+        toEpochMs(start) < AppLimits.backupMinInstant ||
+        toEpochMs(end) > AppLimits.backupMaxInstant) {
       throw const InvalidInputFailure([
         FieldIssue(NewStudySession.plannedEndField, IssueKind.outOfRange),
       ]);
