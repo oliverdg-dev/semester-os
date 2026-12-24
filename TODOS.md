@@ -327,6 +327,8 @@ Waiting for the owner:
 - Skip fills in all the elapsed time of a timer left running. Recommended: the number Complete uses.
 - After "Study now" inside a planned session, the part before it shows as slipped by on Today, even when it is a few minutes of the same task. The banner did this before; Today now agrees.
 
+- Today can show two buttons that do the same thing: "Re-plan" and, in the banner below, "Update plan". Recommended: leave the button out of the banner while the block above offers "Re-plan".
+
 Noted by QA:
 - A clock set back to before the last Accept can raise the banner once, when that plan had no sessions. Closing the review clears it.
 - `evaluateMissed` runs on every task change: about 50 to 70 ms on a Mac (debug) with 2,000 past planned sessions, a history no real student has. The slow part is `unresolvedMissed`.
