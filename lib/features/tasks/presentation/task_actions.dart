@@ -99,7 +99,6 @@ Future<void> deleteTaskFlow(
 /// edit.
 SnackBar taskAddedSnackBar({
   required int count,
-  required EdgeInsetsGeometry? margin,
   required VoidCallback onSchedule,
 }) => SnackBar(
   content: Column(
@@ -110,7 +109,6 @@ SnackBar taskAddedSnackBar({
       const Text(TaskFormCopy.scheduleQuestion),
     ],
   ),
-  margin: margin,
   // A snackbar with an action stays until dismissed by default.
   persist: false,
   action: SnackBarAction(label: TaskFormCopy.schedule, onPressed: onSchedule),
@@ -125,7 +123,6 @@ void showTaskAddedSnackBar(BuildContext context, {int count = 1}) {
     ..showSnackBar(
       taskAddedSnackBar(
         count: count,
-        margin: fabClearMargin(context),
         onSchedule: () => startPlanning(router, container),
       ),
     );

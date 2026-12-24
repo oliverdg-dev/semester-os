@@ -131,3 +131,7 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-24: Above text scale 1.4 `CupertinoDialogAction` drops its button semantics. Read the accessibility tree on a device at the largest text size; the widget tests had only checked normal text.
 - 2026-12-24: `isDefaultAction` is only bold text. Once Enter follows it, check every alert: one that opens by itself must not save on one key.
 - 2026-12-24: An agent ran `rm -rf` on the whole scratchpad and deleted simulator backups. Give each agent its own subfolder, and keep backups of user data outside the scratchpad.
+- 2026-12-24: A child of a route with `parentNavigatorKey` needs the same key. Without it the child opens in the nested navigator, under its parent: the location changes and nothing shows. `test/app/pushed_pages_test.dart` walks the route tree.
+- 2026-12-24: After adding a nested navigator, open every shared page from that tab too. Checks from the other tabs all passed while Settings was broken under Tasks.
+- 2026-12-24: `CupertinoSlidingSegmentedControl` measures its segments at infinite width. Test that each paragraph is as tall as its text needs; comparing it with the control's outer box passes while the label is cut.
+- 2026-12-24: An `InheritedNotifier` holding a bool says nothing when one snackbar replaces another. Notify on every close.

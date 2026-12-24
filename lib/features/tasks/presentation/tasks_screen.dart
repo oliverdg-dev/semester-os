@@ -27,7 +27,8 @@ enum TasksSegment { tasks, subjects }
 
 /// Tasks destination: a "Tasks | Subjects" segment over the task list or the
 /// subject list, with an add action for whichever is showing (a "+" in the
-/// navigation bar on iOS, a FAB on Android).
+/// navigation bar on iOS; on Android a FAB, except for tasks on medium and
+/// expanded windows, where the shell's "Quick add" is that action).
 /// On an expanded window it is the list pane (RESPONSIVE_DESIGN §2), and the
 /// row open beside it is marked.
 class TasksScreen extends ConsumerWidget {
@@ -49,6 +50,11 @@ class TasksScreen extends ConsumerWidget {
         onPressed: () => showingTasks
             ? showQuickAdd(context)
             : panes.show(Routes.subjectNew),
+        // From 600 dp the rail or drawer's "Quick add" already adds a task;
+        // nothing else there adds a subject.
+        showFabOnAndroid:
+            !showingTasks ||
+            WidthClass.ofSize(MediaQuery.sizeOf(context)) == WidthClass.compact,
       ),
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

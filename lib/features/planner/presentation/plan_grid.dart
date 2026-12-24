@@ -43,8 +43,10 @@ const _minLaneWidth = Space.minTarget;
 /// while the hours scroll under them, in the page's one vertical scroll.
 ///
 /// When [reveal] is pending and today is in view with a session running or
-/// still ahead, the page scrolls just far enough to show that block below the
-/// pinned part; otherwise it does not scroll.
+/// still ahead, the page scrolls just far enough to show that block between the
+/// pinned part and the system's bottom inset; otherwise it does not scroll. A
+/// parked session is neither: its block sits where it was started, not where
+/// it will happen.
 class PlanTimeGrid extends StatefulWidget {
   const PlanTimeGrid({
     super.key,
@@ -108,6 +110,11 @@ class _PlanTimeGridState extends State<PlanTimeGrid> {
 
   double _pinnedExtent() => _pinned.currentContext?.size?.height ?? 0;
 
+  /// The page runs under the system's bottom inset (gesture bar, home
+  /// indicator, iOS tab bar); read above the body's safe area, which drops it.
+  double _bottomInset() =>
+      MediaQuery.paddingOf(Scaffold.of(context).context).bottom;
+
   /// After layout; the request is one-shot, so a tick, a write or a new layout
   /// of the same range never scrolls.
   void _revealNext() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -116,7 +123,7 @@ class _PlanTimeGridState extends State<PlanTimeGrid> {
     _next.currentContext?.findRenderObject()?.showOnScreen();
   });
 
-  /// Today's first session that is running or has not ended.
+  /// Today's first session that is running, paused or has not ended.
   StudySession? _upcoming(List<LanedSlice> today) {
     for (final l in today) {
       final s = l.slice.session;
@@ -124,6 +131,7 @@ class _PlanTimeGridState extends State<PlanTimeGrid> {
           s.status == SessionStatus.completed ||
           s.status == SessionStatus.skipped;
       if (!done &&
+          !s.isParked &&
           (s.isLive ||
               sessionSpan(s).end.millisecondsSinceEpoch > widget.nowUtcMs)) {
         return s;
@@ -256,6 +264,7 @@ class _PlanTimeGridState extends State<PlanTimeGrid> {
                     upcoming: days[i] == today ? upcoming : null,
                     upcomingKey: _next,
                     pinnedExtent: _pinnedExtent,
+                    bottomInset: _bottomInset,
                   ),
                 ),
             ],
@@ -315,29 +324,37 @@ class PlanReveal {
   bool pending = false;
 }
 
-/// Keeps a block clear of the pinned part when something asks to see it: the
+/// Keeps a block clear of the pinned part and the bottom inset when something asks to see it: the
 /// opening scroll, keyboard focus, a screen reader. The viewport already puts a
 /// block it went past below the pinned part, but in a sliver group it also
 /// takes that height off the other direction, stopping short by it: asking for
 /// that much more below the block makes up the difference.
 class _RevealWhole extends SingleChildRenderObjectWidget {
-  const _RevealWhole({required this.pinnedExtent, super.child});
+  const _RevealWhole({
+    required this.pinnedExtent,
+    required this.bottomInset,
+    super.child,
+  });
 
   final double Function() pinnedExtent;
+  final double Function() bottomInset;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderRevealWhole(pinnedExtent);
+      _RenderRevealWhole(pinnedExtent, bottomInset);
 
   @override
   void updateRenderObject(BuildContext context, _RenderRevealWhole object) =>
-      object.pinnedExtent = pinnedExtent;
+      object
+        ..pinnedExtent = pinnedExtent
+        ..bottomInset = bottomInset;
 }
 
 class _RenderRevealWhole extends RenderProxyBox {
-  _RenderRevealWhole(this.pinnedExtent);
+  _RenderRevealWhole(this.pinnedExtent, this.bottomInset);
 
   double Function() pinnedExtent;
+  double Function() bottomInset;
 
   /// The height the page has under its pinned parts.
   double _room() {
@@ -363,6 +380,7 @@ class _RenderRevealWhole extends RenderProxyBox {
             descendant.getTransformTo(this),
             rect ?? descendant.paintBounds,
           );
+    final inset = bottomInset();
     super.showOnScreen(
       rect: Rect.fromLTRB(
         target.left,
@@ -370,7 +388,9 @@ class _RenderRevealWhole extends RenderProxyBox {
         target.right,
         // No taller than the room, or a long block would show its end with
         // its title above the pinned days.
-        math.min(target.bottom, target.top + _room()) + pinnedExtent(),
+        math.min(target.bottom, target.top + _room() - inset) +
+            pinnedExtent() +
+            inset,
       ),
       duration: duration,
       curve: curve,
@@ -501,9 +521,11 @@ class _DayColumn extends StatelessWidget {
     required this.upcoming,
     required this.upcomingKey,
     required this.pinnedExtent,
+    required this.bottomInset,
   });
 
   final double Function() pinnedExtent;
+  final double Function() bottomInset;
   final StudySession? upcoming;
   final GlobalKey upcomingKey;
   final int startHour;
@@ -550,6 +572,7 @@ class _DayColumn extends StatelessWidget {
                           : null,
                       child: _RevealWhole(
                         pinnedExtent: pinnedExtent,
+                        bottomInset: bottomInset,
                         child: _Block(
                           slice: l.slice,
                           item: tasks[l.slice.session.taskId],

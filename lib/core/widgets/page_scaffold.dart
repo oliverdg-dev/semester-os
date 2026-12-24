@@ -198,7 +198,8 @@ class PageAddAction {
   final VoidCallback onPressed;
 
   /// False when Android reaches this action elsewhere (the shell's quick-add
-  /// button on Today and Plan), so the page adds only the iOS "+".
+  /// button: on Today and Plan, and for tasks on Tasks from 600 dp), so the
+  /// page adds only the iOS "+".
   final bool showFabOnAndroid;
 }
 

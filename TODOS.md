@@ -296,6 +296,16 @@
 - iPad landscape at the largest text: "Subjects" is cut off in the segmented control of the 360 dp list pane.
 - Removing a milestone has no confirmation and no Undo; UX_FLOWS describes none.
 
+## Android device pass (2026-12-24)
+
+- One frame of overlap between a snackbar and a page's FAB, with a screen reader on or right after a window resize. Accepted: a fix means measuring the bar during layout.
+- Two test gaps: the segmented control rebuilt at a new width (`_RenderSegmentHeight.update` without `markNeedsLayout` survives), and the retry when a snackbar is measured late.
+- At 568x320 dp and text 1.3 with a paused session, about 35 dp is left for the page. Smallest change: a one-line session bar on windows under 480 dp high.
+- Insights says "Your open work fits in your study time." on the same screen as "1 task has 7 h 35 m of work not planned yet." The owner is asked whether to hide the first.
+- A set-aside session planned for tomorrow is listed today as "Planned · Pinned", with no sign of the minutes already studied.
+- A very long plain snackbar at text 3.0 on 320 or 360 dp, or in 844x390 landscape, throws "Floating SnackBar presented off screen" (older than this batch).
+- The Android launch screen still shows the Flutter logo (Phase 9).
+
 ## Phase 7 follow-ups (2026-12-23)
 
 - Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data; handle it in the import.

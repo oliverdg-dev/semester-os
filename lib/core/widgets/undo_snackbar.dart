@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../domain/undo_token.dart';
 import '../errors/error_log.dart';
@@ -20,9 +19,6 @@ final undoRegistryProvider = Provider<UndoRegistry>((ref) => UndoRegistry());
 /// How long the Undo snackbar stays (UX_FLOWS §4).
 const undoSnackBarDuration = Duration(seconds: 10);
 
-/// FAB (56) plus its margins, kept clear of the snackbar on Android.
-const double _fabClearance = 56 + Space.lg * 2;
-
 /// The app's [ScaffoldMessenger]: the stock one, plus whether a snackbar is
 /// showing, so layouts can move out of its way ([SnackBarPresence]). Raw
 /// `showSnackBar` calls count as well as the helpers below.
@@ -34,7 +30,9 @@ class AppScaffoldMessenger extends ScaffoldMessenger {
 }
 
 class _AppMessengerState extends ScaffoldMessengerState {
-  final _showing = ValueNotifier<bool>(false);
+  /// A new list when the first is shown and at every close, so one snackbar
+  /// taking another's place is heard of too.
+  final _showing = ValueNotifier<List<Object>>(const []);
 
   /// Snackbars shown and not yet closed, oldest first (the first is on screen).
   final _live = <Object>[];
@@ -49,10 +47,11 @@ class _AppMessengerState extends ScaffoldMessengerState {
       snackBarAnimationStyle: snackBarAnimationStyle,
     );
     _live.add(controller);
-    _showing.value = true;
+    // A queued one changes nothing on screen until the one before it closes.
+    if (_showing.value.isEmpty) _showing.value = [..._live];
     controller.closed.then((_) {
       _live.remove(controller);
-      if (mounted) _showing.value = _live.isNotEmpty;
+      if (mounted) _showing.value = [..._live];
     });
     return controller;
   }
@@ -77,10 +76,11 @@ class _AppMessengerState extends ScaffoldMessengerState {
 }
 
 /// Whether a snackbar is showing under the app's [AppScaffoldMessenger].
-class SnackBarPresence extends InheritedNotifier<ValueNotifier<bool>> {
+/// Dependents are told again whenever one closes.
+class SnackBarPresence extends InheritedNotifier<ValueNotifier<List<Object>>> {
   const SnackBarPresence({
     super.key,
-    required ValueNotifier<bool> notifier,
+    required ValueNotifier<List<Object>> notifier,
     required super.child,
   }) : super(notifier: notifier);
 
@@ -88,14 +88,15 @@ class SnackBarPresence extends InheritedNotifier<ValueNotifier<bool>> {
       context
           .dependOnInheritedWidgetOfExactType<SnackBarPresence>()
           ?.notifier
-          ?.value ??
+          ?.value
+          .isNotEmpty ??
       false;
 }
 
 /// Lays [child] (the page area of the shell) out above a showing snackbar by
 /// the snackbar's own measured height, so the page ends where the bar begins:
-/// nothing at the bottom of a page (Accept, a form's last button) sits under
-/// it, and what does not fit scrolls. Without a snackbar it adds nothing. The
+/// nothing at the bottom of a page (Accept, a form's last button, a FAB) sits
+/// under it, and what does not fit scrolls. Without a snackbar it adds nothing. The
 /// floating bar sits at the bottom of the page area, so its height is the
 /// overlap, whatever the text size, the width, the keyboard or the action.
 class SnackBarReflow extends StatefulWidget {
@@ -219,26 +220,11 @@ class _SnackBarReflowState extends State<SnackBarReflow> {
   }
 }
 
-/// Margin that leaves the FAB's corner free of a snackbar (Android; iOS has no
-/// FAB, so null). The root Scaffold shows snackbars, so a page's own FAB would
-/// otherwise sit underneath one and could not be tapped while it shows.
-EdgeInsetsGeometry? fabClearMargin(BuildContext context) =>
-    isCupertinoPlatform(Theme.of(context).platform)
-    ? null
-    : const EdgeInsetsDirectional.fromSTEB(
-        Space.lg,
-        0,
-        _fabClearance,
-        Space.lg,
-      );
-
-/// Shows [message] as a plain confirmation snackbar that keeps the FAB free.
+/// Shows [message] as a plain confirmation snackbar, replacing any showing one.
 void showConfirmationSnackBar(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(message), margin: fabClearMargin(context)),
-    );
+    ..showSnackBar(SnackBar(content: Text(message)));
 }
 
 /// Shows [message] with an Undo action for 10 seconds and keeps [token] valid
@@ -258,7 +244,6 @@ void showUndoSnackBar(
   final registry = ref.read(undoRegistryProvider);
   final errors = ref.read(errorLogProvider);
   final messenger = ScaffoldMessenger.of(context);
-  final margin = fabClearMargin(context);
   registry.register(token);
 
   var shown = 0;
@@ -284,7 +269,7 @@ void showUndoSnackBar(
             return;
           }
           token.expire();
-          messenger.showSnackBar(SnackBar(content: Text(said), margin: margin));
+          messenger.showSnackBar(SnackBar(content: Text(said)));
         }
       },
     );
@@ -294,7 +279,6 @@ void showUndoSnackBar(
         // Timed by [bar], which follows accessibleNavigation while it shows;
         // the messenger reads it only once.
         persist: true,
-        margin: margin,
         padding: const EdgeInsetsDirectional.only(
           start: Space.lg,
           end: Space.sm,

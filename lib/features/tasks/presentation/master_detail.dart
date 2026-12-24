@@ -129,6 +129,11 @@ class _TasksMasterDetailState extends ConsumerState<TasksMasterDetail> {
         : _wanted
         ? width
         : TasksMasterDetail.listWidth * 2;
+    // The empty detail of an empty list: nothing in the pane to stop on.
+    final idle =
+        twoPane &&
+        !_open &&
+        !TasksEmptyDetail.offers(ref, _segment == TasksSegment.subjects);
     return TasksPanes(
       twoPane: twoPane,
       segment: _segment,
@@ -164,7 +169,24 @@ class _TasksMasterDetailState extends ConsumerState<TasksMasterDetail> {
                 context,
                 removeLeft: twoPane,
                 inPane: twoPane,
-                child: widget.navigator,
+                child: Actions(
+                  actions: {
+                    NextFocusIntent: _LeaveEmptyPage<NextFocusIntent>(
+                      (scope) => scope.nextFocus(),
+                    ),
+                    PreviousFocusIntent: _LeaveEmptyPage<PreviousFocusIntent>(
+                      (scope) => scope.previousFocus(),
+                    ),
+                  },
+                  // Its page's focus scope is not a stop either.
+                  child: Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    includeSemantics: false,
+                    descendantsAreTraversable: !idle,
+                    child: widget.navigator,
+                  ),
+                ),
               ),
             ),
           ],
@@ -188,6 +210,29 @@ class _TasksMasterDetailState extends ConsumerState<TasksMasterDetail> {
     removeRight: removeRight,
     child: PaneScope(inPane: inPane, child: child),
   );
+}
+
+/// Tab and Shift+Tab out of a detail page with nothing to stop on (the empty
+/// detail of an empty list). The page's focus scope takes the focus when it is
+/// shown, and Flutter keeps it on a scope with nothing in it: hand it to the
+/// enclosing scope and move from there.
+class _LeaveEmptyPage<T extends Intent> extends Action<T> {
+  _LeaveEmptyPage(this.move);
+
+  final void Function(FocusScopeNode scope) move;
+
+  @override
+  void invoke(T intent) {
+    final node = primaryFocus;
+    if (node is FocusScopeNode && node.traversalDescendants.isEmpty) {
+      final outer = node.enclosingScope!;
+      node.unfocus();
+      move(outer);
+    } else if (node != null) {
+      // As Flutter's own next and previous actions.
+      intent is NextFocusIntent ? node.nextFocus() : node.previousFocus();
+    }
+  }
 }
 
 /// What the list and the detail need from the Tasks tab.
@@ -245,13 +290,18 @@ class TasksEmptyDetail extends ConsumerWidget {
 
   final bool subjects;
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // An empty list beside it offers the same action: once is enough.
+  /// Whether it has a button: an empty list beside it offers the same action,
+  /// and once is enough.
+  static bool offers(WidgetRef ref, bool subjects) {
     final items = subjects
         ? ref.watch(subjectSummariesProvider).value
         : ref.watch(taskListProvider).value;
-    final offer = items?.isNotEmpty ?? false;
+    return items?.isNotEmpty ?? false;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final offer = offers(ref, subjects);
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(

@@ -12,7 +12,6 @@ import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
-import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../onboarding/domain/onboarding.dart';
 import '../../onboarding/presentation/onboarding_copy.dart';
@@ -232,8 +231,6 @@ class _PlanningDefaultsBodyState extends ConsumerState<_PlanningDefaultsBody> {
     }
     setState(() => _saving = true);
     final messenger = ScaffoldMessenger.of(context);
-    // The snackbar outlives this page: keep a Tasks FAB free of it.
-    final margin = fabClearMargin(context);
     try {
       final scheduling = _scheduling;
       final schedulingRepo = ref.read(schedulingSettingsRepositoryProvider);
@@ -251,10 +248,7 @@ class _PlanningDefaultsBodyState extends ConsumerState<_PlanningDefaultsBody> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: const Text(PlanningDefaultsCopy.saved),
-            margin: margin,
-          ),
+          const SnackBar(content: Text(PlanningDefaultsCopy.saved)),
         );
       context.pop();
     } on InvalidInputFailure catch (failure) {

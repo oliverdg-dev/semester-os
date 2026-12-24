@@ -84,7 +84,15 @@ Future<void> tapAdd(WidgetTester tester, String label) async {
 }
 
 /// Opens quick add from the Tasks tab's add action.
-Future<void> openQuickAdd(WidgetTester tester) => tapAdd(tester, 'Add task');
+Future<void> openQuickAdd(WidgetTester tester) async {
+  // From 600 dp Android's one add-task button is the rail or drawer's.
+  if (!isIos && find.byTooltip('Add task').evaluate().isEmpty) {
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    return;
+  }
+  await tapAdd(tester, 'Add task');
+}
 
 /// Opens the full new-task form: quick add, then "More options".
 Future<void> openNewTaskForm(WidgetTester tester) async {

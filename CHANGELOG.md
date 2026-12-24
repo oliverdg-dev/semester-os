@@ -19,6 +19,11 @@
 - Fixed: an Undo that could not save gave no second try, and sometimes no message. It now says what went wrong and offers Undo again.
 - Fixed: Undo could stay on screen without working after a quick tab change, and survive "Open Plan" or "Go to Today".
 - Fixed: at large text sizes the Undo message could run off the screen, and the buttons of iOS alerts were not buttons to VoiceOver.
+- Fixed: "Planning defaults", "About & diagnostics" and "Edit time" did not open from the Tasks tab.
+- Fixed: choices such as "1 h 30 m" or "Subjects" were cut off or broken inside a word at large text sizes.
+- Fixed: on wide windows the Plan could open on a session you had set aside instead of the next one.
+- Fixed: Tab could get stuck beside an empty task list on wide windows.
+- Changed: on wider Android windows "Quick add" is the only add button for tasks, and messages use the full width.
 
 ### Phase 5: Rescheduling and insights
 

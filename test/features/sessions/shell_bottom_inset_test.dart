@@ -236,6 +236,9 @@ void main() {
           final (h, task) = await open(tester, width: width, inset: inset);
           if (session) await runningSession(tester, h, task);
           await goToTab(tester, 'Tasks');
+          // From 600 dp the page floats a button on Subjects only.
+          await tester.tap(find.text('Subjects'));
+          await settleUi(tester);
           showConfirmationSnackBar(
             tester.element(find.byType(AdaptiveShell)),
             'Saved',

@@ -199,7 +199,9 @@ Page<void> _page(GoRouterState state, Widget child) => MaterialPage<void>(
 );
 
 /// [over] is the branch's navigator when [screen]'s own pages live in a nested
-/// one (Tasks): the pages every tab shares cover the whole tab.
+/// one (Tasks): the pages every tab shares cover the whole tab. Their own
+/// children need it too: without it a child goes to the nested navigator,
+/// underneath its parent, and is never seen.
 GoRoute _branchRoute(
   String name,
   Widget screen, {
@@ -238,6 +240,7 @@ GoRoute _branchRoute(
           _page(state, SessionDetailScreen(id: state.pathParameters['id']!)),
       routes: [
         GoRoute(
+          parentNavigatorKey: over,
           path: 'edit',
           name: Routes.sessionEdit(name),
           pageBuilder: (_, state) => _page(
@@ -254,12 +257,14 @@ GoRoute _branchRoute(
       pageBuilder: (_, state) => _page(state, const SettingsScreen()),
       routes: [
         GoRoute(
+          parentNavigatorKey: over,
           path: 'planning',
           name: Routes.planningDefaults(name),
           pageBuilder: (_, state) =>
               _page(state, const PlanningDefaultsScreen()),
         ),
         GoRoute(
+          parentNavigatorKey: over,
           path: 'about',
           name: Routes.about(name),
           pageBuilder: (_, state) =>

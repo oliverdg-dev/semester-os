@@ -19,7 +19,6 @@ import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
-import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../planner/presentation/plan_actions.dart';
 import '../../settings/application/settings_providers.dart';
@@ -369,7 +368,6 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
     setState(() => _saving = true);
     final repo = ref.read(taskRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
-    final margin = fabClearMargin(context);
     final router = GoRouter.of(context);
     final container = ProviderScope.containerOf(context);
     try {
@@ -388,10 +386,9 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           _editing
-              ? SnackBar(content: Text(TaskFormCopy.saved), margin: margin)
+              ? const SnackBar(content: Text(TaskFormCopy.saved))
               : taskAddedSnackBar(
                   count: count,
-                  margin: margin,
                   onSchedule: () => startPlanning(router, container),
                 ),
         );

@@ -10,7 +10,6 @@ import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
-import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../tasks/presentation/master_detail.dart' show TasksEmptyDetail;
 import '../application/subject_providers.dart';
@@ -182,7 +181,6 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
     }
     setState(() => _saving = true);
     final messenger = ScaffoldMessenger.of(context);
-    final margin = fabClearMargin(context);
     final repo = ref.read(subjectRepositoryProvider);
     try {
       if (_editing) {
@@ -200,7 +198,6 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
             content: Text(
               _editing ? SubjectFormCopy.saved : SubjectFormCopy.added,
             ),
-            margin: margin,
           ),
         );
     } on InvalidInputFailure catch (failure) {
