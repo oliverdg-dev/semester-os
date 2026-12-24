@@ -115,12 +115,9 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
       }
       if (session == null) {
         if (_seen) _closeWhenGone();
-        body = const Padding(
-          padding: EdgeInsets.symmetric(horizontal: Space.gutterCompact),
-          child: EmptyState(
-            headline: SessionCopy.gone,
-            message: SessionCopy.goneHint,
-          ),
+        body = const EmptyStatePage(
+          headline: SessionCopy.gone,
+          message: SessionCopy.goneHint,
         );
       } else {
         _seen = true;

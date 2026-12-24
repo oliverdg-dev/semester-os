@@ -138,3 +138,5 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: If a layout change makes an old test fail, find out why before enlarging its window. A taller window hid rows that could not be scrolled clear of the add button.
 - 2026-12-25: `CupertinoSliverNavigationBar` hides its border at rest only when it knows the page color. Outside a `CupertinoPageScaffold`, wrap it in `CupertinoPageScaffoldBackgroundColor`.
 - 2026-12-25: `ErrorState` adds the page gutter itself. Inside `PageScaffold` pass `gutter: false`.
+- 2026-12-25: A raw Escape handler on a sheet runs before Flutter closes a field's cut and paste menu. Close the menu first. A `DismissIntent` does not help on iOS: it stops at the sheet's `Scaffold`.
+- 2026-12-25: Run a new golden with `TZ=UTC` too. A page that shows a session time reads the device zone unless the test overrides `zoneConverterProvider`.

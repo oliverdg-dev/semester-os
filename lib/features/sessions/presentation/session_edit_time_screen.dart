@@ -58,28 +58,21 @@ class SessionEditTimeScreen extends ConsumerWidget {
     } else if (!sessions.hasValue) {
       body = const DelayedProgress();
     } else if (session == null) {
-      body = const _Notice(SessionCopy.gone, SessionCopy.goneHint);
+      body = const EmptyStatePage(
+        headline: SessionCopy.gone,
+        message: SessionCopy.goneHint,
+      );
     } else if (!SessionAllows.of(session, nowMs).editTime) {
       final failure = const SessionTransitionFailure();
-      body = _Notice(failure.userMessage, 'Error code ${failure.code}');
+      body = EmptyStatePage(
+        headline: failure.userMessage,
+        message: 'Error code ${failure.code}',
+      );
     } else {
       return _EditForm(session: session);
     }
     return DetailScaffold(title: SessionCopy.editTimeTitle, body: body);
   }
-}
-
-class _Notice extends StatelessWidget {
-  const _Notice(this.headline, this.message);
-
-  final String headline;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: Space.gutterCompact),
-    child: EmptyState(headline: headline, message: message),
-  );
 }
 
 class _EditForm extends ConsumerStatefulWidget {

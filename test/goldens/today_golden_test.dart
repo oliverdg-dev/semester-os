@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/app.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/time/zone_converter.dart';
 
+import '../fixtures/seed_semester.dart';
+import '../support/fake_zones.dart';
 import '../support/load_fonts.dart';
 import '../support/pump_app.dart';
 import '../support/today_ui.dart';
@@ -43,7 +46,15 @@ void main() {
       tester.platformDispatcher.platformBrightnessTestValue = brightness;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       final db = await testDatabase(tester, seed: true);
-      await pumpApp(tester, width: 360, height: 900, database: db);
+      // Manila and the seed's own instant, so the device's zone is not read.
+      await pumpApp(
+        tester,
+        width: 360,
+        height: 900,
+        database: db,
+        now: SeedSemester.now,
+        overrides: [zoneConverterProvider.overrideWithValue(manila())],
+      );
       await expectLater(
         find.byType(SemesterOsApp),
         matchesGoldenFile('today_tasks_compact_$name.png'),

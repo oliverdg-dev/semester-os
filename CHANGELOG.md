@@ -29,6 +29,8 @@
 - Changed: Android quick add keeps its buttons on one row on most phones; setup buttons are no longer as wide as a tablet.
 - Fixed: on Android phones the last lines of Today and Plan stayed under the add button.
 - Fixed: titles of the iOS "Complete" and "Skip" sheets wrapped inside the bar on small phones, and iOS pages showed a line under the title before you scrolled.
+- Fixed: Escape did nothing in the iOS "Complete", "Skip" and quick add sheets. It now cancels, and never while saving.
+- Fixed: the "Continue" bar of custom study times in Android setup ran to the screen edges, and "session is gone" pages were cut off on very small screens.
 
 ### Phase 5: Rescheduling and insights
 

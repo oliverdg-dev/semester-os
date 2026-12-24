@@ -316,11 +316,8 @@ Waiting for the owner (copy or a documented choice):
 - Skip is red in the "More" menu and plain elsewhere.
 
 Noted by QA, older than this batch:
-- iOS Complete and Skip sheets ignore Escape.
-- Android setup, custom times: the "Continue" bar runs edge to edge, with "Step 2 of 4" against the edge.
-- Session detail and Edit time overflow at 320x480, text 3.0, when Retry finds the session gone.
-- Tasks at 320x568, text 3.0, with session bar and snackbar: a row's "More" button is partly under the add button.
-- No golden yet for quick add, session sheets, snackbars, error states, recovery, About, and iOS Today, Plan, Settings and timer.
+- Tasks at 320x568, text 3.0, with session bar and snackbar: 42 to 102 dp is left for the page and the add button overlaps the app bar. More room under the list does not help; the session bar or the snackbar would have to be shorter on short windows.
+- `lib/app/app.dart` `_showFocus` reads a disposed focus node when Escape is held in quick add with unsaved text (debug assertion).
 
 ## Phase 7 follow-ups (2026-12-23)
 

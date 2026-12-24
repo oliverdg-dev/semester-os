@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../app/theme/tokens.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
@@ -170,17 +172,27 @@ class OnboardingCustomTimesScreen extends StatelessWidget {
   const OnboardingCustomTimesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => DetailScaffold(
-    title: StudyTimesCopy.title,
-    body: const StudyTimesEditor(goToToday: false),
-    bottomBar: SafeArea(
-      child: OnboardingActions(
-        primaryLabel: OnboardingCopy.continueLabel,
-        onPrimary: () => context.pushNamed(Routes.onboardingRhythm),
-        step: 2,
+  Widget build(BuildContext context) {
+    // The gutter the form page gives the other steps; on iOS the actions take
+    // it themselves.
+    final side = isCupertinoPlatform(Theme.of(context).platform)
+        ? 0.0
+        : pageGutter(context);
+    return DetailScaffold(
+      title: StudyTimesCopy.title,
+      body: const StudyTimesEditor(goToToday: false),
+      bottomBar: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(side, 0, side, Space.lg),
+          child: OnboardingActions(
+            primaryLabel: OnboardingCopy.continueLabel,
+            onPrimary: () => context.pushNamed(Routes.onboardingRhythm),
+            step: 2,
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Step 3: session length and break.

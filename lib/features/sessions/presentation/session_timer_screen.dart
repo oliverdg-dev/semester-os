@@ -125,12 +125,9 @@ class _NoSession extends StatelessWidget {
   const _NoSession();
 
   @override
-  Widget build(BuildContext context) => const SingleChildScrollView(
-    padding: EdgeInsets.symmetric(horizontal: Space.gutterCompact),
-    child: EmptyState(
-      headline: SessionCopy.noSessionHeadline,
-      message: SessionCopy.noSessionMessage,
-    ),
+  Widget build(BuildContext context) => const EmptyStatePage(
+    headline: SessionCopy.noSessionHeadline,
+    message: SessionCopy.noSessionMessage,
   );
 }
 

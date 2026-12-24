@@ -10,6 +10,7 @@ import '../../../core/time/civil_format.dart';
 import '../../../core/widgets/adaptive_dialogs.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/keyboard_focus.dart';
 import 'session_copy.dart';
 
 // The Complete and Skip sheets and the long-session dialog (UX_FLOWS §7). Each
@@ -237,7 +238,10 @@ class _MinutesSheetState extends ConsumerState<_MinutesSheet> {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      EscapeCancels(onCancel: _saving ? null : _cancel, child: _sheet(context));
+
+  Widget _sheet(BuildContext context) {
     final sections = _sections();
     if (_ios(context)) {
       return Semantics(

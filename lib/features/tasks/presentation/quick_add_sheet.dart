@@ -18,6 +18,7 @@ import '../../../core/widgets/adaptive_pickers.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/keyboard_focus.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../settings/domain/planning_defaults.dart';
@@ -447,9 +448,12 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
       if (mounted) widget.session.dragEnabled.value = dragOk;
     });
     final ios = isCupertinoPlatform(Theme.of(context).platform);
-    return UnsavedChangesGuard(
-      hasChanges: _dirty,
-      child: ios ? _ios(context) : _android(context),
+    return EscapeCancels(
+      onCancel: _saving ? null : _cancel,
+      child: UnsavedChangesGuard(
+        hasChanges: _dirty,
+        child: ios ? _ios(context) : _android(context),
+      ),
     );
   }
 
