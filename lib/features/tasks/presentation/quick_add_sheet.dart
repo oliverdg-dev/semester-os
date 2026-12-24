@@ -15,6 +15,7 @@ import '../../../core/time/civil_time.dart';
 import '../../../core/time/clock_provider.dart';
 import '../../../core/widgets/adaptive_dialogs.dart';
 import '../../../core/widgets/adaptive_pickers.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
@@ -525,6 +526,13 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
                         const SizedBox(height: Space.lg),
                         section,
                       ],
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: AppButton.text(
+                          label: QuickAddCopy.moreOptions,
+                          onPressed: _moreOptions,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -544,18 +552,20 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
                     ),
                     child: Wrap(
                       alignment: WrapAlignment.end,
-                      spacing: Space.sm,
+                      // Tight enough for one row from 360 dp.
+                      spacing: Space.xs,
                       runSpacing: Space.sm,
                       children: [
-                        TextButton(
-                          onPressed: _moreOptions,
-                          child: const Text(QuickAddCopy.moreOptions),
-                        ),
                         TextButton(
                           onPressed: _cancel,
                           child: Text(_cancelLabel),
                         ),
                         OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Space.lg,
+                            ),
+                          ),
                           onPressed: _saving
                               ? null
                               : () => _save(another: true),

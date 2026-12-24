@@ -7,6 +7,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/time/civil_format.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
+import '../../../core/widgets/subject_swatch.dart';
 import '../../sessions/domain/session_day.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../sessions/presentation/session_status.dart';
@@ -141,11 +142,9 @@ class PlanSessionRow extends StatelessWidget {
     final from = day == null || start.date == day
         ? ''
         : '${formatCivilDate(start.date)}, ';
-    final detail = [
-      '$from${PlanCopy.sessionRange(start, end)} · '
-          '${formatMinutes(session.plannedMinutes)}',
-      ?item?.subject?.name,
-    ].join(' · ');
+    final detail =
+        '$from${PlanCopy.sessionRange(start, end)} · '
+        '${formatMinutes(session.plannedMinutes)}';
     void open() => Routes.openSession(context, session.id);
     return Semantics(
       container: true,
@@ -172,6 +171,8 @@ class PlanSessionRow extends StatelessWidget {
                 detail,
                 style: context.appText.numericSmall.copyWith(color: muted),
               ),
+              if (item?.subject case final subject?)
+                SubjectLine(name: subject.name, colorIndex: subject.colorIndex),
               Wrap(
                 spacing: Space.md,
                 children: [
@@ -212,7 +213,7 @@ class _IconWord extends StatelessWidget {
         Flexible(
           child: Text(
             text,
-            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
         ),
       ],

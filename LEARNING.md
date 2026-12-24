@@ -135,3 +135,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-24: After adding a nested navigator, open every shared page from that tab too. Checks from the other tabs all passed while Settings was broken under Tasks.
 - 2026-12-24: `CupertinoSlidingSegmentedControl` measures its segments at infinite width. Test that each paragraph is as tall as its text needs; comparing it with the control's outer box passes while the label is cut.
 - 2026-12-24: An `InheritedNotifier` holding a bool says nothing when one snackbar replaces another. Notify on every close.
+- 2026-12-25: If a layout change makes an old test fail, find out why before enlarging its window. A taller window hid rows that could not be scrolled clear of the add button.
+- 2026-12-25: `CupertinoSliverNavigationBar` hides its border at rest only when it knows the page color. Outside a `CupertinoPageScaffold`, wrap it in `CupertinoPageScaffoldBackgroundColor`.
+- 2026-12-25: `ErrorState` adds the page gutter itself. Inside `PageScaffold` pass `gutter: false`.

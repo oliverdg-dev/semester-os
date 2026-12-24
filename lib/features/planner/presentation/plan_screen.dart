@@ -167,6 +167,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final Widget state;
     if (failed != null) {
       state = ErrorState(
+        gutter: false,
         error: failed.error!,
         goToToday: true,
         onRetry: () {
@@ -180,6 +181,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     } else if (review.generationFailure != null && !review.hasProposal) {
       // SEM-PLAN-003 (or a database failure): what happened, a way forward.
       state = ErrorState(
+        gutter: false,
         error: review.generationFailure!,
         onRetry: generating ? null : generate,
         onGoToToday: () => goToTabRoot(

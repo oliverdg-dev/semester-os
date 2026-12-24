@@ -6,7 +6,7 @@ colors:
   surface: "#FFFFFF"
   surface-variant: "#EEF0F2"
   divider: "#E3E6EA"
-  outline: "#8A929C"
+  outline: "#838B95"
   text-primary: "#15181C"
   text-secondary: "#4A525C"
   accent: "#0F766E"
@@ -174,7 +174,7 @@ IBM Plex Sans, bundled, for content on both platforms. On iOS, navigation, tab b
 
 ## Elevation & Depth
 
-Flat. Hairlines or a light surface tone separate content. Only sheets, dialogs, the add button and the session bar are raised.
+Flat. Hairlines or a light surface tone separate content. Only sheets, dialogs and the add button are raised; the session bar is flat, with a hairline above it.
 
 ## Shapes
 

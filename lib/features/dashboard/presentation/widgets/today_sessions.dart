@@ -162,18 +162,9 @@ class _SessionTile extends StatelessWidget {
               Text(title, style: theme.textTheme.bodyLarge),
               if (subject != null) ...[
                 const SizedBox(height: Space.xs),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SubjectSwatch(colorIndex: subject!.colorIndex),
-                    const SizedBox(width: Space.xs),
-                    Flexible(
-                      child: Text(
-                        subject!.name,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ),
-                  ],
+                SubjectLine(
+                  name: subject!.name,
+                  colorIndex: subject!.colorIndex,
                 ),
               ],
             ],
@@ -211,12 +202,20 @@ class TodayProgressView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (plannedMinutes > 0) ...[
-            ClipRRect(
-              borderRadius: const BorderRadius.all(Radii.chip),
-              child: LinearProgressIndicator(
-                value: fraction,
-                minHeight: Space.sm,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            // Nothing studied: an empty track reads as a smudge. Its room
+            // stays, so nothing moves with the first minute.
+            Visibility(
+              visible: fraction > 0,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(Radii.chip),
+                child: LinearProgressIndicator(
+                  value: fraction,
+                  minHeight: Space.sm,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                ),
               ),
             ),
             const SizedBox(height: Space.xs),

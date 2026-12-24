@@ -503,7 +503,9 @@ void main() {
         await seedReview(h);
         await h.addTask('Late', date: '2026-10-09');
       });
-      await pumpHome(tester, h, width: 390, height: 1100);
+      // Tall enough that scrolling to the card leaves no button half under
+      // the app bar.
+      await pumpHome(tester, h, width: 390, height: 1140);
       await tester.ensureVisible(find.text('Dismiss'));
       await tester.pumpAndSettle();
       final ios = debugDefaultTargetPlatformOverride == TargetPlatform.iOS;

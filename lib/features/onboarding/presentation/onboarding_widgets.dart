@@ -113,35 +113,43 @@ class OnboardingActions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: _loose(context).add(const EdgeInsets.only(top: Space.lg)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (step != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.sm),
-              child: OnboardingStep(step!),
-            ),
-          if (failure != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.md),
-              child: FieldError(message: failure!),
-            ),
-          AppButton.filled(
-            label: primaryLabel,
-            onPressed: onPrimary,
-            expand: true,
+      // Buttons as wide as a tablet's column are hard to read as buttons.
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Space.timerMaxWidth),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (step != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.sm),
+                  child: OnboardingStep(step!),
+                ),
+              if (failure != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.md),
+                  child: FieldError(message: failure!),
+                ),
+              AppButton.filled(
+                label: primaryLabel,
+                onPressed: onPrimary,
+                expand: true,
+              ),
+              if (secondaryLabel != null) ...[
+                const SizedBox(height: Space.sm),
+                AppButton.text(
+                  label: secondaryLabel!,
+                  onPressed: onSecondary,
+                  expand: true,
+                  flush: false,
+                ),
+              ],
+            ],
           ),
-          if (secondaryLabel != null) ...[
-            const SizedBox(height: Space.sm),
-            AppButton.text(
-              label: secondaryLabel!,
-              onPressed: onSecondary,
-              expand: true,
-              flush: false,
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

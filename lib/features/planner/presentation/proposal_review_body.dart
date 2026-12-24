@@ -16,6 +16,7 @@ import '../../../core/widgets/attention_banner.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../../core/widgets/subject_swatch.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../availability/domain/availability.dart';
 import '../../sessions/application/session_placement.dart';
@@ -831,7 +832,7 @@ class _SessionRow extends StatelessWidget {
     final ios = isCupertinoPlatform(theme.platform);
     final semantic = context.semantic;
     final title = task?.task.title ?? PlanCopy.unknownTask;
-    final subject = task?.subject?.name;
+    final subject = task?.subject;
     final change = firstPlan && item.kind == ChangeKind.added
         ? null
         : PlanCopy.changeLabel(item);
@@ -885,10 +886,7 @@ class _SessionRow extends StatelessWidget {
             ),
           ),
           if (subject != null)
-            Text(
-              subject,
-              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-            ),
+            SubjectLine(name: subject.name, colorIndex: subject.colorIndex),
           Text(
             when,
             semanticsLabel: spokenDurations(spokenText(when)),

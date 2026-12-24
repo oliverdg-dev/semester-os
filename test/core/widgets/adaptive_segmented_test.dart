@@ -177,6 +177,36 @@ void main() {
     }
   }
 
+  // The same control, not remounted, on a narrower window or with one segment
+  // more (a stored value outside the options adds one): it is as tall as a new
+  // one would be.
+  testWidgets('a rebuild at a new width and count measures again', (
+    tester,
+  ) async {
+    final selected = ValueNotifier<int>(0);
+    final two = ['1 h 30 m', '2 h'];
+    final five = ['1 h 30 m', '2 h', '3 h', '4 h', '6 h'];
+    double height() =>
+        tester.getSize(find.byType(AdaptiveSegmentedControl<int>)).height;
+    for (final (what, from, to) in [
+      ('narrower', (two, 390.0), (two, 180.0)),
+      ('wider', (two, 180.0), (two, 390.0)),
+      ('more segments', (two, 320.0), (five, 320.0)),
+      ('fewer segments', (five, 320.0), (two, 320.0)),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, to.$1, to.$2, 1.3, selected);
+      final fresh = height();
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, from.$1, from.$2, 1.3, selected);
+      // Otherwise the case could not fail.
+      expect(height(), isNot(closeTo(fresh, 0.5)), reason: what);
+      await show(tester, to.$1, to.$2, 1.3, selected);
+      expect(height(), closeTo(fresh, 0.5), reason: what);
+      expect(tester.takeException(), isNull, reason: what);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   // The reported case: iPad landscape's 360 dp list pane.
   testWidgets('"Subjects" is whole in the list pane at 3.1', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 3.1;

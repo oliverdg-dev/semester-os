@@ -70,10 +70,15 @@ class PageScaffold extends StatelessWidget {
     final cupertino = isCupertinoPlatform(Theme.of(context).platform);
     final gutter = pageGutter(context);
     final add = addAction;
-    // Room under the last row so the FAB never covers it.
-    final bottom = add != null && !cupertino && add.showFabOnAndroid
-        ? Space.xxxl * 2
-        : Space.xxl;
+    // Room under the last row so a FAB never covers it: the page's own, or the
+    // shell's, which floats over a compact page that has none.
+    final underFab =
+        add != null &&
+        !cupertino &&
+        (add.showFabOnAndroid ||
+            WidthClass.ofSize(MediaQuery.sizeOf(context)) ==
+                WidthClass.compact);
+    final bottom = underFab ? Space.xxxl * 2 : Space.xxl;
     return Scaffold(
       floatingActionButton: add == null || cupertino || !add.showFabOnAndroid
           ? null
@@ -132,10 +137,12 @@ class PageScaffold extends StatelessWidget {
   Widget _iosBar(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     // The bar shares the page color; its separator appears only once content
-    // scrolls under it (HIG).
-    return CupertinoSliverNavigationBar(
+    // scrolls under it (HIG). The bar does that only when told the page color,
+    // as a CupertinoPageScaffold would.
+    final page = Theme.of(context).scaffoldBackgroundColor;
+    final bar = CupertinoSliverNavigationBar(
       largeTitle: Text(title),
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: page,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -167,6 +174,7 @@ class PageScaffold extends StatelessWidget {
         ],
       ),
     );
+    return CupertinoPageScaffoldBackgroundColor(color: page, child: bar);
   }
 
   Widget _materialBar(BuildContext context, double gutter) => SliverAppBar(
@@ -199,7 +207,8 @@ class PageAddAction {
 
   /// False when Android reaches this action elsewhere (the shell's quick-add
   /// button: on Today and Plan, and for tasks on Tasks from 600 dp), so the
-  /// page adds only the iOS "+".
+  /// page adds only the iOS "+". On a compact window the shell's button floats
+  /// over the page, so the page still leaves room for it.
   final bool showFabOnAndroid;
 }
 

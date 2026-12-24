@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/router.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/clock_provider.dart';
@@ -140,6 +141,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         final Widget body;
         if (failed.isNotEmpty) {
           body = ErrorState(
+            gutter: false,
             error: failed.first.error!,
             onRetry: () {
               ref.invalidate(taskListProvider);
@@ -404,7 +406,7 @@ Widget _capped(Widget child) => Align(
   ),
 );
 
-/// The earliest open tasks, read-only; a tap opens the task to edit.
+/// The earliest open tasks; a tap opens the task to edit.
 class _NextDeadlines extends StatelessWidget {
   const _NextDeadlines({required this.items, required this.today});
 
@@ -437,7 +439,22 @@ class _NextDeadlines extends StatelessWidget {
               borderRadius: const BorderRadius.all(Radii.block),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.md),
-                child: TaskSummary(item: item, today: today),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TaskSummary(item: item, today: today),
+                    ),
+                    const SizedBox(width: Space.sm),
+                    // The cue Insights and the weekly review give these rows.
+                    Icon(
+                      isCupertinoPlatform(Theme.of(context).platform)
+                          ? CupertinoIcons.chevron_forward
+                          : Icons.chevron_right,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

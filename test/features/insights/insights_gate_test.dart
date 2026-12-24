@@ -310,9 +310,10 @@ void main() {
         _ios ? CupertinoIcons.exclamationmark_triangle : Icons.warning_amber,
       );
       expect(icon.color, colors.semantic.capacity);
+      // The words are neutral: indigo words read as a link.
       expect(
         tester.widget<Text>(find.text(_sentence(1))).style!.color,
-        colors.semantic.capacity,
+        Theme.of(colors).colorScheme.onSurface,
       );
       await tester.tap(find.text('Add study time'));
       await tester.pumpAndSettle();

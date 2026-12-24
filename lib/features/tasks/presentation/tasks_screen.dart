@@ -87,6 +87,7 @@ class TasksScreen extends ConsumerWidget {
       loading: () => const _Segment.state(DelayedProgress()),
       error: (error, _) => _Segment.state(
         ErrorState(
+          gutter: false,
           error: error,
           goToToday: true,
           onRetry: () => ref.invalidate(taskListProvider),
@@ -171,6 +172,7 @@ class TasksScreen extends ConsumerWidget {
       loading: () => const _Segment.state(DelayedProgress()),
       error: (error, _) => _Segment.state(
         ErrorState(
+          gutter: false,
           error: error,
           goToToday: true,
           onRetry: () => ref.invalidate(subjectSummariesProvider),

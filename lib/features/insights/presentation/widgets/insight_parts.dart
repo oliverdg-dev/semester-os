@@ -141,8 +141,8 @@ class SliverInsightSection extends StatelessWidget {
   }
 }
 
-/// Work beyond the study time there is: the capacity icon and ink (indigo,
-/// never red), steady.
+/// Work beyond the study time there is: the capacity icon (indigo, never red)
+/// beside neutral words, steady.
 class CapacityLine extends StatelessWidget {
   const CapacityLine(this.minutesShort, {super.key});
 
@@ -171,7 +171,8 @@ class CapacityLine extends StatelessWidget {
           child: Text(
             words,
             semanticsLabel: spokenDurations(words),
-            style: theme.textTheme.bodyLarge?.copyWith(color: color),
+            // Neutral words: indigo text reads as a link.
+            style: theme.textTheme.bodyLarge,
           ),
         ),
       ],

@@ -43,6 +43,7 @@ class InsightsScreen extends ConsumerWidget {
         child: AsyncValueView<InsightsFigures>(
           value: value,
           goToToday: true,
+          gutter: false,
           onRetry: () {
             ref
               ..invalidate(taskListProvider)

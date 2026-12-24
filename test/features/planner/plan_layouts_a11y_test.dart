@@ -14,6 +14,8 @@ void main() {
 
   for (final (name, width, height, scale) in [
     ('compact day strip', 360.0, 800.0, 1.0),
+    // Tall enough to judge the whole page at rest, the top included.
+    ('compact day strip, tall', 360.0, 900.0, 1.0),
     ('landscape phone', 852.0, 393.0, 1.0),
     ('medium 3-day grid', 700.0, 1800.0, 1.0),
     ('expanded 7-day grid and tray', 1024.0, 1800.0, 1.0),
@@ -57,6 +59,23 @@ void main() {
           ),
         );
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        if (name == 'compact day strip') {
+          // The last lines start under the FAB, whose colour the contrast
+          // guideline would read as theirs. Judge them scrolled clear, where
+          // they are read.
+          final position = tester
+              .state<ScrollableState>(
+                find
+                    .descendant(
+                      of: find.byType(CustomScrollView),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              )
+              .position;
+          position.jumpTo(position.maxScrollExtent);
+          await tester.pumpAndSettle();
+        }
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         handle.dispose();
       }, variant: bothPlatforms);

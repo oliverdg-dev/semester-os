@@ -168,6 +168,15 @@ class _MinutesSheetState extends ConsumerState<_MinutesSheet> {
 
   void _cancel() => Navigator.of(context).pop(false);
 
+  /// The heading, in the body on both platforms: inside the 44 pt bar it
+  /// wrapped on a narrow phone.
+  Widget _heading() => Semantics(
+    header: true,
+    // Android's bottom sheet names its own route; the Cupertino one does not.
+    namesRoute: _ios(context) ? true : null,
+    child: Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
+  );
+
   List<Widget> _sections() => [
     if (widget.taskTitle != null)
       Padding(
@@ -231,24 +240,39 @@ class _MinutesSheetState extends ConsumerState<_MinutesSheet> {
   Widget build(BuildContext context) {
     final sections = _sections();
     if (_ios(context)) {
-      return Scaffold(
-        appBar: CupertinoNavigationBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          leading: BarTextButton(
-            label: SessionCopy.cancel,
-            onPressed: _saving ? null : _cancel,
+      return Semantics(
+        scopesRoute: true,
+        explicitChildNodes: true,
+        child: Scaffold(
+          appBar: CupertinoNavigationBar(
+            automaticallyImplyLeading: false,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            leading: BarTextButton(
+              label: SessionCopy.cancel,
+              onPressed: _saving ? null : _cancel,
+            ),
+            trailing: BarTextButton(
+              label: widget.saveLabel,
+              onPressed: _saving ? null : _save,
+            ),
           ),
-          middle: Text(widget.title),
-          trailing: BarTextButton(
-            label: widget.saveLabel,
-            onPressed: _saving ? null : _save,
+          body: FormPage(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.lg,
+                  Space.lg,
+                  Space.lg,
+                  Space.sm,
+                ),
+                child: _heading(),
+              ),
+              ...sections,
+            ],
           ),
         ),
-        body: FormPage(children: sections),
       );
     }
-    final theme = Theme.of(context);
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -269,13 +293,7 @@ class _MinutesSheetState extends ConsumerState<_MinutesSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        widget.title,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                    ),
+                    _heading(),
                     for (final section in sections) ...[
                       const SizedBox(height: Space.lg),
                       section,

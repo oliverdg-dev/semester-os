@@ -24,6 +24,11 @@
 - Fixed: on wide windows the Plan could open on a session you had set aside instead of the next one.
 - Fixed: Tab could get stuck beside an empty task list on wide windows.
 - Changed: on wider Android windows "Quick add" is the only add button for tasks, and messages use the full width.
+- Changed: subject colors show on every session list, and a planned session's status is quieter than its time.
+- Changed: field borders are easier to see in light mode, and a warning about too much work no longer looks like a link.
+- Changed: Android quick add keeps its buttons on one row on most phones; setup buttons are no longer as wide as a tablet.
+- Fixed: on Android phones the last lines of Today and Plan stayed under the add button.
+- Fixed: titles of the iOS "Complete" and "Skip" sheets wrapped inside the bar on small phones, and iOS pages showed a line under the title before you scrolled.
 
 ### Phase 5: Rescheduling and insights
 

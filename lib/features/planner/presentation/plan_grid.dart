@@ -747,11 +747,16 @@ class _Block extends StatelessWidget {
         (narrow ? theme.textTheme.labelMedium : theme.textTheme.bodySmall)!
             .copyWith(color: ink);
     final subjectStyle = theme.textTheme.labelSmall!;
+    // The time is the title's size, never louder than it.
+    final timeStyle = context.appText.numericSmall.copyWith(
+      fontSize: titleStyle.fontSize,
+      height: titleStyle.height,
+    );
     double lineOf(TextStyle style) =>
         scaler.scale(style.fontSize!) * (style.height ?? 1.2);
     final titleLine = lineOf(titleStyle);
     final subjectLine = lineOf(subjectStyle);
-    final room = math.max(0.0, height - lineOf(context.appText.numericSmall));
+    final room = math.max(0.0, height - lineOf(timeStyle));
 
     // The title takes up to two lines first, then the subject, then the title
     // takes what is left.
@@ -797,7 +802,7 @@ class _Block extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text(time, style: context.appText.numericSmall),
+                    child: Text(time, style: timeStyle),
                   ),
                 ),
               ],

@@ -51,9 +51,13 @@ void main() {
         expect(contrast(p.onAccent, p.accent), greaterThanOrEqualTo(4.5));
       });
 
-      test('interactive outline on surface ≥ 3:1', () {
-        expect(contrast(p.outline, p.surface), greaterThanOrEqualTo(3));
-      });
+      // Controls sit on all three: a selected row's check circle is on
+      // surfaceVariant.
+      for (final b in backgrounds.entries) {
+        test('interactive outline on ${b.key} ≥ 3:1', () {
+          expect(contrast(p.outline, b.value), greaterThanOrEqualTo(3));
+        });
+      }
 
       final containers = {
         'info': (p.info, p.infoContainer),
@@ -176,9 +180,18 @@ void main() {
           );
         });
       }
-      test('outline on surface ≥ 3:1', () {
-        expect(contrast(s.outline, s.surface), greaterThanOrEqualTo(3));
-      });
+      final page = buildTheme(
+        name == 'light' ? Brightness.light : Brightness.dark,
+      ).scaffoldBackgroundColor;
+      for (final b in {
+        'surface': s.surface,
+        'background': page,
+        'surfaceContainerHighest': s.surfaceContainerHighest,
+      }.entries) {
+        test('outline on ${b.key} ≥ 3:1', () {
+          expect(contrast(s.outline, b.value), greaterThanOrEqualTo(3));
+        });
+      }
     });
   }
 }

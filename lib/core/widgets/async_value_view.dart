@@ -15,19 +15,25 @@ class AsyncValueView<T> extends StatelessWidget {
     required this.data,
     this.onRetry,
     this.goToToday = false,
+    this.gutter = true,
   });
 
   final AsyncValue<T> value;
   final Widget Function(T value) data;
   final VoidCallback? onRetry;
   final bool goToToday;
+  final bool gutter;
 
   @override
   Widget build(BuildContext context) {
     return value.when(
       data: data,
-      error: (error, _) =>
-          ErrorState(error: error, onRetry: onRetry, goToToday: goToToday),
+      error: (error, _) => ErrorState(
+        error: error,
+        onRetry: onRetry,
+        goToToday: goToToday,
+        gutter: gutter,
+      ),
       loading: () => const DelayedProgress(),
     );
   }

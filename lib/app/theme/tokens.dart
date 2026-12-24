@@ -79,7 +79,7 @@ class AppPalette {
     surface: Color(0xFFFFFFFF),
     surfaceVariant: Color(0xFFEEF0F2),
     divider: Color(0xFFE3E6EA),
-    outline: Color(0xFF8A929C),
+    outline: Color(0xFF838B95),
     textPrimary: Color(0xFF15181C),
     textSecondary: Color(0xFF4A525C),
     accent: Color(0xFF0F766E),
@@ -171,7 +171,8 @@ abstract final class Space {
   /// stop at 640 dp on wide windows).
   static const double sheetMaxWidth = 640;
 
-  /// Maximum width of the session timer's centered panel (RESPONSIVE_DESIGN §2).
+  /// Maximum width of the session timer's centered panel (RESPONSIVE_DESIGN §2)
+  /// and of onboarding's buttons.
   static const double timerMaxWidth = 560;
 
   /// Minimum height of an iOS list row and of every iOS tap target (HIG 44 pt).

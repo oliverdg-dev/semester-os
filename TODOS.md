@@ -299,12 +299,28 @@
 ## Android device pass (2026-12-24)
 
 - One frame of overlap between a snackbar and a page's FAB, with a screen reader on or right after a window resize. Accepted: a fix means measuring the bar during layout.
-- Two test gaps: the segmented control rebuilt at a new width (`_RenderSegmentHeight.update` without `markNeedsLayout` survives), and the retry when a snackbar is measured late.
 - At 568x320 dp and text 1.3 with a paused session, about 35 dp is left for the page. Smallest change: a one-line session bar on windows under 480 dp high.
 - Insights says "Your open work fits in your study time." on the same screen as "1 task has 7 h 35 m of work not planned yet." The owner is asked whether to hide the first.
 - A set-aside session planned for tomorrow is listed today as "Planned · Pinned", with no sign of the minutes already studied.
 - A very long plain snackbar at text 3.0 on 320 or 360 dp, or in 844x390 landscape, throws "Floating SnackBar presented off screen" (older than this batch).
 - The Android launch screen still shows the Flutter logo (Phase 9).
+
+## Design audit (2026-12-25)
+
+Waiting for the owner (copy or a documented choice):
+- Delete dialog says "0 study sessions and 0 m of tracked time" for a task with none.
+- Review: "About 1 h 30 m more than your study time before Fri 16 Oct" is unclear; a day over the limit is listed under "Doesn't fit" even when everything fits.
+- Overdue rows repeat the date; the form deadline reads "Due Fri 16 Oct, end of day" above an "End of day" switch.
+- Session detail shows "18:00 to 19:00", the lists "18:00–19:00".
+- Setup says "Welcome" above "Welcome to SemesterOS".
+- Skip is red in the "More" menu and plain elsewhere.
+
+Noted by QA, older than this batch:
+- iOS Complete and Skip sheets ignore Escape.
+- Android setup, custom times: the "Continue" bar runs edge to edge, with "Step 2 of 4" against the edge.
+- Session detail and Edit time overflow at 320x480, text 3.0, when Retry finds the session gone.
+- Tasks at 320x568, text 3.0, with session bar and snackbar: a row's "More" button is partly under the add button.
+- No golden yet for quick add, session sheets, snackbars, error states, recovery, About, and iOS Today, Plan, Settings and timer.
 
 ## Phase 7 follow-ups (2026-12-23)
 
