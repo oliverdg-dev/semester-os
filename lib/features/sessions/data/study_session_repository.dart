@@ -35,6 +35,12 @@ class StudySessionRepository {
   final Clock _clock;
   final IdGenerator _ids;
 
+  /// The ids of tasks that are not deleted, as a subquery.
+  JoinedSelectStatement<$TasksTable, TaskRow> get _liveTaskIds =>
+      _db.selectOnly(_db.tasks)
+        ..addColumns([_db.tasks.id])
+        ..where(_db.tasks.deletedAt.isNull());
+
   /// Every live session of a live task, by planned start then id. Sessions of
   /// a deleted task never appear (they are tombstoned with it, and a stray row
   /// would still be hidden).
@@ -48,11 +54,8 @@ class StudySessionRepository {
   );
 
   SimpleSelectStatement<$StudySessionsTable, StudySessionRow> _allQuery() {
-    final liveTasks = _db.selectOnly(_db.tasks)
-      ..addColumns([_db.tasks.id])
-      ..where(_db.tasks.deletedAt.isNull());
     return _db.selectLive(_db.studySessions)
-      ..where((s) => s.taskId.isInQuery(liveTasks))
+      ..where((s) => s.taskId.isInQuery(_liveTaskIds))
       ..orderBy([
         (s) => OrderingTerm.asc(s.plannedStart),
         (s) => OrderingTerm.asc(s.plannedEnd),
@@ -136,14 +139,11 @@ class StudySessionRepository {
       });
 
   /// Live planned sessions that begin at or after [fromUtcMs] and inside
-  /// `[windowStartUtcMs, windowEndUtcMs)`. When [replaceableOnly] is true only
-  /// the ones an accepted proposal replaces ([StudySession.planMayReplace]; the
-  /// scheduler treats the others as busy time, SCHEDULING_ALGORITHM §4).
+  /// `[windowStartUtcMs, windowEndUtcMs)`.
   Future<List<StudySession>> plannedFrom(
     int fromUtcMs, {
     required int windowStartUtcMs,
     required int windowEndUtcMs,
-    bool replaceableOnly = false,
   }) async {
     final query = _db.selectLive(_db.studySessions)
       ..where(
@@ -158,15 +158,6 @@ class StudySessionRepository {
         (s) => OrderingTerm.asc(s.plannedEnd),
         (s) => OrderingTerm.asc(s.id),
       ]);
-    if (replaceableOnly) {
-      query.where(
-        (s) =>
-            s.isPinned.equals(false) &
-            s.isAdHoc.equals(false) &
-            s.startedAt.isNull() &
-            s.accumulatedSeconds.equals(0),
-      );
-    }
     return [for (final r in await query.get()) sessionFromRow(r)];
   }
 
@@ -193,12 +184,10 @@ class StudySessionRepository {
   }
 
   SimpleSelectStatement<$StudySessionsTable, StudySessionRow> _liveQuery() {
-    final liveTasks = _db.selectOnly(_db.tasks)
-      ..addColumns([_db.tasks.id])
-      ..where(_db.tasks.deletedAt.isNull());
     return _db.selectLive(_db.studySessions)..where(
       (s) =>
-          s.status.isIn(['active', 'paused']) & s.taskId.isInQuery(liveTasks),
+          s.status.isIn(['active', 'paused']) &
+          s.taskId.isInQuery(_liveTaskIds),
     );
   }
 
@@ -419,13 +408,10 @@ class StudySessionRepository {
   }
 
   SimpleSelectStatement<$StudySessionsTable, StudySessionRow> _plannedQuery() {
-    final liveTasks = _db.selectOnly(_db.tasks)
-      ..addColumns([_db.tasks.id])
-      ..where(_db.tasks.deletedAt.isNull());
     return _db.selectLive(_db.studySessions)..where(
       (s) =>
           s.status.equals(SessionStatus.planned.name) &
-          s.taskId.isInQuery(liveTasks),
+          s.taskId.isInQuery(_liveTaskIds),
     );
   }
 
@@ -466,13 +452,20 @@ class StudySessionRepository {
             ),
           );
           final original = byId[action.sessionId]!;
-          await insertInTransaction(
+          final tail = await insertInTransaction(
             NewStudySession(
               taskId: original.taskId,
               plannedStart: tailStart,
               plannedEnd: tailEnd,
               isPinned: original.isPinned,
             ),
+          );
+          // The same plan, not a newer one: a later createdAt would answer
+          // earlier missed sessions (unresolvedMissed).
+          await (_db.update(
+            _db.studySessions,
+          )..where((s) => s.id.equals(tail.id))).write(
+            StudySessionsCompanion(createdAt: Value(original.createdAt)),
           );
       }
     }
@@ -574,12 +567,10 @@ class StudySessionRepository {
 
   /// The live session row, hidden when the session or its task is deleted.
   Future<StudySessionRow> _requireLiveRow(String id) async {
-    final liveTasks = _db.selectOnly(_db.tasks)
-      ..addColumns([_db.tasks.id])
-      ..where(_db.tasks.deletedAt.isNull());
     final row =
-        await (_db.selectLive(_db.studySessions)
-              ..where((s) => s.id.equals(id) & s.taskId.isInQuery(liveTasks)))
+        await (_db.selectLive(
+              _db.studySessions,
+            )..where((s) => s.id.equals(id) & s.taskId.isInQuery(_liveTaskIds)))
             .getSingleOrNull();
     if (row == null) throw const NotFoundFailure();
     return row;

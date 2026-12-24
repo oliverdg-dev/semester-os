@@ -9,7 +9,6 @@ import '../../../core/time/clock_provider.dart';
 import '../../../core/time/recompute_service.dart';
 import '../../availability/domain/availability.dart';
 import '../../dashboard/domain/next_action.dart' show unresolvedMissed;
-import '../../sessions/domain/session_timing.dart';
 import '../../sessions/domain/study_session.dart';
 import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/task.dart';
@@ -28,10 +27,11 @@ import 'plan_providers.dart';
 ///   once a plan exists (sessions still ahead);
 /// - sessions: skipped, a significant effort difference and "Study now" over a
 ///   planned session come from `SessionService` through [raise];
-/// - missed: a planned session whose end passed since the last evaluation
-///   ([evaluateMissed], run on every recompute: resume, date or zone change,
-///   timer tick), and at start every unresolved one ([unresolvedMissed], the
-///   rule Today uses), so those that slipped while the app was closed count.
+/// - missed: a planned session whose end passed
+///   ([evaluateMissed], run at start, on every task list emission and on every
+///   recompute: resume, date or zone change, timer tick): every unresolved one
+///   of an open task ([unresolvedMissed], the rule Today uses) that no Accept
+///   has answered, so those that slipped while the app was closed count.
 ///
 /// Nothing else raises it: a theme, notification or planning-default change,
 /// a task's title, a session starting or pausing, and a plan Accept do not.
@@ -50,7 +50,6 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
   Map<String, Task>? _tasks;
   Set<String>? _windows;
   Set<String>? _busy;
-  late int _missedBaselineMs;
 
   /// Bumped on every build, Accept and clear: a read that began before is
   /// dropped.
@@ -61,8 +60,6 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
 
   @override
   PlanAttention build() {
-    final clock = ref.watch(clockProvider);
-    _missedBaselineMs = clock.now().toUtc().millisecondsSinceEpoch;
     _epoch++;
     // A reason that could not be stored still shows in this run; log why.
     ref.watch(appDatabaseProvider).onReasonNotStored = ref
@@ -106,11 +103,10 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     }
   }
 
-  /// Takes what Accept left in the table. Sessions missed up to now are part
-  /// of the accepted plan. When the read fails the banner stays as it is.
+  /// Takes what Accept left in the table. When the read fails the banner stays
+  /// as it is.
   Future<void> _afterAccept() async {
     final epoch = ++_epoch;
-    _missedBaselineMs = _nowMs();
     final meanwhile = _meanwhile = <AttentionReason>{};
     try {
       final stored = await readAttention(ref.read(appDatabaseProvider));
@@ -123,38 +119,6 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     } finally {
       // A newer Accept's read owns the set now; leave it.
       if (identical(_meanwhile, meanwhile)) _meanwhile = null;
-    }
-  }
-
-  int _nowMs() => ref.read(clockProvider).now().toUtc().millisecondsSinceEpoch;
-
-  /// The sessions that slipped by while the app was closed and that no plan
-  /// has been accepted since.
-  Future<void> _restoreMissed(List<Task> tasks) async {
-    final epoch = _epoch;
-    final now = _missedBaselineMs;
-    final List<StudySession> sessions;
-    final int? answered;
-    try {
-      sessions = await ref.read(studySessionRepositoryProvider).listAll();
-      answered = await readAnswered(ref.read(appDatabaseProvider), now);
-    } on Object catch (error, stack) {
-      if (ref.mounted) ref.read(errorLogProvider).record(error, stack);
-      return;
-    }
-    if (!ref.mounted || epoch != _epoch) return;
-    for (final s in unresolvedMissed(
-      sessions,
-      openTaskIds: {
-        for (final t in tasks)
-          if (!t.isCompleted) t.id,
-      },
-      nowUtcMs: now,
-    )) {
-      if (answered != null && s.plannedEnd.millisecondsSinceEpoch <= answered) {
-        continue;
-      }
-      raise(AttentionKind.sessionMissed, s.id);
     }
   }
 
@@ -186,43 +150,60 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
   void clear() {
     if (!ref.mounted) return;
     _epoch++;
-    _missedBaselineMs = _nowMs();
     if (state.needsAttention) state = const PlanAttention();
   }
 
-  /// Raises [AttentionKind.sessionMissed] for each planned session whose end
-  /// passed since the last evaluation (derived from the clock, ±1 minute
-  /// exact). Run on every recompute.
+  /// Raises [AttentionKind.sessionMissed] for each planned session that slipped
+  /// by (derived from the clock, ±1 minute exact): [unresolvedMissed] over the
+  /// open tasks, minus what an Accept answered. Tasks are read from the
+  /// database, so it does not depend on what the task stream has delivered.
   Future<void> evaluateMissed() async {
+    final epoch = _epoch;
     final now = ref.read(clockProvider).now().toUtc().millisecondsSinceEpoch;
-    final from = _missedBaselineMs;
-    final sessions = await ref.read(studySessionRepositoryProvider).listAll();
-    if (!ref.mounted) return;
-    for (final s in missedSessions(sessions, now)) {
-      if (s.plannedEnd.millisecondsSinceEpoch >= from) {
-        raise(AttentionKind.sessionMissed, s.id);
-      }
+    final List<StudySession> sessions;
+    final Set<String> open;
+    final int? answered;
+    try {
+      sessions = await ref.read(studySessionRepositoryProvider).listAll();
+      open = {
+        for (final i in await ref.read(taskRepositoryProvider).listAll())
+          if (!i.task.isCompleted) i.task.id,
+      };
+      answered = await readAnswered(ref.read(appDatabaseProvider), now);
+    } on Object catch (error, stack) {
+      if (ref.mounted) ref.read(errorLogProvider).record(error, stack);
+      return;
     }
-    _missedBaselineMs = now;
+    if (!ref.mounted || epoch != _epoch) return;
+    for (final s in unresolvedMissed(
+      sessions,
+      openTaskIds: open,
+      nowUtcMs: now,
+    )) {
+      if (answered != null && s.plannedEnd.millisecondsSinceEpoch <= answered) {
+        continue;
+      }
+      raise(AttentionKind.sessionMissed, s.id);
+    }
   }
 
   void _onTasks(List<Task> tasks) {
     final before = _tasks;
     _tasks = {for (final t in tasks) t.id: t};
-    if (before == null) {
-      unawaited(_restoreMissed(tasks));
-      return;
+    if (before != null) {
+      for (final r in taskChanges(before, tasks)) {
+        raise(r.kind, r.subjectId);
+      }
     }
-    for (final r in taskChanges(before, tasks)) {
-      raise(r.kind, r.subjectId);
-    }
+    // The first emission is the start; a later one may have reopened a task.
+    unawaited(evaluateMissed());
   }
 
   void _onWindows(List<StudyWindow> windows) {
     final now = windowFingerprint(windows);
     final before = _windows;
     _windows = now;
-    if (before != null && !_equal(before, now)) {
+    if (before != null && !setEquals(before, now)) {
       unawaited(_raiseIfPlan(AttentionKind.availabilityChanged));
     }
   }
@@ -231,7 +212,7 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     final now = busyFingerprint(busy);
     final before = _busy;
     _busy = now;
-    if (before != null && !_equal(before, now)) {
+    if (before != null && !setEquals(before, now)) {
       unawaited(_raiseIfPlan(AttentionKind.busyTimeChanged));
     }
   }
@@ -245,9 +226,6 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     final now = ref.read(clockProvider).now().millisecondsSinceEpoch;
     if (planExists(sessions, now)) raise(kind);
   }
-
-  bool _equal(Set<String> a, Set<String> b) =>
-      a.length == b.length && a.containsAll(b);
 }
 
 final planAttentionProvider =

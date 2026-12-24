@@ -68,37 +68,26 @@ void main() {
     test('no sessions: 0 %, nothing tracked', () {
       final p = progress(0, 120);
       expect(p.fraction, 0);
-      expect(p.percent, 0);
       expect(p.hasTrackedTime, isFalse);
     });
 
     test('half way, exactly done, and over 100 %', () {
       expect(progress(60, 120).fraction, 0.5);
-      expect(progress(60, 120).percent, 50);
-      final done = progress(120, 120);
-      expect((done.fraction, done.percent), (1.0, 100));
+      expect(progress(120, 120).fraction, 1.0);
       final over = progress(180, 120);
       expect(over.fraction, 1.0, reason: 'the bar never passes full');
-      expect(over.percent, 150, reason: 'the number tells the truth');
     });
 
     test('a zero or invalid estimate never divides by zero', () {
       for (final estimate in [0, -5]) {
         final p = progress(45, estimate);
         expect(p.fraction, 0);
-        expect(p.percent, 0);
         expect(p.fraction.isNaN, isFalse);
       }
     });
 
     test('negative tracked minutes read as none', () {
       expect(progress(-10, 120).fraction, 0);
-      expect(progress(-10, 120).percent, 0);
-    });
-
-    test('percent rounds to the nearest whole number', () {
-      expect(progress(1, 3).percent, 33);
-      expect(progress(2, 3).percent, 67);
     });
 
     test('milestones are counted separately and never move the bar', () {
@@ -224,7 +213,6 @@ void main() {
         60,
         reason: '50 + 10; planned and deleted excluded',
       );
-      expect(item.progress.percent, 50);
       final detail = (await h.tasks.findDetail(t.id))!;
       expect(detail.trackedMinutes, 60);
       expect(detail.progress.fraction, 0.5);
@@ -248,7 +236,6 @@ void main() {
         actualMinutes: 90,
       );
       final item = (await h.tasks.listAll()).single;
-      expect(item.progress.percent, 150);
       expect(item.progress.fraction, 1.0);
     });
 
@@ -293,7 +280,7 @@ void main() {
       final item = (await h.tasks.listAll()).single;
       expect(item.task.id, t.id);
       expect(
-        item.progress.percent,
+        item.progress.fraction,
         0,
         reason: 'checked milestones add no minutes',
       );

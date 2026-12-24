@@ -14,6 +14,8 @@ import 'package:semester_os/features/planner/domain/plan_attention.dart';
 import 'package:semester_os/features/sessions/application/session_providers.dart';
 import 'package:semester_os/features/sessions/application/session_service.dart';
 import 'package:semester_os/features/subjects/domain/subject.dart';
+import 'package:semester_os/features/tasks/application/task_providers.dart';
+import 'package:semester_os/features/tasks/data/task_repository.dart';
 import 'package:semester_os/features/tasks/domain/task.dart';
 import 'package:semester_scheduler/semester_scheduler.dart'
     show TaskPriority, TaskType;
@@ -21,6 +23,14 @@ import 'package:semester_scheduler/semester_scheduler.dart'
 import '../../support/plan_harness.dart';
 
 const _day = '2026-10-14';
+
+/// The task list stream never delivers: tasks have not loaded yet.
+class _SilentTasks extends TaskRepository {
+  _SilentTasks(super.db, {required super.clock});
+
+  @override
+  Stream<List<TaskListItem>> watchAll() => const Stream.empty();
+}
 
 void main() {
   group('isSignificantDifference', () {
@@ -174,9 +184,10 @@ void main() {
     /// loop).
     Future<void> settle() => pumpEventQueue(times: 80);
 
-    Future<void> open() async {
+    Future<void> open({TaskRepository? tasks}) async {
       container = ProviderContainer(
         overrides: [
+          if (tasks != null) taskRepositoryProvider.overrideWithValue(tasks),
           appDatabaseProvider.overrideWithValue(h.db),
           clockProvider.overrideWithValue(h.clock),
           zoneConverterProvider.overrideWithValue(h.zone),
@@ -631,6 +642,92 @@ void main() {
           expect(state().needsAttention, isFalse);
         },
       );
+    });
+
+    group('missed sessions of completed tasks', () {
+      PlanAttentionNotifier notifier() =>
+          container.read(planAttentionProvider.notifier);
+
+      Future<bool> missStored() async =>
+          (await readAttention(h.db))
+              .any((r) => r.kind == AttentionKind.sessionMissed);
+
+      /// 09:00 to 10:00; now is 10:00 (not yet missed).
+      Future<String> session() async {
+        final s = await h.addSession(task.id, _day, 9, 0);
+        await settle();
+        return s.id;
+      }
+
+      Iterable<AttentionReason> missed() =>
+          state().reasons.where((r) => r.kind == AttentionKind.sessionMissed);
+
+      test('an open task raises it', () async {
+        final id = await session();
+        h.setLocalNow(_day, 10, 1);
+        await notifier().evaluateMissed();
+        await settle();
+        expect(missed(), [AttentionReason(AttentionKind.sessionMissed, id)]);
+        expect(await missStored(), isTrue);
+      });
+
+      test('a completed task raises nothing and stores nothing, also after '
+          'a restart', () async {
+        await session();
+        await h.tasks.complete(task.id);
+        await settle();
+        h.setLocalNow(_day, 10, 1);
+        await notifier().evaluateMissed();
+        await settle();
+        expect(missed(), isEmpty);
+        expect(await missStored(), isFalse);
+
+        container.dispose();
+        await open();
+        expect(missed(), isEmpty);
+        expect(await missStored(), isFalse);
+      });
+
+      test('reopened before the end passes: raised', () async {
+        await session();
+        await h.tasks.complete(task.id);
+        await h.tasks.reopen(task.id);
+        await settle();
+        h.setLocalNow(_day, 10, 1);
+        await notifier().evaluateMissed();
+        expect(missed(), hasLength(1));
+      });
+
+      test('reopened after the end passed: raised at once, and the same '
+          'after a restart', () async {
+        await session();
+        await h.tasks.complete(task.id);
+        await settle();
+        h.setLocalNow(_day, 10, 1);
+        await notifier().evaluateMissed();
+        await h.tasks.reopen(task.id);
+        await settle();
+        expect(missed(), hasLength(1));
+        final before = state().reasons.toSet();
+
+        container.dispose();
+        await open();
+        expect(state().reasons.toSet(), before);
+      });
+
+      for (final done in [false, true]) {
+        test('tasks not loaded yet: ${done ? 'a completed' : 'an open'} task '
+            'is judged from the database', () async {
+          await session();
+          if (done) await h.tasks.complete(task.id);
+          await settle();
+          h.setLocalNow(_day, 10, 1);
+          container.dispose();
+          await open(tasks: _SilentTasks(h.db, clock: h.clock));
+          await notifier().evaluateMissed();
+          expect(missed(), hasLength(done ? 0 : 1));
+        });
+      }
     });
 
     group('Accept clears it', () {

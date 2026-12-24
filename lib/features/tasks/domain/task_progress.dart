@@ -22,12 +22,6 @@ final class TaskProgress {
     return ratio > 1 ? 1 : ratio;
   }
 
-  /// Whole percent of the estimate tracked; above 100 when the student studied
-  /// more than estimated. 0 when there is no estimate.
-  int get percent => estimatedMinutes <= 0 || trackedMinutes <= 0
-      ? 0
-      : (trackedMinutes * 100 / estimatedMinutes).round();
-
   bool get hasTrackedTime => trackedMinutes > 0;
   bool get hasMilestones => milestonesTotal > 0;
 

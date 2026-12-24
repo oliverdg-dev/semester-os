@@ -328,7 +328,7 @@ void main() {
       expect((await h.sessions.setPinned(s.id, true)).isPinned, isTrue);
     });
 
-    test('the SQL filter and the rule agree', () async {
+    test('only a session never begun may be replaced', () async {
       final (:h, :essay) = await _student();
       await _parked(h, essay);
       await _parked(h, essay, hour: 18, minute: 15, seconds: 0);
@@ -337,13 +337,6 @@ void main() {
       await h.addSession(essay, '2026-10-14', 17, 0, pinned: true);
       await h.addSession(essay, '2026-10-14', 18, 0, adHoc: true);
       final plain = await h.addSession(essay, '2026-10-14', 19, 0);
-      final sql = await h.sessions.plannedFrom(
-        h.now.millisecondsSinceEpoch,
-        windowStartUtcMs: h.ms('2026-10-13', 0),
-        windowEndUtcMs: h.ms('2026-10-20', 0),
-        replaceableOnly: true,
-      );
-      expect([for (final s in sql) s.id], [plain.id]);
       expect(
         [
           for (final s in await h.sessions.listAll())

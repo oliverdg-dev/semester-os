@@ -76,14 +76,6 @@ Future<(int session, int breaks, int limit, String theme)> storedChoices(
 GoRouter routerOf(WidgetTester tester) =>
     GoRouter.of(tester.element(find.byType(Scaffold).first));
 
-/// Walks the default path to the daily limit step: Get started, Continue on
-/// the study times (presets already ticked by the caller), Continue on the
-/// session length.
-Future<void> toLimitsStep(WidgetTester tester) async {
-  await tapText(tester, OnboardingCopy.continueLabel);
-  await tapText(tester, OnboardingCopy.continueLabel);
-}
-
 /// The first-run walk up to the study times step.
 Future<void> getStarted(WidgetTester tester) async {
   await tapText(tester, OnboardingCopy.getStarted);

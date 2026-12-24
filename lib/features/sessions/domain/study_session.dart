@@ -67,7 +67,7 @@ final class StudySession {
   /// The one rule for what an accepted plan may delete and replace: a planned
   /// session nobody pinned, started or created with "Study now". The pin alone
   /// does not protect studied time (installed databases hold unpinned parked
-  /// rows). `StudySessionRepository.plannedFrom` repeats it in SQL.
+  /// rows).
   bool get planMayReplace =>
       status == SessionStatus.planned && !isPinned && !isAdHoc && !hasBegun;
 

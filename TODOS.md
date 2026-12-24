@@ -318,6 +318,20 @@ Noted by QA:
 - Android at 568x320 dp with a session bar and a snackbar: the add button reaches into the app bar. Smallest step: hide it there while the snackbar shows.
 - Session bar in a short window, 280 dp wide and text under 1.0: long minutes wrap a little early (`_ShortText`, use at least 1 for the text scale). No test turns on bold text, which its width measurement handles.
 
+## Repo audit (2026-12-25)
+
+Waiting for the owner:
+- Updating the plan while a session runs or is paused books the same work twice (`effortToSchedule`, SCHEDULING_ALGORITHM §2). Recommended: count the running session as covering its remaining minutes. Decide together with "treat a paused session whose time has passed like a set-aside one".
+- Completing a task that has a set-aside session leaves its studied minutes out of the task and Insights (UX_FLOWS §4, §9). Recommended: count them.
+- "Overdue" means past the deadline time in the plan review and from the next day elsewhere. Recommended: "Past its deadline, so it goes first" in the review.
+- Skip fills in all the elapsed time of a timer left running. Recommended: the number Complete uses.
+- After "Study now" inside a planned session, the part before it shows as slipped by on Today, even when it is a few minutes of the same task. The banner did this before; Today now agrees.
+
+Noted by QA:
+- A clock set back to before the last Accept can raise the banner once, when that plan had no sessions. Closing the review clears it.
+- `evaluateMissed` runs on every task change: about 50 to 70 ms on a Mac (debug) with 2,000 past planned sessions, a history no real student has. The slow part is `unresolvedMissed`.
+- An open app left idle raises a missed session only on a task change, resume, or date or zone change; no timer calls `check(tick: true)`.
+
 ## Phase 7 follow-ups (2026-12-23)
 
 - Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data; handle it in the import.

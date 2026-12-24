@@ -142,3 +142,4 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: Run a new golden with `TZ=UTC` too. A page that shows a session time reads the device zone unless the test overrides `zoneConverterProvider`.
 - 2026-12-25: A wrapper widget that appears only in one layout rebuilds everything under it and drops keyboard focus. Keep the wrapper always and change its value.
 - 2026-12-25: `FittedBox` around text can make it smaller than normal size for people who asked for large text. Test the drawn size, not only that it fits.
+- 2026-12-25: `createdAt` of a session means "the plan it came from" (`unresolvedMissed`). A row made by splitting or copying another must keep the original's `createdAt`.

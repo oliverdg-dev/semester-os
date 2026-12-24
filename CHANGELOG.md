@@ -32,6 +32,7 @@
 - Fixed: Escape did nothing in the iOS "Complete", "Skip" and quick add sheets. It now cancels, and never while saving.
 - Fixed: the "Continue" bar of custom study times in Android setup ran to the screen edges, and "session is gone" pages were cut off on very small screens.
 - Changed: in landscape on a phone, or with very large text, the session bar is lower, so the page keeps more room. A long task name is shortened there; a screen reader still reads it whole.
+- Fixed: "Study now" in the middle of a planned session no longer makes earlier missed sessions disappear from Today, and a missed session of a finished task no longer asks for a new plan.
 
 ### Phase 5: Rescheduling and insights
 

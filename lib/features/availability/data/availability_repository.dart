@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/repository_support.dart';
@@ -51,9 +52,9 @@ class AvailabilityRepository {
     final oldBusy = busyFingerprint(await busyTimes());
     final result = await body();
     final changed = [
-      if (!_same(oldWindows, windowFingerprint(await windows())))
+      if (!setEquals(oldWindows, windowFingerprint(await windows())))
         const AttentionReason(AttentionKind.availabilityChanged),
-      if (!_same(oldBusy, busyFingerprint(await busyTimes())))
+      if (!setEquals(oldBusy, busyFingerprint(await busyTimes())))
         const AttentionReason(AttentionKind.busyTimeChanged),
     ];
     if (changed.isNotEmpty) {
@@ -67,9 +68,6 @@ class AvailabilityRepository {
     }
     return result;
   });
-
-  bool _same(Set<String> a, Set<String> b) =>
-      a.length == b.length && a.containsAll(b);
 
   // Study windows ---------------------------------------------------------
 

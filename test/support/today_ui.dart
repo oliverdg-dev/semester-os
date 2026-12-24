@@ -46,10 +46,6 @@ Future<String> seedEssay(
   }))!;
 }
 
-/// The harness's zone as the app's zone.
-Override zoneOverride(PlanHarness h) =>
-    zoneConverterProvider.overrideWithValue(h.zone);
-
 /// Runs [body] outside the fake-async zone (database writes), then lets the
 /// widgets catch up for one second of fake time.
 Future<T> seed<T>(WidgetTester tester, Future<T> Function() body) async {

@@ -288,13 +288,13 @@ void main() {
         reason: 'the excluded ids are real, distinct rows',
       );
 
-      final replaceable = await h.sessions.plannedFrom(
-        from,
-        windowStartUtcMs: window0,
-        windowEndUtcMs: window1,
-        replaceableOnly: true,
+      expect(
+        {
+          for (final s in all)
+            if (s.planMayReplace) s.id,
+        },
+        {edge.id, inside.id},
       );
-      expect({for (final s in replaceable) s.id}, {edge.id, inside.id});
     },
   );
 }
