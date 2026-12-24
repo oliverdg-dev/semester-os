@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,9 +17,14 @@ import 'working_session_builder.dart';
 /// The mini session bar (UX_FLOWS §7, DESIGN_SYSTEM §7): above the navigation
 /// while a session is running or paused, or parked past its end (which reads
 /// as paused), on every screen but Today and the timer. One row: a status
-/// icon, the task, the studied minutes and Pause or Resume; a tap on the task
-/// opens the timer. It shows nothing when no session is in progress, so it
+/// icon, the task over its studied minutes, and Pause or Resume; a tap on the
+/// task opens the timer. It shows nothing when no session is in progress, so it
 /// takes no room then.
+///
+/// Where the window is short ([WidthClass.compactMaxHeight]), or large text
+/// leaves it too little height, the task and the minutes share one line and the
+/// task is cut with an ellipsis (a screen reader still hears all of it). Minutes
+/// too wide to sit beside the task go under it, each on its own line.
 ///
 /// It reads the same session as Today's next-action block ([workingSession])
 /// and lives in the shell, so it survives navigation; after a restart it is
@@ -25,6 +32,12 @@ import 'working_session_builder.dart';
 /// whole minutes, not every second.
 class MiniSessionBar extends ConsumerWidget {
   static const double _maxHeightShare = 0.35;
+
+  /// Window height each step of text scale needs to keep the two-line bar.
+  static const double _heightPerTextScale = 240;
+
+  /// The short bar cannot hold the task, the minutes and the button at more.
+  static const double _oneLineMaxTextScale = 1.6;
 
   const MiniSessionBar({super.key, required this.onOpen});
 
@@ -51,6 +64,18 @@ class MiniSessionBar extends ConsumerWidget {
         final spoken =
             '${running ? SessionCopy.studying : SessionCopy.paused} '
             '${working.title}, ${spokenDurations(line)}';
+        final height = MediaQuery.sizeOf(context).height;
+        final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final oneLine =
+            height <
+            math.max(
+              WidthClass.compactMaxHeight,
+              _heightPerTextScale * textScale,
+            );
+        final timeStyle = context.appText.numericSmall.copyWith(
+          color: scheme.onSurfaceVariant,
+        );
+        final time = Text(line, style: timeStyle);
         final info = Semantics(
           container: true,
           button: true,
@@ -83,19 +108,23 @@ class MiniSessionBar extends ConsumerWidget {
                     ),
                     const SizedBox(width: Space.md),
                     Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(working.title, style: theme.textTheme.bodyLarge),
-                          Text(
-                            line,
-                            style: context.appText.numericSmall.copyWith(
-                              color: scheme.onSurfaceVariant,
+                      child: oneLine
+                          ? _ShortText(
+                              title: working.title,
+                              minutes: line,
+                              minutesStyle: timeStyle,
+                            )
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  working.title,
+                                  style: theme.textTheme.bodyLarge,
+                                ),
+                                time,
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
                     ),
                   ],
                 ),
@@ -112,7 +141,7 @@ class MiniSessionBar extends ConsumerWidget {
                     ? actions.pause(session.id)
                     : actions.resume(session),
         );
-        return Material(
+        final bar = Material(
           color: scheme.surfaceContainerHigh,
           shape: Border(
             top: BorderSide(color: scheme.outlineVariant, width: 0.5),
@@ -138,7 +167,86 @@ class MiniSessionBar extends ConsumerWidget {
             ),
           ),
         );
+        // Always wrapped: a wrapper that came and went would rebuild the bar
+        // and drop the keyboard focus.
+        return MediaQuery.withClampedTextScaling(
+          maxScaleFactor: oneLine ? _oneLineMaxTextScale : double.infinity,
+          child: bar,
+        );
       },
     );
   }
+}
+
+/// The task and its minutes in a short window: side by side while the minutes
+/// fit their [_timeShare] whole, else one under the other. Minutes wider than
+/// the whole column shrink to it, never under their size at text 1.0: past
+/// that they wrap.
+class _ShortText extends StatelessWidget {
+  const _ShortText({
+    required this.title,
+    required this.minutes,
+    required this.minutesStyle,
+  });
+
+  static const double _timeShare = 0.6;
+
+  final String title;
+  final String minutes;
+  final TextStyle minutesStyle;
+
+  double _minutesWidth(BuildContext context) {
+    var style = DefaultTextStyle.of(context).style.merge(minutesStyle);
+    if (MediaQuery.boldTextOf(context)) {
+      style = style.copyWith(fontWeight: FontWeight.bold);
+    }
+    final painter = TextPainter(
+      text: TextSpan(text: minutes, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final task = Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodyLarge,
+      );
+      final time = Text(minutes, style: minutesStyle);
+      if (_minutesWidth(context) <= constraints.maxWidth * _timeShare) {
+        return Row(
+          children: [
+            Expanded(child: task),
+            const SizedBox(width: Space.sm),
+            time,
+          ],
+        );
+      }
+      final size = minutesStyle.fontSize!;
+      final textScale = MediaQuery.textScalerOf(context).scale(size) / size;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          task,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: constraints.maxWidth * textScale,
+              ),
+              child: time,
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }

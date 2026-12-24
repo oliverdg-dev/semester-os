@@ -299,7 +299,6 @@
 ## Android device pass (2026-12-24)
 
 - One frame of overlap between a snackbar and a page's FAB, with a screen reader on or right after a window resize. Accepted: a fix means measuring the bar during layout.
-- At 568x320 dp and text 1.3 with a paused session, about 35 dp is left for the page. Smallest change: a one-line session bar on windows under 480 dp high.
 - Insights says "Your open work fits in your study time." on the same screen as "1 task has 7 h 35 m of work not planned yet." The owner is asked whether to hide the first.
 - A set-aside session planned for tomorrow is listed today as "Planned · Pinned", with no sign of the minutes already studied.
 - A very long plain snackbar at text 3.0 on 320 or 360 dp, or in 844x390 landscape, throws "Floating SnackBar presented off screen" (older than this batch).
@@ -315,9 +314,9 @@ Waiting for the owner (copy or a documented choice):
 - Setup says "Welcome" above "Welcome to SemesterOS".
 - Skip is red in the "More" menu and plain elsewhere.
 
-Noted by QA, older than this batch:
-- Tasks at 320x568, text 3.0, with session bar and snackbar: 42 to 102 dp is left for the page and the add button overlaps the app bar. More room under the list does not help; the session bar or the snackbar would have to be shorter on short windows.
-- `lib/app/app.dart` `_showFocus` reads a disposed focus node when Escape is held in quick add with unsaved text (debug assertion).
+Noted by QA:
+- Android at 568x320 dp with a session bar and a snackbar: the add button reaches into the app bar. Smallest step: hide it there while the snackbar shows.
+- Session bar in a short window, 280 dp wide and text under 1.0: long minutes wrap a little early (`_ShortText`, use at least 1 for the text scale). No test turns on bold text, which its width measurement handles.
 
 ## Phase 7 follow-ups (2026-12-23)
 

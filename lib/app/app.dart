@@ -59,10 +59,12 @@ class _SemesterOsAppState extends ConsumerState<SemesterOsApp> {
     }
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
+        // Focus first: a node that lost it may have lost its widget too (a
+        // held Escape closes the question it has just opened), and asking a
+        // gone widget for its box asserts.
+        if (!node.hasPrimaryFocus) return;
         final box = node.context?.findRenderObject();
-        if (node.hasPrimaryFocus && box != null && box.attached) {
-          box.showOnScreen();
-        }
+        if (box != null && box.attached) box.showOnScreen();
       })
       ..ensureVisualUpdate();
   }

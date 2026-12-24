@@ -141,6 +141,7 @@ void main() {
       WidgetTester tester, {
       required String state,
       double width = 360,
+      double height = 800,
     }) async {
       final h = todayHarness();
       final task = await seedEssay(tester, h);
@@ -152,7 +153,7 @@ void main() {
           await h.addSession(task, '2026-10-14', 16, 0);
         });
       }
-      await pumpToday(tester, h, width: width, height: 800);
+      await pumpToday(tester, h, width: width, height: height);
     }
 
     // The mini session bar over a page that does not show the session itself.
@@ -171,6 +172,18 @@ void main() {
         );
       });
     }
+
+    // A landscape phone: the bar is one line.
+    golden('session_bar_short', (tester) async {
+      await today(tester, state: 'active', width: 844, height: 390);
+      await tapAndSettle(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Tasks'),
+        ),
+      );
+    });
 
     golden('session_edit_time', (tester) async {
       final h = todayHarness();

@@ -31,6 +31,7 @@
 - Fixed: titles of the iOS "Complete" and "Skip" sheets wrapped inside the bar on small phones, and iOS pages showed a line under the title before you scrolled.
 - Fixed: Escape did nothing in the iOS "Complete", "Skip" and quick add sheets. It now cancels, and never while saving.
 - Fixed: the "Continue" bar of custom study times in Android setup ran to the screen edges, and "session is gone" pages were cut off on very small screens.
+- Changed: in landscape on a phone, or with very large text, the session bar is lower, so the page keeps more room. A long task name is shortened there; a screen reader still reads it whole.
 
 ### Phase 5: Rescheduling and insights
 

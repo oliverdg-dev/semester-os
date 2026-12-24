@@ -140,3 +140,5 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: `ErrorState` adds the page gutter itself. Inside `PageScaffold` pass `gutter: false`.
 - 2026-12-25: A raw Escape handler on a sheet runs before Flutter closes a field's cut and paste menu. Close the menu first. A `DismissIntent` does not help on iOS: it stops at the sheet's `Scaffold`.
 - 2026-12-25: Run a new golden with `TZ=UTC` too. A page that shows a session time reads the device zone unless the test overrides `zoneConverterProvider`.
+- 2026-12-25: A wrapper widget that appears only in one layout rebuilds everything under it and drops keyboard focus. Keep the wrapper always and change its value.
+- 2026-12-25: `FittedBox` around text can make it smaller than normal size for people who asked for large text. Test the drawn size, not only that it fits.

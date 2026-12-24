@@ -296,6 +296,48 @@ void main() {
       expect(typed(tester), 'Essay');
     }, variant: bothPlatforms);
 
+    // The key repeat closes the question it just opened, so the focus listener
+    // meets a node whose widget is already gone.
+    Future<void> holdEscape(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.escape);
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a held Escape never reads a focus node that is gone', (
+      tester,
+    ) async {
+      await openSheet(tester);
+      await tester.enterText(find.byType(EditableText).first, 'Essay');
+      await tester.pump();
+      await holdEscape(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(QuickAddForm), findsOneWidget);
+      expect(typed(tester), 'Essay');
+    }, variant: bothPlatforms);
+
+    testWidgets('a held Escape after the menu and the question', (
+      tester,
+    ) async {
+      await openSheet(tester);
+      await tester.enterText(find.byType(EditableText).first, 'Essay');
+      await tester.pump();
+      await showMenu(tester);
+      await escape(tester);
+      await escape(tester);
+      await escape(tester);
+      await tester.longPress(find.byType(EditableText).first);
+      await tester.pumpAndSettle();
+      await holdEscape(tester);
+      expect(tester.takeException(), isNull);
+      expect(typed(tester), 'Essay');
+    }, variant: bothPlatforms);
+
     testWidgets('after Done on the title and the date picker', (tester) async {
       await openSheet(tester);
       await tester.enterText(find.byType(EditableText).first, 'Essay');
