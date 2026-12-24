@@ -12,6 +12,7 @@
 - Changed: screen readers hear "45 minutes", not "45 m", across the app, and the timer says how far over the plan you are. Names you typed are read as typed.
 - Changed: with Reduce Motion on, iOS pages open without sliding.
 - Changed: the "beyond your study time" figure is rounded up ("About 67 h"), and a day over the limit has a broken bar, not only another color.
+- Fixed: a scrolled list could go blank or jump to the top when the system text size grew.
 - Fixed: text and buttons cut off at large text sizes (iOS tab bar, Android navigation drawer, quick add), and content under a notch in landscape.
 
 ### Phase 5: Rescheduling and insights

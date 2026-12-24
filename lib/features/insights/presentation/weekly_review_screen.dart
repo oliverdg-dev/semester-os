@@ -9,6 +9,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../../core/widgets/reading_width_sliver.dart';
 import '../../planner/application/plan_providers.dart';
 import '../../planner/presentation/plan_actions.dart';
 import '../../sessions/application/session_providers.dart';
@@ -225,7 +226,7 @@ class _Review extends ConsumerWidget {
                 slivers: [
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(gutter, 0, gutter, Space.lg),
-                    sliver: SliverConstrainedCrossAxis(
+                    sliver: SliverReadingWidth(
                       maxExtent: Space.maxContentWidth,
                       sliver: SliverMainAxisGroup(
                         slivers: [

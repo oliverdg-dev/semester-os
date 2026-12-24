@@ -126,3 +126,4 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-24: An opaque fill hides the ink focus highlight. Give the control its own transparent `Material`.
 - 2026-12-24: iOS Reduce Motion reaches no `AnimationController`; Android "Remove animations" does.
 - 2026-12-24: A `SafeArea` test can pass because `ListTile` guards itself. Check every text on the page, and plant the defect.
+- 2026-12-24: Do not put `SliverConstrainedCrossAxis` around a lazy list: it drops `scrollOffsetCorrection` (Flutter 3.47.7). Use `SliverReadingWidth`. A layout assertion can be the late effect of an earlier frame, so check the first frame for blank content too.

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import 'reading_width_sliver.dart';
 
 /// Page frame for a top-level destination (DESIGN_SYSTEM §7 PageHeader):
 /// - iOS: a large title that collapses to an inline title on scroll, with
@@ -90,7 +91,7 @@ class PageScaffold extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(gutter, 0, gutter, bottom),
               sliver: fullWidth
                   ? SliverMainAxisGroup(slivers: _content(context))
-                  : SliverConstrainedCrossAxis(
+                  : SliverReadingWidth(
                       maxExtent: Space.maxContentWidth,
                       sliver: SliverMainAxisGroup(slivers: _content(context)),
                     ),

@@ -283,7 +283,6 @@
 
 ## Accessibility batch (QA, 2026-12-24)
 
-- Next to investigate, medium, also on `c643d0e`, debug assertion `_debugRelayoutBoundaryAlreadyMarkedNeedsLayout`: window 850x900, Tasks tab, open "Memory quiz", type in the title, drag the list pane up 400 px, then text scale 3.0, 1.0, 3.0, 1.0 with `pumpAndSettle` after each. Fails on both platforms; on iOS 3.0 then 1.0 is enough. The width does not change, so the list does not move between panes. Without the scroll or the open form it passes. Eight text size changes on the iPad simulator did not show it. The effect in release builds is unknown.
 - The iOS date and time wheels take no keyboard focus (`CupertinoDatePicker` has none): the keyboard reaches Cancel and Done only.
 - iOS sheets, dialogs and the segmented control still animate under Reduce Motion.
 - `AdaptiveAlert` crashes if a caller passes a disabled action; none does.
