@@ -37,6 +37,19 @@ void main() {
     const PlanChangedFailure(),
     const PlanTimePassedFailure(),
     const PlanGenerationFailure(),
+    const BackupTooLargeFailure(),
+    const BackupNotBackupFailure(),
+    const BackupDamagedFailure(),
+    const BackupNewerFailure(2),
+    const BackupSubjectLinkFailure(),
+    const BackupSessionLinkFailure(),
+    const BackupMilestoneLinkFailure(),
+    const BackupDuplicateFailure(),
+    const BackupStudyTimeFailure(),
+    const BackupLiveSessionsFailure(),
+    const BackupTooLongFailure(),
+    const BackupValueFailure(),
+    const BackupExportFailure(),
   ];
 
   final source = File('lib/core/errors/failure.dart').readAsStringSync();
@@ -80,11 +93,9 @@ void main() {
   test("each row's user message is the class's user message", () {
     final rows = errorRows();
     for (final f in failures) {
-      expect(
-        rows[f.code]![1],
-        '"${f.userMessage}"',
-        reason: '${f.runtimeType} (${f.code})',
-      );
+      // The one message with a number in it.
+      final row = rows[f.code]![1].replaceAll('{n}', '2');
+      expect(row, '"${f.userMessage}"', reason: '${f.runtimeType} (${f.code})');
     }
   });
 

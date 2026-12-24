@@ -143,3 +143,5 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: A wrapper widget that appears only in one layout rebuilds everything under it and drops keyboard focus. Keep the wrapper always and change its value.
 - 2026-12-25: `FittedBox` around text can make it smaller than normal size for people who asked for large text. Test the drawn size, not only that it fits.
 - 2026-12-25: `createdAt` of a session means "the plan it came from" (`unresolvedMissed`). A row made by splitting or copying another must keep the original's `createdAt`.
+- 2026-12-25: Before writing a validation rule for data the app made, generate states through the app's own repositories and check they all pass. "No overlapping sessions" looked obvious and would have blocked real backups.
+- 2026-12-25: "The validator accepts it" is not "the app survives it". Load accepted extremes into the app's reads and actions; bounds that fit the type (int, year 9999) still overflow sums and break date math.

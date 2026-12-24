@@ -22,21 +22,21 @@ Status: initial catalogue from Phase 0 (2026-10-12). Codes are added as features
 | SEM-SESSION-003 | edit time | "That overlaps another session." | overlap with another live session (planned, running, paused, completed or skipped; a finished session blocks the time it really ran, a parked one its planned slot). The form names the session and the time, and says when it was set aside (UX_FLOWS §6) | Pick another time |
 | SEM-SESSION-004 | edit time | "That's outside your study times." | not wholly inside the enabled study times of the day(s) it touches, or inside a busy time | Pick another time or change study times |
 | SEM-SESSION-005 | any session action | "That session can't do that right now." | the session's state does not allow the action (complete or skip a finished session, resume a running one, edit the time of, unpin or remove a started one); a stale screen | Nothing to do; the screen reloads |
-| SEM-BACKUP-001 | import | "This file is too large to be a SemesterOS backup." | file > 10 MB | Choose the right file |
-| SEM-BACKUP-002 | import | "This file isn't a SemesterOS backup." | not JSON, or no `schemaVersion` | Choose a backup made by SemesterOS |
-| SEM-BACKUP-003 | import | "This backup file is damaged." | malformed JSON | Use another backup |
+| SEM-BACKUP-001 | import | "This file is too large to be a SemesterOS backup." | file > 10 MB (checked before parsing) | Choose the right file |
+| SEM-BACKUP-002 | import | "This file isn't a SemesterOS backup." | not JSON, not a JSON object, or no whole-number `schemaVersion` of 1 or more | Choose a backup made by SemesterOS |
+| SEM-BACKUP-003 | import | "This backup file is damaged." | starts like a backup but cannot be read (broken or cut off, invalid UTF-8, nested too deep), or a list or row is missing or of the wrong kind | Use another backup |
 | SEM-BACKUP-004 | import | "This backup is from a newer SemesterOS (format {n}). Update the app, then try again." | `schemaVersion` higher than supported | Update the app |
 | SEM-BACKUP-005 | import | "This backup has a task linked to a missing subject." | dangling task → subject reference | Use another backup |
 | SEM-BACKUP-006 | import | "This backup has a session linked to a missing task." | dangling session → task reference | Use another backup |
 | SEM-BACKUP-007 | import | "This backup has a milestone linked to a missing task." | dangling milestone → task reference | Use another backup |
 | SEM-BACKUP-008 | import | "This backup contains duplicate records." | duplicate ids | Use another backup |
-| SEM-BACKUP-009 | import | "This backup has an invalid study time." | `endMinute ≤ startMinute` | Use another backup |
-| SEM-BACKUP-010 | import | "This backup has overlapping study sessions." | overlapping sessions | Use another backup |
+| SEM-BACKUP-009 | import | "This backup has an invalid study time." | `endMinute ≤ startMinute`, or study times of one day that overlap or are more than six | Use another backup |
+| SEM-BACKUP-010 | import | "This backup has overlapping study sessions." | not raised: the app itself writes overlapping sessions (ARCHITECTURE §11); the code stays reserved | none |
 | SEM-BACKUP-011 | import | "This backup has more than one session in progress." | > 1 active/paused session | Use another backup |
-| SEM-BACKUP-012 | import | "This backup has a field that's too long." | string length limit exceeded | Use another backup |
-| SEM-BACKUP-013 | import | "This backup has an unknown value." | invalid enum or date | Use another backup |
+| SEM-BACKUP-012 | import | "This backup has a field that's too long." | string length limit exceeded (ids: 64) | Use another backup |
+| SEM-BACKUP-013 | import | "This backup has an unknown value." | a wrong type, a null or missing required value, an unknown choice, an impossible date, a number or date out of range, a session planned for more than 48 hours, an id of `new`, or half a surrogate pair | Use another backup |
 | SEM-BACKUP-014 | import | "Couldn't restore. Your current data is unchanged." | write failed mid-import (rolled back) | Free space and retry |
-| SEM-BACKUP-020 | export | "Backup couldn't be created." | serialized backup failed validation (bug) | Report with diagnostics |
+| SEM-BACKUP-020 | export | "Backup couldn't be created." | serialized backup failed validation (bug), or the database could not be read | Report with diagnostics |
 | SEM-BACKUP-021 | export | "Couldn't save the file." | save dialog or file write failed | Choose another location |
 | SEM-NOTIF-001 | reminders | "Notifications are off. You can turn them on in system settings." | permission denied | Allow notifications in system settings |
 | SEM-NOTIF-002 | reminders | "Some reminders couldn't be scheduled." | platform scheduling failure | Reopen the app; reminders are re-planned |

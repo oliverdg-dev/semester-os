@@ -158,13 +158,19 @@ List<CivilDate> overLimitDays(
     for (final s in sessions)
       if (!_lastBlockDay(s, zone).isBefore(from)) s,
   ];
-  var last = from;
+  // Only the days a block covers can carry minutes. Walking every day up to the
+  // last one would stall on a session dated far ahead (a clock set wrong).
+  final days = <CivilDate>{};
   for (final s in recent) {
-    final day = _lastBlockDay(s, zone);
-    if (day.isAfter(last)) last = day;
+    final last = _lastBlockDay(s, zone);
+    var d = sessionDay(s, zone);
+    if (d.isBefore(from)) d = from;
+    for (; !d.isAfter(last); d = d.addDays(1)) {
+      days.add(d);
+    }
   }
   return [
-    for (var d = from; !d.isAfter(last); d = d.addDays(1))
+    for (final d in days.toList()..sort())
       if (isOverDailyLimit(
         dayLoadMinutes(recent, d, zone, nowUtcMs: nowUtcMs),
         dailyLimitMinutes,

@@ -72,4 +72,43 @@ abstract final class AppLimits {
   /// than this is not worth keeping, so the planned session is superseded
   /// (soft-deleted) instead.
   static const int shortenedSessionMinMinutes = 5;
+
+  // Backup files (ARCHITECTURE §11).
+
+  /// Checked on the bytes, before anything is parsed: 10 MB.
+  static const int backupMaxBytes = 10 * 1024 * 1024;
+
+  /// Longest id in a backup. The app's own ids are 36 characters.
+  static const int backupIdMax = 64;
+
+  /// Deepest nesting a backup may have. The format itself uses 3; the rest is
+  /// room for fields a later build adds.
+  static const int backupMaxDepth = 32;
+
+  // What a backup may hold, so that nothing restored from a file can overflow
+  // or leave the calendar. Years 2 to 9998: a day or a time zone past either
+  // end is still a date Dart and the app can name.
+  static const int backupMinYear = 2;
+  static const int backupMaxYear = 9998;
+
+  /// `DateTime.utc(2)` and the millisecond before `DateTime.utc(9999)`, in UTC
+  /// milliseconds.
+  static const int backupMinInstant = -62104060800000;
+  static const int backupMaxInstant = 253370764799999;
+
+  /// Most studied seconds or recorded minutes: that whole span. Far above
+  /// [actualMinutesMax] on purpose, since a session left running for days
+  /// records its real length.
+  static const int backupMaxSeconds =
+      (backupMaxInstant - backupMinInstant) ~/ 1000;
+  static const int backupMaxMinutes = backupMaxSeconds ~/ 60 + 1;
+
+  /// Positions and counts (milestone order, dismissed suggestions).
+  static const int backupMaxCount = 0x7fffffff;
+
+  /// Longest planned session in a backup: 2 days. The app's own longest comes
+  /// from Edit time, whose end is at most the next day just before the start
+  /// (under 24 hours of wall clock, 25 across a clock change); plans and
+  /// "Study now" stay within [sessionMaxMinutes].
+  static const int plannedSessionMaxMinutes = 48 * 60;
 }

@@ -336,6 +336,10 @@ Noted by QA:
 
 ## Phase 7 follow-ups (2026-12-23)
 
+- Backup: text over 10 MB (about 2,000 tasks with the longest descriptions) cannot be exported and shows SEM-BACKUP-020, which reads like a bug. It needs its own sentence (owner: copy).
+- Backup: a file with tens of thousands of rows is accepted but slow: 8,000 tasks with 8,000 milestones take 4 s to list (no index on `milestones.task_id`), 40,000 missed sessions take 14 s on Today (`unresolvedMissed`). Far beyond real use.
+- Backup: after a clock set back, the exported "plan answered" mark can miss an Accept, so a restored app asks about those missed sessions once more.
+
 - Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data; handle it in the import.
 - Decide whether to refresh the database backup regularly. Today it is written only before a database upgrade, so "Restore from a backup" (which shows its date) can be months old.
 

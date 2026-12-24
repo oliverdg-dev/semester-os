@@ -28,7 +28,7 @@ semester-os/
                               WarningRow/WarningBadge, MiniSessionBar, PrimaryActionButton
     features/
       onboarding/ dashboard/ subjects/ tasks/ planner/ availability/
-      sessions/ insights/ settings/
+      sessions/ insights/ settings/ backup/
         <feature>/presentation/   screens, widgets (no data/ or drift imports)
         <feature>/application/    Riverpod providers, services (PlanService, SessionService, ...)
         <feature>/domain/         entities, value objects, pure rules
@@ -271,11 +271,38 @@ Definitions are in UX_FLOWS §8-9. `features/insights`:
 
 ## 11. Backup format
 
-JSON file, `schemaVersion: 1`, containing non-deleted rows of every table plus settings and calibration (never `lastSuccessfulExportAt` or `backupNudgeDismissedAt` on import). Rules:
-- Export runs the import validator on the serialized JSON before writing; active sessions are normalized to paused.
-- Import: file ≤ 10 MB (checked before parsing); JSON parsed off the UI isolate; whole-file validation (schemaVersion present and supported, enums, ids unique, references resolve, string lengths, `endMinute > startMinute`, no overlapping sessions, at most one live session); confirmation naming what will be replaced (offers export first); replace-all in one transaction; on any failure nothing changes and a coded, plain-language error is shown. After import: notifications re-planned, undo tokens cleared.
-- Schema v2 columns (the format is not built yet): `study_sessions.reasons` is exported with its session as an optional string, and an unreadable one simply shows nothing, so the validator does not reject it. `attention_reasons` is **not** exported; after a replace-all import the table is emptied.
-- A file without `schemaVersion` is rejected as "not a SemesterOS backup"; a higher version is rejected with "made by a newer SemesterOS".
+One JSON object, `schemaVersion: 1`, at most 10 MB (10,485,760 bytes), named `semesteros-backup-YYYY-MM-DD-HHmm.json` for the student's wall clock (`backupFileName`, BD7). Code: `lib/features/backup/` (`domain/` is the typed `BackupDocument`, `encodeBackup` and `decodeBackup`; `data/BackupRepository` reads the database). No screen, file dialog or import write exists yet.
+
+**Versions.** `schemaVersion` counts file formats, not database schemas (now 2). The database can change without the file changing. A new column or field that an older app may safely ignore stays in format 1 with a default; format 2 is for a change an older app would get wrong.
+
+**Contents.** `exportedAt` (UTC milliseconds, optional, for "this backup from {date}"), the lists `subjects`, `tasks`, `milestones`, `availability`, `availabilityExceptions`, `studySessions` and `estimateCalibration`, and the object `settings`. Keys are the column names in camelCase; instants are UTC milliseconds, civil dates ISO text, enums their names. `planAnsweredAt` (UTC milliseconds, optional) is the one thing taken from `attention_reasons`.
+
+- Exported: every live row and every column except those below. That includes `completedAt`, `isPinned`, `study_sessions.reasons` (an optional string; an unreadable one shows nothing, so its content is not checked) and `settings.onboardingCompletedAt` (without it a restored install would not know first run is over).
+- Never exported: deleted rows and `deletedAt`; `settings.lastSuccessfulExportAt` and `backupNudgeDismissedAt` (facts about the device); `data_version` (a counter of this file's changes); the other rows of `attention_reasons` (what the plan on this device has not answered, and the weekly review dismissal); `segmentStartedAt` (below).
+- `planAnsweredAt` is when a plan was last accepted or acknowledged (`readAnswered`). Without it a restored install asks again about every session missed before that, including ones an accepted plan could not place anywhere.
+- A running session is written as `paused`, with the running segment added to `accumulatedSeconds` at the export instant (never negative). The device's session keeps running. An `active` session in a file is read as `paused`.
+- No dangling links: milestones and sessions of a deleted task are left out, and a task of a deleted subject has `subjectId: null`.
+- Rows are ordered by id (calibration by task type) and read in one transaction, so the same data gives the same bytes and no write lands between two tables.
+- `test/features/backup/backup_repository_test.dart` compares every column of every table with the file, so a new column or table fails until it is exported or listed as excluded.
+
+**Validation** is one function, `decodeBackup`, pure and safe to run in `Isolate.run`. Export runs it on its own bytes and hands out nothing that fails (SEM-BACKUP-020). In order: size on the bytes (001); nesting deeper than 32 and unreadable text (003 when the file starts with `{`, else 002); not an object, or `schemaVersion` missing, not a whole number or below 1 (002); a higher version (004); a list that is missing or not a list, a row that is not an object (003); field values (013, or 012 for a text over the app's limit, counted in code points; ids at most 64 and not `new`, which is a route; no half surrogate pair in any text, because the database would store another character); study and busy times that do not end after they start (009); duplicate ids or calibration types (008); links to a missing subject, task (005, 006, 007); more than one active or paused session (011); study times of one day that overlap, switched-off ones included, or number more than six (009, the editor's rules; touching is allowed). A UTF-8 byte order mark is accepted. Unknown fields are ignored. Failures carry no text from the file (004 names the format number).
+
+**Ranges.** Whatever passes must be safe for every read the app makes once restored (`backup_extremes_test.dart`), so the bounds in `AppLimits` are tighter than the types:
+
+| Value | Accepted |
+|---|---|
+| instants (`createdAt`, `plannedStart`, `exportedAt`, ...) | `DateTime.utc(2)` to `DateTime.utc(9999)` less 1 ms |
+| `onboardingCompletedAt` | the same upper bound, either sign |
+| civil dates (`deadlineDate`, busy `date`) | years 2 to 9998, so day arithmetic and time zones stay inside 1 to 9999 |
+| `accumulatedSeconds`, `actualMinutes` | 0 to that whole span, in seconds and minutes (far above `actualMinutesMax`: a session left running for days records its real length) |
+| `sortOrder`, `dismissedAtQualifyingCount` | 0 to 2,147,483,647, so adding one cannot wrap |
+| planned session length | at most 48 hours. The app's longest is from Edit time: under 24 hours of wall clock, 25 across a clock change. Plans and "Study now" stay within 180 minutes |
+
+**Sessions may overlap**, and busy times may too, so neither is checked. The first plan had "no overlapping sessions" (SEM-BACKUP-010), but the app itself writes overlapping sessions in ordinary use: "Study now" over a parked session; a session finished before its planned slot, which the next plan then fills; a new plan made after a planned session's start passed; Undo of a deleted task after a new plan used its time. Such a student could never have made a backup. SEM-BACKUP-010 is not raised (`test/features/backup/backup_app_states_test.dart` builds these states).
+
+**Fields that may be left out**, and their value then: `exportedAt`, `planAnsweredAt`, `courseCode`, `subjectId`, `description`, `gradeWeightPct`, `completedAt`, `note`, `startedAt`, `endedAt`, `actualMinutes`, `reasons`, `lastAppliedAt`, `dismissedAtQualifyingCount`, `onboardingCompletedAt`: none (null). `priority` medium; task `status` incomplete; session `status` planned; `isCompleted`, `isPinned`, `isAdHoc` false; `isEnabled` true; `sortOrder`, `accumulatedSeconds` 0; `settings`, any field of it, and `estimateCalibration`: the factory values (`settings.updatedAt`: `exportedAt`, or 0). Every other field is required. A field with a non-null default is refused when it says `null`.
+
+**Import** (not built): JSON parsed off the UI isolate; confirmation naming what will be replaced (offers export first); replace-all in one transaction; on any failure nothing changes and a coded, plain-language error is shown (SEM-BACKUP-014). After import: notifications re-planned, undo tokens cleared, `attention_reasons` emptied except the `planAnsweredAt` mark, and the device's `lastSuccessfulExportAt` and `backupNudgeDismissedAt` kept.
 
 ## 12. Platform notes
 
@@ -308,7 +335,7 @@ UUID ids, `updatedAt` on every row, soft-delete tombstones and a single write pa
 2. Bump `schemaVersion`, write the step in `AppDatabase._upgrade` (only additions so far; keep it one transaction).
 3. `dart run drift_dev make-migrations` (or `schema dump` into `drift_schemas/`) and commit the new snapshot.
 4. Add the generated migration test; run `tool/check.sh`.
-5. Update §5 above and the backup validator if the column is exported.
+5. Update §5 above. Export the column (`lib/features/backup/`, with a default for older files, §11) or list it as excluded in `backup_repository_test.dart`.
 
 **Add a scheduler rule**
 1. Add the rule in `packages/semester_scheduler/lib/src/` with a reason code if it affects output.

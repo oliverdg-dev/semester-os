@@ -203,3 +203,131 @@ final class SessionTransitionFailure extends Failure {
   @override
   String get userMessage => "That session can't do that right now.";
 }
+
+/// The file is over 10 MB.
+final class BackupTooLargeFailure extends Failure {
+  const BackupTooLargeFailure();
+  @override
+  String get code => 'SEM-BACKUP-001';
+  @override
+  String get userMessage => 'This file is too large to be a SemesterOS backup.';
+}
+
+/// Not JSON, or no usable `schemaVersion`.
+final class BackupNotBackupFailure extends Failure {
+  const BackupNotBackupFailure();
+  @override
+  String get code => 'SEM-BACKUP-002';
+  @override
+  String get userMessage => "This file isn't a SemesterOS backup.";
+}
+
+/// Broken JSON, or a part of the file is not what it should be.
+final class BackupDamagedFailure extends Failure {
+  const BackupDamagedFailure();
+  @override
+  String get code => 'SEM-BACKUP-003';
+  @override
+  String get userMessage => 'This backup file is damaged.';
+}
+
+/// A task names a subject that is not in the file.
+final class BackupSubjectLinkFailure extends Failure {
+  const BackupSubjectLinkFailure();
+  @override
+  String get code => 'SEM-BACKUP-005';
+  @override
+  String get userMessage =>
+      'This backup has a task linked to a missing subject.';
+}
+
+/// A session names a task that is not in the file.
+final class BackupSessionLinkFailure extends Failure {
+  const BackupSessionLinkFailure();
+  @override
+  String get code => 'SEM-BACKUP-006';
+  @override
+  String get userMessage =>
+      'This backup has a session linked to a missing task.';
+}
+
+/// A milestone names a task that is not in the file.
+final class BackupMilestoneLinkFailure extends Failure {
+  const BackupMilestoneLinkFailure();
+  @override
+  String get code => 'SEM-BACKUP-007';
+  @override
+  String get userMessage =>
+      'This backup has a milestone linked to a missing task.';
+}
+
+/// Two rows of one table share an id.
+final class BackupDuplicateFailure extends Failure {
+  const BackupDuplicateFailure();
+  @override
+  String get code => 'SEM-BACKUP-008';
+  @override
+  String get userMessage => 'This backup contains duplicate records.';
+}
+
+/// A study or busy time does not end after it starts, or study times of a day
+/// overlap or are more than six.
+final class BackupStudyTimeFailure extends Failure {
+  const BackupStudyTimeFailure();
+  @override
+  String get code => 'SEM-BACKUP-009';
+  @override
+  String get userMessage => 'This backup has an invalid study time.';
+}
+
+/// Two or more sessions are active or paused.
+final class BackupLiveSessionsFailure extends Failure {
+  const BackupLiveSessionsFailure();
+  @override
+  String get code => 'SEM-BACKUP-011';
+  @override
+  String get userMessage =>
+      'This backup has more than one session in progress.';
+}
+
+/// A text is longer than the app allows.
+final class BackupTooLongFailure extends Failure {
+  const BackupTooLongFailure();
+  @override
+  String get code => 'SEM-BACKUP-012';
+  @override
+  String get userMessage => "This backup has a field that's too long.";
+}
+
+/// A wrong type, a null or missing value, an unknown choice, an impossible
+/// date or a number out of range.
+final class BackupValueFailure extends Failure {
+  const BackupValueFailure();
+  @override
+  String get code => 'SEM-BACKUP-013';
+  @override
+  String get userMessage => 'This backup has an unknown value.';
+}
+
+/// The app's own export did not pass validation (a bug).
+final class BackupExportFailure extends Failure {
+  const BackupExportFailure();
+  @override
+  String get code => 'SEM-BACKUP-020';
+  @override
+  String get userMessage => "Backup couldn't be created.";
+}
+
+/// The file was written in a newer backup format.
+final class BackupNewerFailure extends Failure {
+  const BackupNewerFailure(this.format);
+
+  /// The file's `schemaVersion`, a number and nothing else from the file.
+  final int format;
+  @override
+  String get code => 'SEM-BACKUP-004';
+  @override
+  String get userMessage =>
+      'This backup is from a newer SemesterOS (format $format). '
+      'Update the app, then try again.';
+}
