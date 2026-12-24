@@ -158,6 +158,10 @@ abstract final class Space {
   static const double xxl = 32;
   static const double xxxl = 48;
 
+  /// From an Android form field's edge to its text, typed or picked: Material's
+  /// own inset for an outlined text field.
+  static const double fieldInset = lg;
+
   /// Minimum height and width of an Android tap target (Material 48 dp).
   static const double minTarget = 48;
 

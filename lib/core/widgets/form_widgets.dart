@@ -544,9 +544,13 @@ class PickerField extends StatelessWidget {
           borderRadius: const BorderRadius.all(Radii.block),
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.md,
-              vertical: Space.md,
+            // The value starts where typed text does. The border takes a
+            // hairline of the inset.
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              Space.fieldInset - Space.hairline,
+              Space.md,
+              Space.md,
+              Space.md,
             ),
             decoration: BoxDecoration(
               border: Border.all(
