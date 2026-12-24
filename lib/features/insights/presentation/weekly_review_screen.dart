@@ -250,9 +250,21 @@ class _Review extends ConsumerWidget {
               ),
             ),
             if (pinned)
-              Padding(
-                padding: EdgeInsets.fromLTRB(gutter, 0, gutter, Space.lg),
-                child: action(pinned: true),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: theme.colorScheme.outlineVariant),
+                  ),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    gutter,
+                    Space.sm,
+                    gutter,
+                    Space.lg,
+                  ),
+                  child: action(pinned: true),
+                ),
               ),
           ],
         );

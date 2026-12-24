@@ -186,11 +186,17 @@ void main() {
           .getSemantics(find.bySemanticsLabel(RegExp('^Studying Essay, ')))
           .label;
       final first = label();
-      expect(first, 'Studying Essay, 5 m of 1 h. Open the study timer');
+      expect(
+        first,
+        'Studying Essay, 5 minutes of 1 hour. Open the study timer',
+      );
       await elapse(tester, h, const Duration(seconds: 55));
       expect(label(), first, reason: 'seconds are not announced');
       await elapse(tester, h, const Duration(seconds: 5));
-      expect(label(), 'Studying Essay, 6 m of 1 h. Open the study timer');
+      expect(
+        label(),
+        'Studying Essay, 6 minutes of 1 hour. Open the study timer',
+      );
       handle.dispose();
     });
 

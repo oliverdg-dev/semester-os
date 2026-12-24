@@ -36,31 +36,36 @@ class SubjectColorPicker extends StatelessWidget {
               label: AppPalette.subjectNames[i],
               excludeSemantics: true,
               onTap: () => onChanged(i),
-              child: InkResponse(
-                onTap: () => onChanged(i),
-                radius: 28,
-                child: SizedBox.square(
-                  dimension: 48,
-                  child: Center(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors[i],
-                        shape: BoxShape.circle,
-                        border: i == selected
-                            ? Border.all(color: scheme.onSurface, width: 2)
-                            : null,
-                      ),
-                      child: SizedBox.square(
-                        dimension: 32,
-                        child: i == selected
-                            ? Icon(
-                                cupertino
-                                    ? CupertinoIcons.check_mark
-                                    : Icons.check,
-                                size: 18,
-                                color: scheme.surface,
-                              )
-                            : null,
+              // The field's fill is opaque: the focus highlight needs a
+              // surface of its own above it.
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkResponse(
+                  onTap: () => onChanged(i),
+                  radius: 28,
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors[i],
+                          shape: BoxShape.circle,
+                          border: i == selected
+                              ? Border.all(color: scheme.onSurface, width: 2)
+                              : null,
+                        ),
+                        child: SizedBox.square(
+                          dimension: 32,
+                          child: i == selected
+                              ? Icon(
+                                  cupertino
+                                      ? CupertinoIcons.check_mark
+                                      : Icons.check,
+                                  size: 18,
+                                  color: scheme.surface,
+                                )
+                              : null,
+                        ),
                       ),
                     ),
                   ),

@@ -275,40 +275,36 @@ class CheckRow extends StatelessWidget {
       onTap: () => onChanged(!checked),
       excludeSemantics: true,
       child: GroupedRow.content(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          excludeFromSemantics: true,
-          onTap: () => onChanged(!checked),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: Space.iosMinTarget - 2 * Space.sm,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: text.iosBody.copyWith(color: scheme.onSurface),
-                      ),
-                      Text(subtitle, style: text.iosCaption),
-                    ],
-                  ),
+        onTap: () => onChanged(!checked),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: Space.iosMinTarget - 2 * Space.sm,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: text.iosBody.copyWith(color: scheme.onSurface),
+                    ),
+                    Text(subtitle, style: text.iosCaption),
+                  ],
                 ),
-                const SizedBox(width: Space.md),
-                // Always laid out, so the row does not change width.
-                Opacity(
-                  opacity: checked ? 1 : 0,
-                  child: Icon(
-                    CupertinoIcons.check_mark,
-                    size: 20,
-                    color: scheme.primary,
-                  ),
+              ),
+              const SizedBox(width: Space.md),
+              // Always laid out, so the row does not change width.
+              Opacity(
+                opacity: checked ? 1 : 0,
+                child: Icon(
+                  CupertinoIcons.check_mark,
+                  size: 20,
+                  color: scheme.primary,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

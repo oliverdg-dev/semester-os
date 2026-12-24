@@ -73,6 +73,7 @@ Future<void> deleteTaskFlow(
       context,
       title: TaskDeleteCopy.title(task.title),
       message: TaskDeleteCopy.message(impact),
+      spokenMessage: spokenDurations(TaskDeleteCopy.message(impact)),
       confirmLabel: TaskDeleteCopy.confirm,
     );
     if (!ok || !context.mounted) return;

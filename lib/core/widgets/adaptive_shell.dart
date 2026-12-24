@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import 'keyboard_focus.dart';
 import 'undo_snackbar.dart';
 
 /// One top-level destination (docs/UX_FLOWS.md §1) with Material and iOS
@@ -196,7 +197,7 @@ class AdaptiveShell extends StatelessWidget {
           NavigationDrawerDestination(
             icon: Icon(d.icon),
             selectedIcon: Icon(d.selectedIcon),
-            label: Text(d.label),
+            label: Flexible(child: Text(d.label)),
           ),
       ],
     ),
@@ -317,6 +318,14 @@ class _CupertinoShell extends StatelessWidget {
   final Widget child;
   final Widget? sessionBar;
 
+  static const _tabBarMaxTextScale = 1.6;
+
+  /// Flutter's tab bar takes no keyboard focus, so the icon of each item does.
+  Widget _tabIcon(int index, IconData icon) => KeyboardTarget(
+    onActivate: () => onDestinationSelected(index),
+    child: Icon(icon),
+  );
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -326,23 +335,41 @@ class _CupertinoShell extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ?_aboveNavigation(context, sessionBar),
-          CupertinoTabBar(
-            currentIndex: selectedIndex,
-            onTap: onDestinationSelected,
-            activeColor: scheme.primary,
-            inactiveColor: scheme.onSurfaceVariant,
-            backgroundColor: scheme.surface,
-            border: Border(
-              top: BorderSide(color: scheme.outlineVariant, width: 0.5),
-            ),
-            items: [
-              for (final d in shellDestinations)
-                BottomNavigationBarItem(
-                  icon: Icon(d.iosIcon),
-                  activeIcon: Icon(d.iosSelectedIcon),
-                  label: d.label,
+          // The surface reaches the window edges; the items stay clear of side
+          // insets (a notch in landscape).
+          ColoredBox(
+            // Only where there is an inset: elsewhere the bar's own hairline
+            // keeps composing over what it always did.
+            color: MediaQuery.paddingOf(context).horizontal == 0
+                ? Colors.transparent
+                : scheme.surface,
+            child: SafeArea(
+              top: false,
+              bottom: false,
+              // The bar has a fixed height: past this its labels do not fit
+              // (the system's own tab bar does not grow them at all).
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: _tabBarMaxTextScale,
+                child: CupertinoTabBar(
+                  currentIndex: selectedIndex,
+                  onTap: onDestinationSelected,
+                  activeColor: scheme.primary,
+                  inactiveColor: scheme.onSurfaceVariant,
+                  backgroundColor: scheme.surface,
+                  border: Border(
+                    top: BorderSide(color: scheme.outlineVariant, width: 0.5),
+                  ),
+                  items: [
+                    for (final (i, d) in shellDestinations.indexed)
+                      BottomNavigationBarItem(
+                        icon: _tabIcon(i, d.iosIcon),
+                        activeIcon: _tabIcon(i, d.iosSelectedIcon),
+                        label: d.label,
+                      ),
+                  ],
                 ),
-            ],
+              ),
+            ),
           ),
         ],
       ),

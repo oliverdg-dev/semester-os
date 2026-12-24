@@ -128,6 +128,29 @@ TypeEstimate _estimate(
 
 void main() {
   group('copy', () {
+    test('the shortfall is rounded up, never to nothing', () {
+      for (final (minutes, shown) in [
+        (1, 5),
+        (5, 5),
+        (6, 10),
+        (59, 60),
+        (60, 60),
+        (61, 75),
+        (599, 600),
+        (600, 600),
+        (601, 660),
+        (4014, 4020),
+      ]) {
+        expect(InsightsCopy.roundedUp(minutes), shown, reason: '$minutes');
+      }
+      expect(InsightsCopy.shortfall(0), InsightsCopy.fits);
+      expect(
+        InsightsCopy.shortfall(4014),
+        nb('About 67 h of work is beyond your study time.')
+            .replaceAll('About\u00a0', 'About '),
+      );
+    });
+
     test('spoken durations', () {
       for (final (minutes, spoken) in [
         (0, '0 minutes'),
@@ -888,6 +911,45 @@ void main() {
     }
   });
 
+  for (final size in const [Size(400, 500), Size(320, 568), Size(400, 700)]) {
+    testWidgets('a shortfall after Retry at ${size.width.round()}x'
+        '${size.height.round()}: the focused "Open Plan" is on screen', (
+      tester,
+    ) async {
+      final c = _Capacity();
+      await _insights(
+        tester,
+        _full,
+        capacity: c,
+        width: size.width,
+        height: size.height,
+      );
+      final retry = find.text('Retry', skipOffstage: false);
+      await tester.scrollUntilVisible(
+        find.text('Retry'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      Focus.of(tester.element(retry)).requestFocus();
+      await tester.pumpAndSettle();
+      c.short = 360;
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      final button = find.text('Open Plan');
+      expect(
+        FocusManager.instance.primaryFocus,
+        same(Focus.of(tester.element(button))),
+      );
+      final rect = tester.getRect(button);
+      expect(rect.top, greaterThanOrEqualTo(0), reason: '$rect');
+      expect(rect.bottom, lessThanOrEqualTo(size.height), reason: '$rect');
+      // Not under the app bar either.
+      expect(button.hitTestable(), findsOneWidget);
+    }, variant: _both);
+  }
+
   testWidgets('first opened during a recheck, Insights keeps the answer', (
     tester,
   ) async {
@@ -1022,15 +1084,6 @@ void main() {
       testWidgets('the button never moves, $layout at $scale', (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        final report = FlutterError.onError!;
-        FlutterError.onError = (details) {
-          // The shell's own bars at 3.0 in the test font, not this page.
-          final said = details.toString();
-          if (!said.contains('CupertinoTabBar') &&
-              !said.contains('NavigationDrawerDestination')) {
-            report(details);
-          }
-        };
         final c = _Capacity()..gate = Completer<void>();
         await open(tester, c, width: width, height: height);
         final button = find.widgetWithText(
@@ -1064,7 +1117,6 @@ void main() {
         }
         expect(line, findsNothing);
         expect(tester.takeException(), isNull);
-        FlutterError.onError = report;
       }, variant: _both);
     }
 
@@ -1238,13 +1290,6 @@ void main() {
         testWidgets('${width}x$height at $scale', (tester) async {
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          // The iOS tab bar does not fit its labels at 3.0; not this page's.
-          final report = FlutterError.onError!;
-          FlutterError.onError = (details) {
-            if (!details.toString().contains('CupertinoTabBar')) {
-              report(details);
-            }
-          };
           await _insights(
             tester,
             (h) async {
@@ -1330,7 +1375,6 @@ void main() {
           await systemBack(tester);
           await tester.pumpAndSettle();
           await through();
-          FlutterError.onError = report;
         }, variant: _both);
       }
     }

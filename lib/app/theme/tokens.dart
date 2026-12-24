@@ -1,4 +1,3 @@
-import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
 /// Color tokens from docs/DESIGN_SYSTEM.md §2. Contrast ratios are checked by
@@ -187,18 +186,6 @@ abstract final class Radii {
   /// Corners of an iOS inset grouped section (settings and forms on iOS).
   static const group = Radius.circular(10);
   static const sheet = Radius.circular(16);
-}
-
-/// Motion tokens (DESIGN_SYSTEM §6). Callers use [Motion.duration] so reduced
-/// motion turns transitions instant.
-abstract final class Motion {
-  static const short = Duration(milliseconds: 150);
-  static const medium = Duration(milliseconds: 200);
-  static const long = Duration(milliseconds: 250);
-  static const curve = Curves.easeOutCubic;
-
-  static Duration duration(Duration base, {required bool reduceMotion}) =>
-      reduceMotion ? Duration.zero : base;
 }
 
 /// Width classes from docs/RESPONSIVE_DESIGN.md §1.

@@ -164,7 +164,7 @@ void main() {
       final today = tester.getSemantics(
         find.bySemanticsLabel(RegExp('^Mon 12 Oct, today')),
       );
-      expect(today.label, 'Mon 12 Oct, today, 2 sessions, 45 m of study');
+      expect(today.label, 'Mon 12 Oct, today, 2 sessions, 45 minutes of study');
       expect(
         today,
         isSemantics(isSelected: true, isButton: true, hasTapAction: true),
@@ -172,7 +172,7 @@ void main() {
       final tue = tester.getSemantics(
         find.bySemanticsLabel(RegExp('^Tue 13 Oct')),
       );
-      expect(tue.label, 'Tue 13 Oct, 2 sessions, 1 h 45 m of study');
+      expect(tue.label, 'Tue 13 Oct, 2 sessions, 1 hour 45 minutes of study');
       expect(
         tue,
         isSemantics(isSelected: false, isButton: true, hasTapAction: true),

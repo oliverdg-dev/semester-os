@@ -1229,58 +1229,41 @@ void main() {
         testWidgets('$w x $h at text $scale: no overflow, all reachable', (
           tester,
         ) async {
-          // Two overflows at large text predate this layout and show on
-          // every tab: the iOS tab bar, and a 56 dp tile of the Android
-          // drawer (336 dp wide at its widest). Every other one still fails.
-          final report = FlutterError.onError!;
-          FlutterError.onError = (details) {
-            final text = details.toString();
-            if (isIos
-                ? text.contains('CupertinoTabBar')
-                : text.contains('w<=336.0, 0.0<=h<=56.0')) {
-              return;
-            }
-            report(details);
-          };
-          try {
-            final db = await _open(tester, width: w, height: h, scale: scale);
-            expect(tester.takeException(), isNull, reason: 'list');
-            _router(tester).go('/tasks/task/${await _id(tester, db, _quiz)}');
-            await tester.pumpAndSettle();
-            expect(tester.takeException(), isNull, reason: 'form');
-            expect(find.text('Save').hitTestable(), findsOneWidget);
-            final last = find.text('Add milestone');
-            await tester.scrollUntilVisible(
-              last,
-              150,
-              scrollable: find
-                  .descendant(of: _form, matching: find.byType(Scrollable))
-                  .first,
-              maxScrolls: 200,
-            );
-            await tester.ensureVisible(last);
-            await tester.pumpAndSettle();
-            expect(last.hitTestable(), findsOneWidget);
-            expect(tester.takeException(), isNull, reason: 'scrolled');
+          final db = await _open(tester, width: w, height: h, scale: scale);
+          expect(tester.takeException(), isNull, reason: 'list');
+          _router(tester).go('/tasks/task/${await _id(tester, db, _quiz)}');
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'form');
+          expect(find.text('Save').hitTestable(), findsOneWidget);
+          final last = find.text('Add milestone');
+          await tester.scrollUntilVisible(
+            last,
+            150,
+            scrollable: find
+                .descendant(of: _form, matching: find.byType(Scrollable))
+                .first,
+            maxScrolls: 200,
+          );
+          await tester.ensureVisible(last);
+          await tester.pumpAndSettle();
+          expect(last.hitTestable(), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'scrolled');
 
-            final subject = (await rowOf(
-              tester,
-              db,
-              'SELECT id FROM subjects WHERE name = ?',
-              [_subject],
-            ))!['id'];
-            _router(tester).go('/tasks/subject/$subject');
-            await tester.pumpAndSettle();
-            expect(tester.takeException(), isNull, reason: 'subject');
-            expect(find.text('Save').hitTestable(), findsOneWidget);
-            final color = find.bySemanticsLabel(AppPalette.subjectNames.last);
-            await tester.ensureVisible(color);
-            await tester.pumpAndSettle();
-            expect(color.hitTestable(), findsOneWidget);
-            expect(tester.takeException(), isNull, reason: 'subject scrolled');
-          } finally {
-            FlutterError.onError = report;
-          }
+          final subject = (await rowOf(
+            tester,
+            db,
+            'SELECT id FROM subjects WHERE name = ?',
+            [_subject],
+          ))!['id'];
+          _router(tester).go('/tasks/subject/$subject');
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'subject');
+          expect(find.text('Save').hitTestable(), findsOneWidget);
+          final color = find.bySemanticsLabel(AppPalette.subjectNames.last);
+          await tester.ensureVisible(color);
+          await tester.pumpAndSettle();
+          expect(color.hitTestable(), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'subject scrolled');
         }, variant: bothPlatforms);
       }
     }

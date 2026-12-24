@@ -43,7 +43,7 @@ class SettingsScreen extends ConsumerWidget {
     final ios = isCupertinoPlatform(Theme.of(context).platform);
     return DetailScaffold(
       title: 'Settings',
-      body: ListView(
+      body: _SettingsColumn(
         children: [
           SettingsSection(
             tiles: [
@@ -119,7 +119,7 @@ class AboutDiagnosticsScreen extends ConsumerWidget {
     final last = log.last;
     return DetailScaffold(
       title: 'About & diagnostics',
-      body: ListView(
+      body: _SettingsColumn(
         children: [
           SettingsSection(
             header: 'This app',
@@ -162,4 +162,25 @@ class AboutDiagnosticsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A settings list: clear of side insets and no wider than a reading column
+/// (RESPONSIVE_DESIGN §1).
+class _SettingsColumn extends StatelessWidget {
+  const _SettingsColumn({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Align(
+      alignment: AlignmentDirectional.topStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: Space.maxContentWidth),
+        child: ListView(children: children),
+      ),
+    ),
+  );
 }

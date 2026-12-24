@@ -13,6 +13,7 @@ class NextActionBlock extends StatelessWidget {
     super.key,
     required this.headline,
     this.supporting,
+    this.spokenSupporting,
     this.supportingWidget,
     this.detail,
     this.primary,
@@ -23,6 +24,9 @@ class NextActionBlock extends StatelessWidget {
 
   /// The supporting line as text, or [supportingWidget] when it ticks.
   final String? supporting;
+
+  /// What a screen reader says instead of [supporting].
+  final String? spokenSupporting;
   final Widget? supportingWidget;
 
   /// A second line under [supporting] (a date with its distance), on its own
@@ -49,6 +53,7 @@ class NextActionBlock extends StatelessWidget {
         supportingWidget ??
             Text(
               supporting!,
+              semanticsLabel: spokenSupporting,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

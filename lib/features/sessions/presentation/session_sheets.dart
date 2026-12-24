@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/config/app_limits.dart';
+import '../../../core/time/civil_format.dart';
 import '../../../core/widgets/adaptive_dialogs.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
@@ -340,27 +341,34 @@ class _ChoiceRow extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       onTap: onTap,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: const BorderRadius.all(Radii.block),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: ios ? Space.iosMinTarget : 48),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Text(
-                  label,
-                  style: ios
-                      ? context.appText.iosBody
-                      : Theme.of(context).textTheme.bodyLarge,
+      // Its own ink surface: the grouped section's fill would hide the
+      // keyboard focus highlight.
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: const BorderRadius.all(Radii.block),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: ios ? Space.iosMinTarget : Space.minTarget,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
                 ),
-              ),
-            ],
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: ios
+                        ? context.appText.iosBody
+                        : Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -467,14 +475,15 @@ class _LongSessionDialogState extends State<_LongSessionDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(body),
+        // App words only: the task's name is in the title.
+        Text(body, semanticsLabel: spokenDurations(body)),
         const SizedBox(height: Space.md),
         field,
         if (_error != null) FieldError(message: _error!),
       ],
     );
     if (ios) {
-      return CupertinoAlertDialog(
+      return AdaptiveAlert(
         title: Text(title),
         content: content,
         actions: [

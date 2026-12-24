@@ -69,7 +69,7 @@ class TaskTile extends StatelessWidget {
               borderRadius: const BorderRadius.all(Radii.block),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.md),
-                child: TaskSummary(item: item, today: today),
+                child: TaskSummary(item: item, today: today, onFill: selected),
               ),
             ),
           ),
@@ -94,10 +94,18 @@ String overdueSince(CivilDate date) => 'Overdue since ${formatCivilDate(date)}';
 /// Tasks list wraps it with the complete toggle and the menu; Today's "Next
 /// deadlines" shows it read-only.
 class TaskSummary extends StatelessWidget {
-  const TaskSummary({super.key, required this.item, required this.today});
+  const TaskSummary({
+    super.key,
+    required this.item,
+    required this.today,
+    this.onFill = false,
+  });
 
   final TaskListItem item;
   final CivilDate today;
+
+  /// On the selected row's fill, which is the progress track's own color.
+  final bool onFill;
 
   @override
   Widget build(BuildContext context) {
@@ -166,7 +174,7 @@ class TaskSummary extends StatelessWidget {
         ),
         if (item.progress.hasTrackedTime || item.progress.hasMilestones) ...[
           const SizedBox(height: Space.sm),
-          TaskProgressView(progress: item.progress),
+          TaskProgressView(progress: item.progress, onFill: onFill),
         ],
       ],
     );

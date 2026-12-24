@@ -230,48 +230,10 @@ class TapRow extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: ios
-          ? _IosRow(onTap: onTap, child: box)
+          ? GroupedRow.content(onTap: onTap, child: box)
           : InkWell(onTap: onTap, child: box),
     );
   }
-}
-
-/// A grouped row (highlighted across the whole row while pressed) that the
-/// keyboard can also reach.
-class _IosRow extends StatefulWidget {
-  const _IosRow({required this.onTap, required this.child});
-
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  State<_IosRow> createState() => _IosRowState();
-}
-
-class _IosRowState extends State<_IosRow> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) => FocusableActionDetector(
-    actions: {
-      ActivateIntent: CallbackAction<ActivateIntent>(
-        onInvoke: (_) {
-          widget.onTap();
-          return null;
-        },
-      ),
-    },
-    onShowFocusHighlight: (on) => setState(() => _focused = on),
-    child: DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        border: _focused
-            ? Border.all(color: Theme.of(context).colorScheme.primary, width: 2)
-            : null,
-      ),
-      child: GroupedRow.content(onTap: widget.onTap, child: widget.child),
-    ),
-  );
 }
 
 /// A task and when it is due; a tap opens it.
@@ -344,8 +306,7 @@ class OverdueRow extends ConsumerWidget {
         ?item.subject?.name,
         formatDue(task.deadline),
         overdueSince(task.deadline.date),
-        if (progress.hasTrackedTime)
-          spokenDurations(TaskProgressCopy.spoken(progress)),
+        if (progress.hasTrackedTime) TaskProgressCopy.spoken(progress),
         if (progress.hasMilestones) TaskProgressCopy.milestones(progress),
       ].join(', '),
       onTap: onTap,

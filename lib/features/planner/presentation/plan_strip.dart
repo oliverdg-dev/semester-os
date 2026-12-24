@@ -101,12 +101,17 @@ class _Step extends StatelessWidget {
       onTap: onPressed,
       child: Tooltip(
         message: label,
-        child: InkResponse(
-          onTap: onPressed,
-          radius: target / 2,
-          child: SizedBox.square(
-            dimension: target,
-            child: Icon(icon, color: theme.colorScheme.primary),
+        // Its own ink surface: a pinned header's fill would hide the keyboard
+        // focus highlight.
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkResponse(
+            onTap: onPressed,
+            radius: target / 2,
+            child: SizedBox.square(
+              dimension: target,
+              child: Icon(icon, color: theme.colorScheme.primary),
+            ),
           ),
         ),
       ),
@@ -285,12 +290,21 @@ class _DayChip extends StatelessWidget {
                           // Without a height the childless fill is 0 dp tall
                           // (the bar was invisible on devices).
                           heightFactor: 1,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: over
-                                  ? context.semantic.capacity
-                                  : scheme.primary,
-                              borderRadius: const BorderRadius.all(Radii.chip),
+                          // Over the limit is a broken bar too, not only
+                          // another color.
+                          child: CustomPaint(
+                            foregroundPainter: over
+                                ? _Breaks(scheme.surface)
+                                : null,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: over
+                                    ? context.semantic.capacity
+                                    : scheme.primary,
+                                borderRadius: const BorderRadius.all(
+                                  Radii.chip,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -305,4 +319,25 @@ class _DayChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Two gaps that cut a bar into three.
+class _Breaks extends CustomPainter {
+  const _Breaks(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    for (final third in const [1, 2]) {
+      canvas.drawRect(
+        Rect.fromLTWH(size.width * third / 3 - 1, 0, 2, size.height),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Breaks old) => old.color != color;
 }

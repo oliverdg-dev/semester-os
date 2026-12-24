@@ -249,7 +249,19 @@ abstract final class InsightsCopy {
 
   static String shortfall(int value) => value == 0
       ? fits
-      : 'About ${minutes(value)} of work is beyond your study time.';
+      : 'About ${minutes(roundedUp(value))} of work is beyond your study time.';
+
+  /// An "about" figure: rounded up, so it is never zero and never less than
+  /// the real shortfall. To 5 minutes under an hour, to a quarter of an hour
+  /// under 10 hours, then to the whole hour (UX_FLOWS §9).
+  static int roundedUp(int value) {
+    final step = value < 60
+        ? 5
+        : value < 600
+        ? 15
+        : 60;
+    return (value + step - 1) ~/ step * step;
+  }
 }
 
 /// The words of the weekly review and of its card on Today (UX_FLOWS §8).

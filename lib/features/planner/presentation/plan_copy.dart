@@ -43,7 +43,7 @@ abstract final class PlanCopy {
 
   /// "Chem lab report, 1 h 30 m not planned, Chemistry".
   static String trayLabel(String title, int minutes, String? subject) =>
-      [title, '${formatMinutes(minutes)} not planned', ?subject].join(', ');
+      [title, spokenDurations(notPlanned(minutes)), ?subject].join(', ');
 
   /// "1 h 30 m not planned".
   static String notPlanned(int minutes) =>
@@ -93,7 +93,7 @@ abstract final class PlanCopy {
       'nothing planned'
     else ...[
       if (sessions > 0) count(sessions, 'session'),
-      load(plannedMinutes, dailyLimitMinutes),
+      spokenDurations(load(plannedMinutes, dailyLimitMinutes)),
     ],
   ].join(', ');
 

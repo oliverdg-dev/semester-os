@@ -96,12 +96,6 @@ void main() {
       testWidgets('no duration is split, $width at $scale', (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        // The iOS tab bar does not fit its labels at 3.0 on any screen; that
-        // is the shell's, not this page's.
-        final report = FlutterError.onError!;
-        FlutterError.onError = (details) {
-          if (!details.toString().contains('CupertinoTabBar')) report(details);
-        };
         final h = PlanHarness();
         await tester.runAsync(() => _full(h));
         await pumpInsights(tester, h, width: width, height: 9000);
@@ -125,7 +119,6 @@ void main() {
           }
         }
         expect(checked, greaterThan(10));
-        FlutterError.onError = report;
       }, variant: _both);
     }
   }

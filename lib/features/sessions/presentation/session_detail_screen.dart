@@ -434,17 +434,16 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Only the numeric values are the app's own words; a title or a subject
+    // is read as typed.
+    final spoken = '$label, ${numeric ? spokenDurations(value) : value}';
     if (ios) {
-      return GroupedRow(
-        title: label,
-        value: value,
-        semanticLabel: '$label, $value',
-      );
+      return GroupedRow(title: label, value: value, semanticLabel: spoken);
     }
     final theme = Theme.of(context);
     return Semantics(
       container: true,
-      label: '$label, $value',
+      label: spoken,
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

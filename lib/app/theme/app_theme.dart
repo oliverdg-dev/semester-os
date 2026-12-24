@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -241,6 +242,27 @@ ColorScheme schemeFor(Brightness brightness) {
   );
 }
 
+/// The iOS page push, instant while Reduce Motion is on. Android's "Remove
+/// animations" shortens every controller by itself; Flutter reports iOS
+/// Reduce Motion separately and no controller follows it.
+class _ReducibleCupertinoTransitions extends CupertinoPageTransitionsBuilder {
+  const _ReducibleCupertinoTransitions();
+
+  bool get _reduce => WidgetsBinding
+      .instance
+      .platformDispatcher
+      .accessibilityFeatures
+      .reduceMotion;
+
+  @override
+  Duration get transitionDuration =>
+      _reduce ? Duration.zero : super.transitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration =>
+      _reduce ? Duration.zero : super.reverseTransitionDuration;
+}
+
 /// The app theme for [brightness] on [platform] (BD6: iOS follows the HIG,
 /// Android Material 3). Content text uses IBM Plex Sans on both; iOS controls
 /// use the system face.
@@ -357,6 +379,14 @@ ThemeData buildTheme(Brightness brightness, {TargetPlatform? platform}) {
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     materialTapTargetSize: MaterialTapTargetSize.padded,
+    pageTransitionsTheme: cupertino
+        ? const PageTransitionsTheme(
+            builders: {
+              TargetPlatform.iOS: _ReducibleCupertinoTransitions(),
+              TargetPlatform.macOS: _ReducibleCupertinoTransitions(),
+            },
+          )
+        : null,
     extensions: [
       SemanticColors.fromPalette(p),
       AppTextStyles(

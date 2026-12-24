@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../time/civil_format.dart';
+import 'keyboard_focus.dart';
 
 /// A short, mutually exclusive choice shown as a segmented control (BD6): the
 /// iOS sliding segmented control, or a Material 3 `SegmentedButton`. Fills the
@@ -45,22 +47,25 @@ class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
               for (final (value, label) in segments)
                 // At least 44 pt tall: the system control is 32 pt, which
                 // fails the iOS tap-target guideline.
-                value: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: Space.iosMinTarget,
-                  ),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.md,
-                        vertical: Space.sm,
-                      ),
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: kIosSystemFontFamily,
-                          color: theme.colorScheme.onSurface,
+                value: _SegmentFocus(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Space.iosMinTarget,
+                    ),
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.md,
+                          vertical: Space.sm,
+                        ),
+                        child: Text(
+                          label,
+                          semanticsLabel: spokenDurations(label),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: kIosSystemFontFamily,
+                            color: theme.colorScheme.onSurface,
+                          ),
                         ),
                       ),
                     ),
@@ -73,7 +78,10 @@ class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
             expandedInsets: EdgeInsets.zero,
             segments: [
               for (final (value, label) in segments)
-                ButtonSegment<T>(value: value, label: Text(label)),
+                ButtonSegment<T>(
+                  value: value,
+                  label: Text(label, semanticsLabel: spokenDurations(label)),
+                ),
             ],
             selected: {selected},
             onSelectionChanged: (set) => onChanged(set.single),
@@ -84,4 +92,36 @@ class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
       child: SizedBox(width: double.infinity, child: control),
     );
   }
+}
+
+/// The iOS sliding control gives each segment the keyboard focus but draws
+/// nothing for it: a ring around the segment that has it.
+class _SegmentFocus extends StatelessWidget {
+  const _SegmentFocus({required this.child});
+
+  final Widget child;
+
+  /// Whether the keyboard is on the segment this sits in. `Focus.of` finds a
+  /// nearer node of the control's own that never takes the focus.
+  bool _focused(BuildContext context) {
+    final manager = FocusManager.instance;
+    final node = manager.primaryFocus;
+    if (manager.highlightMode != FocusHighlightMode.traditional ||
+        node == null ||
+        node is FocusScopeNode) {
+      return false;
+    }
+    var mine = false;
+    context.visitAncestorElements((e) {
+      mine = e == node.context;
+      return !mine;
+    });
+    return mine;
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: FocusManager.instance,
+    builder: (context, _) => FocusRing(show: _focused(context), child: child),
+  );
 }

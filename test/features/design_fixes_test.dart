@@ -422,7 +422,9 @@ void main() {
       expect(find.text('15 m of 1 h studied today'), findsOneWidget);
       final handle = tester.ensureSemantics();
       expect(
-        tester.getSemantics(find.bySemanticsLabel('15 m of 1 h studied today')),
+        tester.getSemantics(
+          find.bySemanticsLabel('15 minutes of 1 hour studied today'),
+        ),
         isSemantics(value: '25 percent'),
       );
       handle.dispose();

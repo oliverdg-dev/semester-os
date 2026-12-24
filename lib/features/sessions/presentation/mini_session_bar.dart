@@ -50,7 +50,7 @@ class MiniSessionBar extends ConsumerWidget {
         final line = running ? '$studied of $planned' : '$studied so far';
         final spoken =
             '${running ? SessionCopy.studying : SessionCopy.paused} '
-            '${working.title}, $line';
+            '${working.title}, ${spokenDurations(line)}';
         final info = Semantics(
           container: true,
           button: true,

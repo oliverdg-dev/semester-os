@@ -305,6 +305,9 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
                     : warn(),
                 color: capacity,
                 label: PlanCopy.capacityLabel(w, termEnd: termEnd),
+                spokenLabel: spokenDurations(
+                  PlanCopy.capacityLabel(w, termEnd: termEnd),
+                ),
                 detail: w is sched.OverloadedDay
                     ? formatCivilDate(PlanCopy.civil(w.date))
                     : null,
@@ -717,6 +720,7 @@ class _WarningRow extends StatelessWidget {
     required this.color,
     this.title,
     required this.label,
+    this.spokenLabel,
     this.detail,
     this.actionLabel,
     this.onAction,
@@ -727,6 +731,10 @@ class _WarningRow extends StatelessWidget {
   final Color color;
   final String? title;
   final String label;
+
+  /// [label] with its durations in words. Only for the app's own words: a
+  /// conflict label can name a task.
+  final String? spokenLabel;
   final String? detail;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -754,11 +762,15 @@ class _WarningRow extends StatelessWidget {
                   Text(title!, style: theme.textTheme.bodyLarge),
                 // Neutral words: tinted text reads as a link. The icon
                 // carries the level.
-                Text(label, style: theme.textTheme.bodyMedium),
+                Text(
+                  label,
+                  semanticsLabel: spokenLabel,
+                  style: theme.textTheme.bodyMedium,
+                ),
                 if (detail != null)
                   Text(
                     detail!,
-                    semanticsLabel: spokenText(detail!),
+                    semanticsLabel: spokenDurations(spokenText(detail!)),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -879,19 +891,19 @@ class _SessionRow extends StatelessWidget {
             ),
           Text(
             when,
-            semanticsLabel: spokenText(when),
+            semanticsLabel: spokenDurations(spokenText(when)),
             style: context.appText.numericSmall.copyWith(color: muted),
           ),
           if (PlanCopy.before(item) case final was?)
             Text(
               was,
-              semanticsLabel: spokenText(was),
+              semanticsLabel: spokenDurations(spokenText(was)),
               style: context.appText.numericSmall.copyWith(color: muted),
             ),
           if (item.kind != ChangeKind.removed)
             WhyHere(
               reasons: item.reasons,
-              subject: '$title, ${spokenText(when)}',
+              subject: '$title, ${spokenDurations(spokenText(when))}',
             ),
         ],
       ),

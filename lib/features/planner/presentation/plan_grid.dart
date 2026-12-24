@@ -413,7 +413,8 @@ class _DayHeader extends StatelessWidget {
       label: [
         if (isToday) PlanCopy.todayMarker,
         formatCivilDate(date),
-        if (minutes > 0) PlanCopy.load(minutes, dailyLimitMinutes),
+        if (minutes > 0)
+          spokenDurations(PlanCopy.load(minutes, dailyLimitMinutes)),
       ].join(', '),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.sm),

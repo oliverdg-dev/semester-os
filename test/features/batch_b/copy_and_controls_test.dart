@@ -161,7 +161,7 @@ void main() {
         plannedMinutes: 60,
         dailyLimitMinutes: 240,
       ),
-      'Tue 13 Oct, 1 session, 1 h of study',
+      'Tue 13 Oct, 1 session, 1 hour of study',
     );
   });
 

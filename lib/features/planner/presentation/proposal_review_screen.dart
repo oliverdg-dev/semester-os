@@ -69,7 +69,8 @@ class _ProposalReviewScreenState extends ConsumerState<ProposalReviewScreen> {
       },
       child: const DetailScaffold(
         title: PlanCopy.reviewTitle,
-        body: ProposalReviewBody(),
+        // Clear of side insets (the side panel has its own).
+        body: SafeArea(top: false, bottom: false, child: ProposalReviewBody()),
       ),
     );
   }

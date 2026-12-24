@@ -32,6 +32,39 @@ class _SemesterOsAppState extends ConsumerState<SemesterOsApp> {
     // exist while something reads them).
     ref.read(planAttentionProvider);
     ref.read(lifecycleRecomputeProvider);
+    FocusManager.instance.addListener(_showFocus);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_showFocus);
+    super.dispose();
+  }
+
+  FocusNode? _focused;
+
+  /// Keeps the control the keyboard is on in sight, on every screen. Flutter's
+  /// own traversal scrolls one way only, so a wrap from the last control to the
+  /// first, a pinned bar, or focus handed to a section that moved would leave
+  /// it off screen.
+  void _showFocus() {
+    final node = FocusManager.instance.primaryFocus;
+    if (identical(node, _focused)) return;
+    _focused = node;
+    // A tap or a screen reader needs no help, and a page must not jump then.
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional ||
+        node == null ||
+        node is FocusScopeNode) {
+      return;
+    }
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final box = node.context?.findRenderObject();
+        if (node.hasPrimaryFocus && box != null && box.attached) {
+          box.showOnScreen();
+        }
+      })
+      ..ensureVisualUpdate();
   }
 
   @override

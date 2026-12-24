@@ -268,30 +268,27 @@
 
 ## Side insets in landscape (QA, 2026-12-23)
 
-- Older than the inset fixes: with a 48 dp side inset (landscape 3-button navigation, or a notch), some content sits inside it on Settings, on the full-screen plan review at compact width (on iOS also Accept) and on the first and last iOS tab bar items. Do with the Phase 6 layout pass.
 - The rail and drawer assume a left-to-right layout.
 - Device check still open for Phase 4: the overlap error, onboarding steps 3 and 4, VoiceOver and TalkBack.
 
 ## Phase 6 layout pass (2026-12-23)
 
-- `CupertinoTabBar` overflows at large text on narrow iPhones: 32 px at 320 dp with text scale 3.0, 18 px at 2.5 (`lib/core/widgets/adaptive_shell.dart`). `test/features/insights/insights_layout_test.dart` filters that one error; remove the filter with the fix.
-- Insights, keyboard on a small window: when "Retry" of the study-time check succeeds and work does not fit, focus moves to "Open Plan" at the top while the page stays scrolled, so the focused button is off screen (400x500: y = -736). Scroll it into view after the section has moved, with a test at 400x500 and 320x568 and an answer above 0. Left after two fix cycles (Phase 5 design gate).
-- Weekly review: the pinned bar needs an edge and top padding, as the plan review's bar has; on the iPhone 15 a cut-off row touches the warning line.
-- "About 66 h 54 m" is too exact for an "about": round the shortfall sentence (Insights, weekly review), never down to 0.
 - Insights at the very end of the page: when a shortfall arrives the last section moves to the top and out of view (accepted, UX_FLOWS §9).
-- Durations are still read as "45 m" outside Insights and the weekly review: Plan strip, grid, agenda and tray, plan review, Today's next action and studied line, sessions, timer, session bar, tasks, quick add, onboarding. Use `spokenDurations` or a spoken label, never on a title someone typed.
-- `NavigationDrawerDestination` overflows by 52 px at text 3.0 on expanded Android in the test font.
 - No layout reads fold or hinge position.
 - The expanded Today's third region holds only the weekly review card; its "weekly load" (RESPONSIVE_DESIGN §2) is not built.
 
 ## Tasks list and detail (QA and iPad check, 2026-12-24)
 
-- The progress bar of a selected row loses its track: track and row fill are the same color, light and dark.
-- iOS, debug builds: a task form covered by Settings or the timer at 390 and then widened to 1024 throws "BoxConstraints has a negative minimum width" from the priority control. Nothing is visible and Back shows the form correctly. The covered page is laid out at the old width while the shell already reports the new one.
-- `master_detail.dart`: no test fails when the list moves at once instead of one frame later, now that the `OverflowBox` is there. Find a failing case or delete the delay.
-- Tests to add: Android 840x768 with a left inset of 48 keeps one pane; the Tab order as exactly two runs (list, form).
 - Two near-simultaneous taps: Close while Save is writing leaves "Discard changes?" over a closed form; Save, then another item and Discard, saves without "Task saved". Save tapped twice in one frame writes twice (older).
-- Settings is not capped at 720 dp on wide windows (RESPONSIVE_DESIGN §1).
+
+## Accessibility batch (QA, 2026-12-24)
+
+- Next to investigate, medium, also on `c643d0e`, debug assertion `_debugRelayoutBoundaryAlreadyMarkedNeedsLayout`: window 850x900, Tasks tab, open "Memory quiz", type in the title, drag the list pane up 400 px, then text scale 3.0, 1.0, 3.0, 1.0 with `pumpAndSettle` after each. Fails on both platforms; on iOS 3.0 then 1.0 is enough. The width does not change, so the list does not move between panes. Without the scroll or the open form it passes. Eight text size changes on the iPad simulator did not show it. The effect in release builds is unknown.
+- The iOS date and time wheels take no keyboard focus (`CupertinoDatePicker` has none): the keyboard reaches Cancel and Done only.
+- iOS sheets, dialogs and the segmented control still animate under Reduce Motion.
+- `AdaptiveAlert` crashes if a caller passes a disabled action; none does.
+- Tests to add: spoken durations in onboarding; the timer's no-session page scrolling at 320 dp and text 3.0; the alert's focus node staying out of the semantics tree.
+- The keyboard walk leaves out Android pickers, popup menus and snackbar actions.
 
 ## Phase 7 follow-ups (2026-12-23)
 

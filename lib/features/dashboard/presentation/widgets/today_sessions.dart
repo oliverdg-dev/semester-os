@@ -204,7 +204,7 @@ class TodayProgressView extends StatelessWidget {
     final theme = Theme.of(context);
     final text = TodaySectionsCopy.progress(studiedMinutes, plannedMinutes);
     return Semantics(
-      label: text,
+      label: spokenDurations(text),
       value: plannedMinutes > 0 ? '${(fraction * 100).round()} percent' : null,
       excludeSemantics: true,
       child: Column(

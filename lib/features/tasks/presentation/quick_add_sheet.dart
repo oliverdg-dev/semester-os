@@ -496,67 +496,82 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // A scroll view sized to its content: the sheet is as tall as its
-            // content, up to the screen, and every field is built at once.
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.lg,
-                  Space.lg,
-                  Space.lg,
-                  Space.sm,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        QuickAddCopy.title,
-                        style: theme.textTheme.titleLarge,
+        child: LayoutBuilder(
+          builder: (context, sheet) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // A scroll view sized to its content: the sheet is as tall as its
+              // content, up to the screen, and every field is built at once.
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.lg,
+                    Space.lg,
+                    Space.lg,
+                    Space.sm,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          QuickAddCopy.title,
+                          style: theme.textTheme.titleLarge,
+                        ),
                       ),
-                    ),
-                    for (final section in sections) ...[
-                      const SizedBox(height: Space.lg),
-                      section,
+                      for (final section in sections) ...[
+                        const SizedBox(height: Space.lg),
+                        section,
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.lg,
-                Space.sm,
-                Space.lg,
-                Space.lg,
+              // At large text on a short window the buttons alone are taller
+              // than the sheet: they scroll too, from the Save end.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: sheet.maxHeight * 0.6),
+                child: SingleChildScrollView(
+                  reverse: true,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.lg,
+                      Space.sm,
+                      Space.lg,
+                      Space.lg,
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: Space.sm,
+                      runSpacing: Space.sm,
+                      children: [
+                        TextButton(
+                          onPressed: _moreOptions,
+                          child: const Text(QuickAddCopy.moreOptions),
+                        ),
+                        TextButton(
+                          onPressed: _cancel,
+                          child: Text(_cancelLabel),
+                        ),
+                        OutlinedButton(
+                          onPressed: _saving
+                              ? null
+                              : () => _save(another: true),
+                          child: const Text(QuickAddCopy.saveAndAddAnother),
+                        ),
+                        FilledButton(
+                          onPressed: _saving ? null : _save,
+                          child: const Text(TaskFormCopy.save),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                spacing: Space.sm,
-                runSpacing: Space.sm,
-                children: [
-                  TextButton(
-                    onPressed: _moreOptions,
-                    child: const Text(QuickAddCopy.moreOptions),
-                  ),
-                  TextButton(onPressed: _cancel, child: Text(_cancelLabel)),
-                  OutlinedButton(
-                    onPressed: _saving ? null : () => _save(another: true),
-                    child: const Text(QuickAddCopy.saveAndAddAnother),
-                  ),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: const Text(TaskFormCopy.save),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

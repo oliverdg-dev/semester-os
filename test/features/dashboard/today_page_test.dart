@@ -280,7 +280,7 @@ void main() {
       await runningSession(tester, h, task, minutesAgo: 5);
       await pumpToday(tester, h);
       final handle = tester.ensureSemantics();
-      final label = find.bySemanticsLabel('5 m of 1 h · Biology');
+      final label = find.bySemanticsLabel('5 minutes of 1 hour · Biology');
       expect(label, findsOneWidget);
       // Ten seconds later the spoken label is unchanged and not a live region.
       for (var i = 0; i < 10; i++) {
@@ -290,7 +290,10 @@ void main() {
       expect(tester.getSemantics(label).flagsCollection.isLiveRegion, isFalse);
       // The minute turns: the label moves on once.
       await elapse(tester, h, const Duration(seconds: 50));
-      expect(find.bySemanticsLabel('6 m of 1 h · Biology'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('6 minutes of 1 hour · Biology'),
+        findsOneWidget,
+      );
       handle.dispose();
     }, variant: bothPlatforms);
   });

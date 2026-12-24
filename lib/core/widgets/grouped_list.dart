@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import 'keyboard_focus.dart';
 import 'page_scaffold.dart';
 
 /// The iOS inset grouped list (BD6, DESIGN_SYSTEM §7): the building block of
@@ -246,7 +247,8 @@ class GroupedRow extends StatelessWidget {
     // One announcement for the whole tappable row: "Subject, No subject". The
     // error stays its own node, or a screen reader would never hear it.
     final spoken = semanticLabel ?? [?title, ?subtitle, ?value].join(', ');
-    final replaced = onTap != null && spoken.isNotEmpty;
+    final replaced =
+        semanticLabel != null || (onTap != null && spoken.isNotEmpty);
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: Space.iosMinTarget),
       child: Padding(
@@ -272,7 +274,10 @@ class GroupedRow extends StatelessWidget {
         ),
       ),
     );
-    if (onTap == null) return row;
+    if (onTap == null) {
+      if (semanticLabel == null) return row;
+      return Semantics(container: true, label: semanticLabel, child: row);
+    }
     return Semantics(
       button: true,
       label: replaced ? spoken : null,
@@ -282,8 +287,9 @@ class GroupedRow extends StatelessWidget {
   }
 }
 
-/// Tap target with the iOS pressed highlight. Keeps the row's semantics: the
-/// caller wraps it in a button [Semantics].
+/// Tap target with the iOS pressed highlight that the keyboard can also reach
+/// (Tab, then Enter or Space) and that shows where it is. Keeps the row's
+/// semantics: the caller wraps it in a button [Semantics].
 class _Pressable extends StatefulWidget {
   const _Pressable({required this.onTap, required this.child});
 
@@ -304,17 +310,20 @@ class _PressableState extends State<_Pressable> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      // The row's Semantics carries the tap; a second node would be unnamed.
-      excludeFromSemantics: true,
-      onTap: widget.onTap,
-      onTapDown: (_) => _set(true),
-      onTapUp: (_) => _set(false),
-      onTapCancel: () => _set(false),
-      child: ColoredBox(
-        color: _pressed ? scheme.surfaceContainerHighest : Colors.transparent,
-        child: widget.child,
+    return KeyboardTarget(
+      onActivate: widget.onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        // The row's Semantics carries the tap; a second node would be unnamed.
+        excludeFromSemantics: true,
+        onTap: widget.onTap,
+        onTapDown: (_) => _set(true),
+        onTapUp: (_) => _set(false),
+        onTapCancel: () => _set(false),
+        child: ColoredBox(
+          color: _pressed ? scheme.surfaceContainerHighest : Colors.transparent,
+          child: widget.child,
+        ),
       ),
     );
   }

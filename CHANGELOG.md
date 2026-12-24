@@ -8,6 +8,11 @@
 - Changed: a form with unsaved edits asks before another item, the other list or "More options" takes its place.
 - Fixed: "Task added." and "Schedule" were lost when the device was rotated during quick add.
 - Fixed: a form open for a task or subject that was deleted elsewhere kept showing it.
+- Added: every screen can be used with a keyboard, apart from the iOS date and time wheels. The control in use is marked and scrolled into view; Escape cancels a dialog.
+- Changed: screen readers hear "45 minutes", not "45 m", across the app, and the timer says how far over the plan you are. Names you typed are read as typed.
+- Changed: with Reduce Motion on, iOS pages open without sliding.
+- Changed: the "beyond your study time" figure is rounded up ("About 67 h"), and a day over the limit has a broken bar, not only another color.
+- Fixed: text and buttons cut off at large text sizes (iOS tab bar, Android navigation drawer, quick add), and content under a notch in landscape.
 
 ### Phase 5: Rescheduling and insights
 

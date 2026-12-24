@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,16 +10,13 @@ import '../../support/review_ui.dart';
 import '../../support/today_ui.dart';
 import '../../support/ui_helpers.dart';
 
-/// Nothing overflows but the iOS tab bar, whose labels already do at 3.0 text
-/// on a narrow or short window (not this feature's; the probe showed it with no
-/// card on screen).
+/// Nothing on screen overflows.
 void _expectNoOverflow(WidgetTester tester) {
   final bad = <String>[];
   for (final e in tester.allElements) {
     final r = e.renderObject;
     if (e is! RenderObjectElement ||
-        !r!.toStringShort().contains('OVERFLOWING') ||
-        e.findAncestorWidgetOfExactType<CupertinoTabBar>() != null) {
+        !r!.toStringShort().contains('OVERFLOWING')) {
       continue;
     }
     bad.add('${r.debugCreator}');

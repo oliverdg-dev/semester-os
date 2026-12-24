@@ -121,3 +121,8 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-24: Look for the snackbar and dialog context after an `await`: the widget that opened a sheet can be gone after a rotation. Use the navigator's context.
 - 2026-12-24: Do not run the full check and a QA agent at the same time. Load made 11 healthy tests time out.
 - 2026-12-24: Agents must stop processes only by the exact pid they started. A filter by name or folder killed four that were not theirs.
+- 2026-12-24: Do not delete a guard because its bug cannot be reproduced. The one-frame delay in `master_detail.dart` looked unneeded until the list was scrolled and a page covered it. Search with seeded sequences first.
+- 2026-12-24: On iOS, `CupertinoTabBar`, `CupertinoDialogAction` and `CupertinoDatePicker` take no keyboard focus, and the sliding segmented control draws none. Use `KeyboardTarget` and `AdaptiveAlert`.
+- 2026-12-24: An opaque fill hides the ink focus highlight. Give the control its own transparent `Material`.
+- 2026-12-24: iOS Reduce Motion reaches no `AnimationController`; Android "Remove animations" does.
+- 2026-12-24: A `SafeArea` test can pass because `ListTile` guards itself. Check every text on the page, and plant the defect.

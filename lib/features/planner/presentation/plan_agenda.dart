@@ -70,6 +70,9 @@ class PlanAgendaDay extends StatelessWidget {
               if (plannedMinutes > 0)
                 Text(
                   PlanCopy.load(plannedMinutes, dailyLimitMinutes),
+                  semanticsLabel: spokenDurations(
+                    PlanCopy.load(plannedMinutes, dailyLimitMinutes),
+                  ),
                   style: context.appText.numericSmall.copyWith(
                     color: isOverDailyLimit(plannedMinutes, dailyLimitMinutes)
                         ? context.semantic.capacity

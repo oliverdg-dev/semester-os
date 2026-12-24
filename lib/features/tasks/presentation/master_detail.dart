@@ -106,22 +106,29 @@ class _TasksMasterDetailState extends ConsumerState<TasksMasterDetail> {
       Routes.subjectNew || Routes.subjectEdit => TasksSegment.subjects,
       _ => _segment,
     };
+    final width = ShellContentWidth.of(context);
     _wanted =
         WidthClass.ofSize(MediaQuery.sizeOf(context)) == WidthClass.expanded &&
-        ShellContentWidth.of(context) >=
+        width >=
             TasksMasterDetail.listWidth + 1 + TasksMasterDetail.minDetailWidth;
     final twoPane = _twoPane ??= _wanted;
     // The list moves between two places by its GlobalKey. The shell swaps its
     // own layout in the same frame as a resize, and Flutter cannot move both
-    // at once across its build scopes (a framework assertion when a sheet or
-    // dialog is open), so the list follows one frame later.
+    // at once across its build scopes (a framework assertion with a sheet, a
+    // dialog or a pushed page on top), so the list follows one frame later.
     if (twoPane != _wanted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _twoPane != _wanted) setState(() => _twoPane = _wanted);
       });
     }
-    // For that frame, two panes keep a width they cannot overflow in.
-    final held = twoPane && !_wanted ? TasksMasterDetail.listWidth * 2 : null;
+    // Two panes always get a width they cannot overflow in: the shell's (a
+    // page covered by Settings or the timer can still be laid out at its old,
+    // narrow one), and a fixed one for the frame before they are given up.
+    final held = !twoPane
+        ? null
+        : _wanted
+        ? width
+        : TasksMasterDetail.listWidth * 2;
     return TasksPanes(
       twoPane: twoPane,
       segment: _segment,

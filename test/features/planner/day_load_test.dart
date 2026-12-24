@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/domain/statuses.dart';
+import 'package:semester_os/core/time/civil_format.dart';
 import 'package:semester_os/core/time/civil_time.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/features/planner/domain/plan_days.dart';
@@ -302,7 +303,7 @@ void main() {
           find.bySemanticsLabel(
             said == null
                 ? 'Tue 13 Oct, nothing planned'
-                : 'Tue 13 Oct, 1 session, $said',
+                : 'Tue 13 Oct, 1 session, ${spokenDurations(said)}',
           ),
           findsOneWidget,
         );
@@ -333,7 +334,9 @@ void main() {
           );
           expect(
             find.bySemanticsLabel(
-              over ? 'Tue 13 Oct, $_over' : 'Tue 13 Oct, 4 h of study',
+              spokenDurations(
+                over ? 'Tue 13 Oct, $_over' : 'Tue 13 Oct, 4 h of study',
+              ),
             ),
             findsOneWidget,
           );
@@ -370,7 +373,7 @@ void main() {
         await h.addSession(t.id, _tue, 23, 0, minutes: 120, pinned: true);
       });
       await pumpPlan(tester, h);
-      await tester.tap(find.bySemanticsLabel('Wed 14 Oct, 1 h of study'));
+      await tester.tap(find.bySemanticsLabel('Wed 14 Oct, 1 hour of study'));
       await tester.pumpAndSettle();
       expect(find.text(PlanCopy.carriedOver), findsOneWidget);
       expect(find.text(PlanCopy.nothingPlannedDay), findsNothing);

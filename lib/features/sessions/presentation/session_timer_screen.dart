@@ -125,7 +125,7 @@ class _NoSession extends StatelessWidget {
   const _NoSession();
 
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => const SingleChildScrollView(
     padding: EdgeInsets.symmetric(horizontal: Space.gutterCompact),
     child: EmptyState(
       headline: SessionCopy.noSessionHeadline,
@@ -229,9 +229,14 @@ class _TimerBody extends ConsumerWidget {
                 const SizedBox(height: Space.sm),
                 Semantics(
                   container: true,
-                  label: SessionCopy.spokenProgress(
-                    formatMinutes(seconds ~/ 60),
-                    planned,
+                  label: spokenDurations(
+                    [
+                      SessionCopy.spokenProgress(
+                        formatMinutes(seconds ~/ 60),
+                        planned,
+                      ),
+                      if (over >= 1) SessionCopy.overLine(formatMinutes(over)),
+                    ].join(', '),
                   ),
                   excludeSemantics: true,
                   child: Text(

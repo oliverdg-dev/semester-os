@@ -1,9 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../time/civil_format.dart';
+import 'keyboard_focus.dart';
 
 /// Dialogs, sheets and pickers that follow the platform (BD6, DESIGN_SYSTEM
 /// §9, §13): iOS gets alerts and action sheets, Android Material dialogs and
@@ -38,11 +40,52 @@ class AdaptiveAction<T> {
 bool _cupertino(BuildContext context) =>
     isCupertinoPlatform(Theme.of(context).platform);
 
+/// The app's one iOS alert. Flutter's own actions take no keyboard focus, so
+/// each gets it here, and Escape closes the alert with no result: what every
+/// caller reads as Cancel, never as the other action.
+class AdaptiveAlert extends StatelessWidget {
+  const AdaptiveAlert({
+    super.key,
+    this.title,
+    this.content,
+    required this.actions,
+  });
+
+  final Widget? title;
+  final Widget? content;
+  final List<CupertinoDialogAction> actions;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    // Holds the focus until Tab moves it to an action, so Escape arrives.
+    autofocus: true,
+    skipTraversal: true,
+    includeSemantics: false,
+    onKeyEvent: (_, event) {
+      if (event is! KeyDownEvent ||
+          event.logicalKey != LogicalKeyboardKey.escape) {
+        return KeyEventResult.ignored;
+      }
+      Navigator.of(context).pop();
+      return KeyEventResult.handled;
+    },
+    child: CupertinoAlertDialog(
+      title: title,
+      content: content,
+      actions: [
+        for (final a in actions)
+          KeyboardTarget(onActivate: a.onPressed!, child: a),
+      ],
+    ),
+  );
+}
+
 /// Cancel / confirm. Resolves true only when the student confirms.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
   String? message,
+  String? spokenMessage,
   required String confirmLabel,
   bool destructive = true,
   String cancelLabel = 'Cancel',
@@ -50,11 +93,14 @@ Future<bool> showConfirmDialog(
   final result = _cupertino(context)
       ? await showCupertinoDialog<bool>(
           context: context,
-          builder: (context) => CupertinoAlertDialog(
+          builder: (context) => AdaptiveAlert(
             title: Text(title),
             content: message == null
                 ? null
-                : Text(message, semanticsLabel: spokenText(message)),
+                : Text(
+                    message,
+                    semanticsLabel: spokenMessage ?? spokenText(message),
+                  ),
             actions: [
               CupertinoDialogAction(
                 onPressed: () => Navigator.of(context).pop(false),
@@ -75,7 +121,10 @@ Future<bool> showConfirmDialog(
             title: Text(title),
             content: message == null
                 ? null
-                : Text(message, semanticsLabel: spokenText(message)),
+                : Text(
+                    message,
+                    semanticsLabel: spokenMessage ?? spokenText(message),
+                  ),
             scrollable: true,
             actions: [
               TextButton(
@@ -108,7 +157,7 @@ Future<void> showNoticeDialog(
   if (_cupertino(context)) {
     await showCupertinoDialog<void>(
       context: context,
-      builder: (context) => CupertinoAlertDialog(
+      builder: (context) => AdaptiveAlert(
         title: title == null ? null : Text(title),
         content: Text(message),
         actions: [

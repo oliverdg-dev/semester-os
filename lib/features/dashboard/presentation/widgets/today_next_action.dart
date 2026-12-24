@@ -121,6 +121,11 @@ class TodayNextAction extends ConsumerWidget {
             formatMinutes(session.plannedMinutes),
             ?_subject(session),
           ].join(' · '),
+          spoken: [
+            _when(session),
+            spokenDurations(formatMinutes(session.plannedMinutes)),
+            ?_subject(session),
+          ].join(' · '),
         ),
         primary: button(SessionCopy.startNow, () => actions.start(session.id)),
         secondary: [
@@ -172,6 +177,9 @@ class TodayNextAction extends ConsumerWidget {
       AllDoneNext(:final next) => NextActionBlock(
         headline: TodayCopy.allDoneHeadline,
         supporting: TodayCopy.studiedToday(studiedTodayMinutes),
+        spokenSupporting: spokenDurations(
+          TodayCopy.studiedToday(studiedTodayMinutes),
+        ),
         detail: next == null
             ? null
             : TodayCopy.nextSession(_title(next), _when(next)),
@@ -188,13 +196,17 @@ class TodayNextAction extends ConsumerWidget {
 
 /// A supporting line with tabular figures.
 class _Numeric extends StatelessWidget {
-  const _Numeric(this.text);
+  const _Numeric(this.text, {required this.spoken});
 
   final String text;
+
+  /// [text] with its durations in words, the subject's name as typed.
+  final String spoken;
 
   @override
   Widget build(BuildContext context) => Text(
     text,
+    semanticsLabel: spoken,
     style: context.appText.numeric.copyWith(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     ),
@@ -228,9 +240,8 @@ class _ElapsedLine extends StatelessWidget {
         final planned = formatMinutes(session.plannedMinutes);
         final tail = subject == null ? '' : ' · $subject';
         final minutes = formatMinutes(seconds ~/ 60);
-        return _Numeric(
-          paused ? '$minutes so far$tail' : '$minutes of $planned$tail',
-        );
+        final line = paused ? '$minutes so far' : '$minutes of $planned';
+        return _Numeric('$line$tail', spoken: '${spokenDurations(line)}$tail');
       },
     );
   }

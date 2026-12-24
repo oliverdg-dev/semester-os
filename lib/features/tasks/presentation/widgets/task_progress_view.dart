@@ -17,9 +17,10 @@ abstract final class TaskProgressCopy {
 
   /// What a screen reader says for [tracked], with the context the short
   /// visible text leaves out.
-  static String spoken(TaskProgress p) =>
-      'Studied ${formatMinutes(p.trackedMinutes)} of '
-      '${formatMinutes(p.estimatedMinutes)} estimated';
+  static String spoken(TaskProgress p) => spokenDurations(
+    'Studied ${formatMinutes(p.trackedMinutes)} of '
+    '${formatMinutes(p.estimatedMinutes)} estimated',
+  );
 
   /// "2 of 5 done": milestones, counted on their own.
   static String milestones(TaskProgress p) =>
@@ -34,7 +35,11 @@ class TaskProgressView extends StatelessWidget {
     super.key,
     required this.progress,
     this.alwaysShowTracked = false,
+    this.onFill = false,
   });
+
+  /// Drawn on the highest surface color, the usual track color.
+  final bool onFill;
 
   final TaskProgress progress;
 
@@ -68,7 +73,9 @@ class TaskProgressView extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: progress.fraction,
                     minHeight: Space.sm,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    backgroundColor: onFill
+                        ? theme.colorScheme.surface
+                        : theme.colorScheme.surfaceContainerHighest,
                   ),
                 ),
                 const SizedBox(height: Space.xs),

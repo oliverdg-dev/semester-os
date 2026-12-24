@@ -67,7 +67,11 @@ class LabeledField extends StatelessWidget {
         if (errorText == null && helperText != null)
           Padding(
             padding: const EdgeInsets.only(top: Space.xs),
-            child: Text(helperText!, style: helperStyle),
+            child: Text(
+              helperText!,
+              semanticsLabel: spokenDurations(helperText!),
+              style: helperStyle,
+            ),
           ),
       ],
     );
@@ -366,7 +370,11 @@ class _AdaptiveTextFieldState extends State<AdaptiveTextField> {
                   if (widget.errorText == null && widget.helperText != null)
                     Padding(
                       padding: const EdgeInsets.only(top: Space.xs),
-                      child: Text(widget.helperText!, style: text.iosCaption),
+                      child: Text(
+                        widget.helperText!,
+                        semanticsLabel: spokenDurations(widget.helperText!),
+                        style: text.iosCaption,
+                      ),
                     ),
                 ],
               ),
@@ -507,7 +515,7 @@ class PickerField extends StatelessWidget {
     final scheme = theme.colorScheme;
     final spoken = '$label, ${value ?? placeholder}';
     if (_ios(context)) {
-      return GroupedRow(
+      final row = GroupedRow(
         title: label,
         subtitle: errorText == null ? helperText : null,
         value: value ?? placeholder,
@@ -517,6 +525,9 @@ class PickerField extends StatelessWidget {
         semanticLabel: spoken,
         error: errorText == null ? null : FieldError(message: errorText!),
       );
+      if (errorText != null || helperText == null) return row;
+      // The row's label replaces its text: the hint under it is said as one.
+      return Semantics(hint: spokenDurations(helperText!), child: row);
     }
     final invalid = errorText != null;
     return LabeledField(

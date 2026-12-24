@@ -473,12 +473,53 @@ void main() {
         'Planned time reached',
       );
       expect(
-        find.bySemanticsLabel('50 m of 50 m planned'),
+        find.bySemanticsLabel('50 minutes of 50 minutes planned'),
         findsOneWidget,
         reason: 'whole minutes only',
       );
       handle.dispose();
     });
+
+    testWidgets('the time over is said in words, by whole minutes, and '
+        'nothing about the time is announced by itself', (tester) async {
+      final h = todayHarness();
+      final task = await seedEssay(tester, h);
+      final started = h.now.subtract(const Duration(minutes: 51, seconds: 5));
+      await seed(
+        tester,
+        () => h.sessions.create(
+          NewStudySession(
+            taskId: task,
+            plannedStart: started,
+            plannedEnd: started.add(const Duration(minutes: 50)),
+            status: SessionStatus.active,
+            startedAt: started,
+            segmentStartedAt: started,
+          ),
+        ),
+      );
+      await pumpToday(tester, h);
+      await tapAndSettle(tester, blockText('Open timer'));
+      final handle = tester.ensureSemantics();
+      SemanticsNode progress() => tester.getSemantics(
+        find.bySemanticsLabel(RegExp('of 50 minutes planned')),
+      );
+      expect(
+        progress().label,
+        '51 minutes of 50 minutes planned, 1 minute over',
+      );
+      final labels = <String>{};
+      for (var i = 0; i < 5; i++) {
+        await elapse(tester, h, const Duration(seconds: 1));
+        labels.add(progress().label);
+        expect(progress().flagsCollection.isLiveRegion, isFalse);
+      }
+      expect(labels, hasLength(1), reason: 'not every second');
+      await elapse(tester, h, const Duration(minutes: 1));
+      expect(progress().label, endsWith(', 2 minutes over'));
+      expect(progress().flagsCollection.isLiveRegion, isFalse);
+      handle.dispose();
+    }, variant: bothPlatforms);
 
     testWidgets('tap targets, labels and contrast', (tester) async {
       await openTimer(tester);
