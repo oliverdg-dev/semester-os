@@ -5,9 +5,9 @@ max_score: 40
 na_heuristics: 
 p0_count: 0
 p1_count: 2
-target_identity: "file:/Users/oliskiee/semester-os/.claude/worktrees/full-plan/lib/features/insights/presentation/insights_screen.dart"
+target_identity: "file:lib/features/insights/presentation/insights_screen.dart"
 target_fingerprint: "sha256:3bef5395b5d6d1bff68b59168d5db15724d01d007241c014791f3d30ce94b54c"
-target_path: /Users/oliskiee/semester-os/.claude/worktrees/full-plan/lib/features/insights/presentation/insights_screen.dart
+target_path: lib/features/insights/presentation/insights_screen.dart
 timestamp: 2026-12-23T15-31-28Z
 slug: nsights-presentation-insights-screen-dart-66c745e9
 ---

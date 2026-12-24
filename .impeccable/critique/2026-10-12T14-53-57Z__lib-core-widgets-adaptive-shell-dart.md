@@ -5,9 +5,9 @@ max_score: 28
 na_heuristics: 5,7,10
 p0_count: 0
 p1_count: 2
-target_identity: "file:/Users/oliskiee/semester-os/lib/core/widgets/adaptive_shell.dart"
+target_identity: "file:lib/core/widgets/adaptive_shell.dart"
 target_fingerprint: "sha256:1492e9e8cdd53cfd99ca7993493d1619bc32cfed627c75d7db6194ef84d8ac16"
-target_path: /Users/oliskiee/semester-os/lib/core/widgets/adaptive_shell.dart
+target_path: lib/core/widgets/adaptive_shell.dart
 timestamp: 2026-10-12T14-53-57Z
 slug: lib-core-widgets-adaptive-shell-dart
 ---

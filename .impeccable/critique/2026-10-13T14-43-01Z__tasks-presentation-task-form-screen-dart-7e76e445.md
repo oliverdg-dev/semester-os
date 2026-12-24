@@ -5,9 +5,9 @@ max_score: 40
 na_heuristics: 
 p0_count: 0
 p1_count: 2
-target_identity: "file:/Users/oliskiee/semester-os/.claude/worktrees/full-plan/lib/features/tasks/presentation/task_form_screen.dart"
+target_identity: "file:lib/features/tasks/presentation/task_form_screen.dart"
 target_fingerprint: "sha256:d1a0411308e76afa58876e5a0df42f11d26cd1f4f0436672ebfee115f0275ce9"
-target_path: /Users/oliskiee/semester-os/.claude/worktrees/full-plan/lib/features/tasks/presentation/task_form_screen.dart
+target_path: lib/features/tasks/presentation/task_form_screen.dart
 timestamp: 2026-10-13T14-43-01Z
 slug: tasks-presentation-task-form-screen-dart-7e76e445
 ---
