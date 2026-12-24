@@ -284,6 +284,15 @@
 - No layout reads fold or hinge position.
 - The expanded Today's third region holds only the weekly review card; its "weekly load" (RESPONSIVE_DESIGN §2) is not built.
 
+## Tasks list and detail (QA and iPad check, 2026-12-24)
+
+- The progress bar of a selected row loses its track: track and row fill are the same color, light and dark.
+- iOS, debug builds: a task form covered by Settings or the timer at 390 and then widened to 1024 throws "BoxConstraints has a negative minimum width" from the priority control. Nothing is visible and Back shows the form correctly. The covered page is laid out at the old width while the shell already reports the new one.
+- `master_detail.dart`: no test fails when the list moves at once instead of one frame later, now that the `OverflowBox` is there. Find a failing case or delete the delay.
+- Tests to add: Android 840x768 with a left inset of 48 keeps one pane; the Tab order as exactly two runs (list, form).
+- Two near-simultaneous taps: Close while Save is writing leaves "Discard changes?" over a closed form; Save, then another item and Discard, saves without "Task saved". Save tapped twice in one frame writes twice (older).
+- Settings is not capped at 720 dp on wide windows (RESPONSIVE_DESIGN §1).
+
 ## Phase 7 follow-ups (2026-12-23)
 
 - Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data; handle it in the import.

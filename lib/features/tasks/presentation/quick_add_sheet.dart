@@ -70,6 +70,9 @@ class QuickAddSession {
   /// Tasks saved while the sheet was open ("Save and add another" keeps it
   /// open), for the confirmation once it closes.
   int saved = 0;
+
+  /// Asked before "More options" closes the sheet; false stays in it.
+  Future<bool> Function(BuildContext context)? mayOpenForm;
 }
 
 /// The Android quick-add route: a modal bottom sheet whose drag-to-dismiss
@@ -140,7 +143,14 @@ Future<void> showQuickAdd(BuildContext context) async {
   final router = GoRouter.of(context);
   final cupertino = isCupertinoPlatform(Theme.of(context).platform);
   final navigator = Navigator.of(context, rootNavigator: true);
-  final session = QuickAddSession();
+  // The Tasks navigator holds one form: a new one takes the place of an open
+  // one, so unsaved edits there are asked about while the sheet still has what
+  // was typed.
+  final session = QuickAddSession()
+    ..mayOpenForm = (context) async =>
+        Routes.newTaskFrom(router) != Routes.taskNew ||
+        !Routes.hasUnsavedTaskForm(router) ||
+        await confirmDiscardChanges(context);
   final route = cupertino
       ? _QuickAddSheetRoute(
           session: session,
@@ -158,11 +168,23 @@ Future<void> showQuickAdd(BuildContext context) async {
         );
   final result = await navigator.push<QuickAddResult>(route);
   final saved = session.saved;
-  if (saved > 0 && context.mounted) {
-    showTaskAddedSnackBar(context, count: saved);
+  // The root navigator's context: the caller's may be gone after a resize.
+  if (saved > 0 && navigator.mounted) {
+    showTaskAddedSnackBar(navigator.context, count: saved);
   }
   if (result case QuickAddMoreOptions(:final draft)) {
-    await router.pushNamed(Routes.taskNew, extra: draft);
+    final route = Routes.newTaskFrom(router);
+    if (route != Routes.taskNew) {
+      await router.pushNamed(route, extra: draft);
+      return;
+    }
+    // Closing first: the same page would keep the old form's state.
+    if (router.routerDelegate.currentConfiguration.last.route.name !=
+        Routes.tasks) {
+      router.goNamed(Routes.tasks);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    router.goNamed(Routes.taskNew, extra: draft);
   }
 }
 
@@ -342,16 +364,20 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
     });
   }
 
-  void _moreOptions() => Navigator.of(context).pop(
-    QuickAddMoreOptions(
-      TaskDraft(
-        title: _title.text,
-        type: _type,
-        date: _date,
-        minuteOfDay: _minute,
+  Future<void> _moreOptions() async {
+    final may = await widget.session.mayOpenForm?.call(context) ?? true;
+    if (!may || !mounted) return;
+    Navigator.of(context).pop(
+      QuickAddMoreOptions(
+        TaskDraft(
+          title: _title.text,
+          type: _type,
+          date: _date,
+          minuteOfDay: _minute,
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   /// Cancel, or Done once a task was saved and nothing new was typed: leaves
   /// at once. With edits it asks first.

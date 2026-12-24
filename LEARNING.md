@@ -116,3 +116,8 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-24: `isLoading` is also true for a recheck that already has a value. Ask `isLoading && !hasValue` for "nothing known yet".
 - 2026-12-24: Put a line that arrives late on the side of a button that can move. Holding the whole page for it means a stuck check blocks the page.
 - 2026-12-24: Turn numbers into spoken words before a name goes into the sentence, or a subject called "Unit 3 h" is read wrong.
+- 2026-12-24: Test a resize as one direct jump (1024 to 390), not only through a middle size, and with a dialog open, the tab hidden and a page on top. The direct jump broke the widget tree while the stepped test passed.
+- 2026-12-24: Do not move a GlobalKey subtree between a `LayoutBuilder` and the rest of the tree: one is built during layout. Decide the layout in `build` from a width the shell hands down.
+- 2026-12-24: Look for the snackbar and dialog context after an `await`: the widget that opened a sheet can be gone after a rotation. Use the navigator's context.
+- 2026-12-24: Do not run the full check and a QA agent at the same time. Load made 11 healthy tests time out.
+- 2026-12-24: Agents must stop processes only by the exact pid they started. A filter by name or folder killed four that were not theirs.

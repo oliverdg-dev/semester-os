@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../app/theme/tokens.dart';
@@ -18,6 +17,7 @@ import '../../subjects/presentation/subject_actions.dart';
 import '../../subjects/presentation/widgets/subject_tile.dart';
 import '../application/task_providers.dart';
 import '../domain/task.dart';
+import 'master_detail.dart';
 import 'quick_add_sheet.dart';
 import 'task_actions.dart';
 import 'widgets/task_tile.dart';
@@ -28,20 +28,18 @@ enum TasksSegment { tasks, subjects }
 /// Tasks destination: a "Tasks | Subjects" segment over the task list or the
 /// subject list, with an add action for whichever is showing (a "+" in the
 /// navigation bar on iOS, a FAB on Android).
-class TasksScreen extends ConsumerStatefulWidget {
+/// On an expanded window it is the list pane (RESPONSIVE_DESIGN §2), and the
+/// row open beside it is marked.
+class TasksScreen extends ConsumerWidget {
   const TasksScreen({super.key});
 
   @override
-  ConsumerState<TasksScreen> createState() => _TasksScreenState();
-}
-
-class _TasksScreenState extends ConsumerState<TasksScreen> {
-  TasksSegment _segment = TasksSegment.tasks;
-
-  @override
-  Widget build(BuildContext context) {
-    final showingTasks = _segment == TasksSegment.tasks;
-    final content = showingTasks ? _tasks(context) : _subjects(context);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final panes = TasksPanes.of(context);
+    final showingTasks = panes.segment == TasksSegment.tasks;
+    final content = showingTasks
+        ? _tasks(context, ref, panes)
+        : _subjects(context, ref, panes);
     return PageScaffold.list(
       title: 'Tasks',
       addAction: PageAddAction(
@@ -50,7 +48,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
         // form.
         onPressed: () => showingTasks
             ? showQuickAdd(context)
-            : context.pushNamed(Routes.subjectNew),
+            : panes.show(Routes.subjectNew),
       ),
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -59,8 +57,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             padding: const EdgeInsets.only(bottom: Space.sm),
             child: AdaptiveSegmentedControl<TasksSegment>(
               semanticLabel: 'Show',
-              selected: _segment,
-              onChanged: (value) => setState(() => _segment = value),
+              selected: panes.segment,
+              onChanged: panes.selectSegment,
               segments: const [
                 (TasksSegment.tasks, 'Tasks'),
                 (TasksSegment.subjects, 'Subjects'),
@@ -76,7 +74,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   }
 
   // The task list.
-  _Segment _tasks(BuildContext context) {
+  _Segment _tasks(BuildContext context, WidgetRef ref, TasksPanes panes) {
     final async = ref.watch(taskListProvider);
     final today = CivilDate.fromDateTime(ref.watch(clockProvider).now());
     return async.when(
@@ -103,17 +101,16 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           final item = items[i];
           final task = item.task;
           return _Row(
+            selected: panes.twoPane && panes.selectedId == task.id,
             child: TaskTile(
               item: item,
               today: today,
-              onOpen: () => context.pushNamed(
-                Routes.taskEdit,
-                pathParameters: {'id': task.id},
-              ),
+              selected: panes.twoPane && panes.selectedId == task.id,
+              onOpen: () => panes.show(Routes.taskEdit, id: task.id),
               onToggleComplete: () => task.isCompleted
                   ? reopenTaskFlow(context, ref, task)
                   : completeTaskFlow(context, ref, task),
-              onMore: () => _taskMenu(context, task),
+              onMore: () => _taskMenu(context, ref, panes, task),
             ),
           );
         });
@@ -121,7 +118,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     );
   }
 
-  Future<void> _taskMenu(BuildContext context, Task task) async {
+  Future<void> _taskMenu(
+    BuildContext context,
+    WidgetRef ref,
+    TasksPanes panes,
+    Task task,
+  ) async {
     final choice = await showActionList<_TaskAction>(
       context,
       title: task.title,
@@ -141,21 +143,23 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     if (choice == null || !context.mounted) return;
     switch (choice) {
       case _TaskAction.edit:
-        await context.pushNamed(
-          Routes.taskEdit,
-          pathParameters: {'id': task.id},
-        );
+        await panes.show(Routes.taskEdit, id: task.id);
       case _TaskAction.complete:
         await completeTaskFlow(context, ref, task);
       case _TaskAction.reopen:
         await reopenTaskFlow(context, ref, task);
       case _TaskAction.delete:
-        await deleteTaskFlow(context, ref, task);
+        await deleteTaskFlow(
+          context,
+          ref,
+          task,
+          release: () => panes.release(task.id),
+        );
     }
   }
 
   // The subject list.
-  _Segment _subjects(BuildContext context) {
+  _Segment _subjects(BuildContext context, WidgetRef ref, TasksPanes panes) {
     final async = ref.watch(subjectSummariesProvider);
     return async.when(
       loading: () => const _Segment.state(DelayedProgress()),
@@ -173,21 +177,22 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
               headline: 'No subjects yet',
               message: 'Subjects group your tasks by course.',
               actionLabel: 'Add subject',
-              onAction: () => context.pushNamed(Routes.subjectNew),
+              onAction: () => panes.show(Routes.subjectNew),
             ),
           );
         }
         return _Segment.list(summaries.length, (context, i) {
           final summary = summaries[i];
           final subject = summary.subject;
+          final selected = panes.twoPane && panes.selectedId == subject.id;
           return _Row(
+            selected: selected,
+            inset: panes.twoPane,
             child: SubjectTile(
               summary: summary,
-              onOpen: () => context.pushNamed(
-                Routes.subjectEdit,
-                pathParameters: {'id': subject.id},
-              ),
-              onMore: () => _subjectMenu(context, subject),
+              selected: selected,
+              onOpen: () => panes.show(Routes.subjectEdit, id: subject.id),
+              onMore: () => _subjectMenu(context, ref, panes, subject),
             ),
           );
         });
@@ -195,7 +200,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     );
   }
 
-  Future<void> _subjectMenu(BuildContext context, Subject subject) async {
+  Future<void> _subjectMenu(
+    BuildContext context,
+    WidgetRef ref,
+    TasksPanes panes,
+    Subject subject,
+  ) async {
     final choice = await showActionList<_SubjectAction>(
       context,
       title: subject.name,
@@ -211,12 +221,14 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     if (choice == null || !context.mounted) return;
     switch (choice) {
       case _SubjectAction.edit:
-        await context.pushNamed(
-          Routes.subjectEdit,
-          pathParameters: {'id': subject.id},
-        );
+        await panes.show(Routes.subjectEdit, id: subject.id);
       case _SubjectAction.delete:
-        await deleteSubjectFlow(context, ref, subject);
+        await deleteSubjectFlow(
+          context,
+          ref,
+          subject,
+          release: () => panes.release(subject.id),
+        );
     }
   }
 }
@@ -241,13 +253,18 @@ class _Segment {
 
 /// A list row followed by the hairline divider.
 class _Row extends StatelessWidget {
-  const _Row({required this.child});
+  const _Row({required this.selected, required this.child, this.inset = false});
 
+  final bool selected;
+  final bool inset;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [child, const Divider()],
+    children: [
+      SelectableRow(selected: selected, inset: inset, child: child),
+      const Divider(),
+    ],
   );
 }

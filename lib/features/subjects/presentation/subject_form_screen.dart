@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_limits.dart';
 import '../../../core/domain/validation.dart';
@@ -13,6 +12,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
+import '../../tasks/presentation/master_detail.dart' show TasksEmptyDetail;
 import '../application/subject_providers.dart';
 import '../domain/subject.dart';
 import 'widgets/subject_color_picker.dart';
@@ -74,6 +74,13 @@ class SubjectFormScreen extends ConsumerWidget {
             ),
           );
     }
+    // The subject is read once; the live list says when it has gone.
+    final gone =
+        ref
+            .watch(subjectSummariesProvider)
+            .value
+            ?.every((s) => s.subject.id != id) ??
+        false;
     return ref
         .watch(subjectProvider(id))
         .when(
@@ -89,11 +96,16 @@ class SubjectFormScreen extends ConsumerWidget {
               onRetry: () => ref.invalidate(subjectProvider(id)),
             ),
           ),
-          data: (subject) => subject == null
-              ? DetailScaffold(
-                  title: SubjectFormCopy.editTitle,
-                  body: const ErrorState(error: NotFoundFailure()),
-                )
+          data: (subject) => subject == null || gone
+              ? PaneScope.of(context)
+                    ? const CloseOwnPage(
+                        close: true,
+                        child: TasksEmptyDetail(subjects: true),
+                      )
+                    : DetailScaffold(
+                        title: SubjectFormCopy.editTitle,
+                        body: const ErrorState(error: NotFoundFailure()),
+                      )
               : _SubjectFormBody(
                   subject: subject,
                   initialColor: subject.colorIndex,
@@ -191,7 +203,6 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
             margin: margin,
           ),
         );
-      context.pop();
     } on InvalidInputFailure catch (failure) {
       if (mounted) _showIssues(failure.issues);
     } on Object catch (error, stack) {
@@ -204,47 +215,52 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
 
   @override
   Widget build(BuildContext context) {
-    return UnsavedChangesGuard(
-      hasChanges: _dirty,
-      child: DetailScaffold(
-        title: _editing ? SubjectFormCopy.editTitle : SubjectFormCopy.newTitle,
-        actions: [
-          BarTextButton(
-            label: SubjectFormCopy.save,
-            onPressed: _saving ? null : _save,
-          ),
-        ],
-        body: FormPage(
-          children: [
-            FormSection(
-              children: [
-                AdaptiveTextField(
-                  label: SubjectFormCopy.nameLabel,
-                  controller: _name,
-                  autofocus: !_editing,
-                  errorText: _nameError,
-                  onChanged: (_) => setState(() => _nameError = null),
-                ),
-                AdaptiveTextField(
-                  label: SubjectFormCopy.courseCodeLabel,
-                  controller: _code,
-                  errorText: _codeError,
-                  textCapitalization: TextCapitalization.characters,
-                  textInputAction: TextInputAction.done,
-                  onChanged: (_) => setState(() => _codeError = null),
-                  onSubmitted: (_) => _save(),
-                ),
-              ],
-            ),
-            FormSection(
-              children: [
-                SubjectColorPicker(
-                  selected: _color,
-                  onChanged: (value) => setState(() => _color = value),
-                ),
-              ],
+    return CloseOwnPage(
+      close: _saved,
+      child: UnsavedChangesGuard(
+        hasChanges: _dirty,
+        child: DetailScaffold(
+          title: _editing
+              ? SubjectFormCopy.editTitle
+              : SubjectFormCopy.newTitle,
+          actions: [
+            BarTextButton(
+              label: SubjectFormCopy.save,
+              onPressed: _saving ? null : _save,
             ),
           ],
+          body: FormPage(
+            children: [
+              FormSection(
+                children: [
+                  AdaptiveTextField(
+                    label: SubjectFormCopy.nameLabel,
+                    controller: _name,
+                    autofocus: !_editing,
+                    errorText: _nameError,
+                    onChanged: (_) => setState(() => _nameError = null),
+                  ),
+                  AdaptiveTextField(
+                    label: SubjectFormCopy.courseCodeLabel,
+                    controller: _code,
+                    errorText: _codeError,
+                    textCapitalization: TextCapitalization.characters,
+                    textInputAction: TextInputAction.done,
+                    onChanged: (_) => setState(() => _codeError = null),
+                    onSubmitted: (_) => _save(),
+                  ),
+                ],
+              ),
+              FormSection(
+                children: [
+                  SubjectColorPicker(
+                    selected: _color,
+                    onChanged: (value) => setState(() => _color = value),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

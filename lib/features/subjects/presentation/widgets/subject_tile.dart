@@ -16,11 +16,15 @@ class SubjectTile extends StatelessWidget {
     required this.summary,
     required this.onOpen,
     required this.onMore,
+    this.selected = false,
   });
 
   final SubjectSummary summary;
   final VoidCallback onOpen;
   final VoidCallback onMore;
+
+  /// Open in the detail pane; announced with the row's tap target.
+  final bool selected;
 
   /// "No tasks yet", "3 tasks, all done" or "2 open · next due Wed 14 Oct".
   static String countsLine(SubjectSummary s) {
@@ -44,44 +48,47 @@ class SubjectTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: InkWell(
-            onTap: onOpen,
-            borderRadius: const BorderRadius.all(Radii.block),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    // Centers the swatch on the first line of the name.
-                    padding: const EdgeInsets.only(top: Space.xs),
-                    child: SubjectSwatch(
-                      colorIndex: subject.colorIndex,
-                      size: 16,
+          child: Semantics(
+            selected: selected ? true : null,
+            child: InkWell(
+              onTap: onOpen,
+              borderRadius: const BorderRadius.all(Radii.block),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.md),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      // Centers the swatch on the first line of the name.
+                      padding: const EdgeInsets.only(top: Space.xs),
+                      child: SubjectSwatch(
+                        colorIndex: subject.colorIndex,
+                        size: 16,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: Space.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(subject.name, style: theme.textTheme.bodyLarge),
-                        if (subject.courseCode != null)
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(subject.name, style: theme.textTheme.bodyLarge),
+                          if (subject.courseCode != null)
+                            Text(
+                              subject.courseCode!,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          const SizedBox(height: Space.xs),
                           Text(
-                            subject.courseCode!,
-                            style: theme.textTheme.bodySmall,
+                            countsLine(summary),
+                            style: context.appText.numericSmall.copyWith(
+                              color: muted,
+                            ),
                           ),
-                        const SizedBox(height: Space.xs),
-                        Text(
-                          countsLine(summary),
-                          style: context.appText.numericSmall.copyWith(
-                            color: muted,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

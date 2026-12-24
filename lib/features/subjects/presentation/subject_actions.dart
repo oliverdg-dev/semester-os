@@ -22,12 +22,14 @@ abstract final class SubjectDeleteCopy {
 
 /// Deletes [subject] after asking what to do with its tasks, and offers Undo.
 /// A subject with no tasks gets a plain confirmation: there is nothing to
-/// choose (UX_FLOWS §4).
+/// choose (UX_FLOWS §4). [release] closes whatever shows the subject first;
+/// false keeps it.
 Future<void> deleteSubjectFlow(
   BuildContext context,
   WidgetRef ref,
-  Subject subject,
-) async {
+  Subject subject, {
+  Future<bool> Function()? release,
+}) async {
   final repo = ref.read(subjectRepositoryProvider);
   try {
     final tasks = await repo.taskCount(subject.id);
@@ -46,6 +48,8 @@ Future<void> deleteSubjectFlow(
       fate = await _askTasksFate(context, subject, tasks);
     }
     if (fate == null || !context.mounted) return;
+    if (release != null && !await release()) return;
+    if (!context.mounted) return;
 
     final token = await repo.delete(subject.id, tasks: fate);
     if (!context.mounted) return;

@@ -210,6 +210,50 @@ double pageGutter(BuildContext context) =>
     ? Space.gutterCompact
     : Space.xl;
 
+/// Pops the page it is on once [close] is true: its own route in its own
+/// navigator, never a dialog or page above it. While something is above it,
+/// or its tab is hidden, it waits.
+class CloseOwnPage extends StatefulWidget {
+  const CloseOwnPage({super.key, required this.close, required this.child});
+
+  final bool close;
+  final Widget child;
+
+  @override
+  State<CloseOwnPage> createState() => _CloseOwnPageState();
+}
+
+class _CloseOwnPageState extends State<CloseOwnPage> {
+  bool _closed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = ModalRoute.isCurrentOf(context) ?? false;
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (widget.close && !_closed && current && shown) {
+      _closed = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).pop();
+      });
+    }
+    return widget.child;
+  }
+}
+
+/// Marks what is drawn beside another part of the screen (master-detail): its
+/// pushed pages close instead of going back.
+class PaneScope extends InheritedWidget {
+  const PaneScope({super.key, required this.inPane, required super.child});
+
+  final bool inPane;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PaneScope>()?.inPane ?? false;
+
+  @override
+  bool updateShouldNotify(PaneScope old) => inPane != old.inPane;
+}
+
 /// Frame for a pushed screen (Settings, details). iOS gets the system
 /// navigation bar with a centered title and the back chevron; Android a
 /// Material top app bar. The body is responsible for its own scrolling.
@@ -236,13 +280,17 @@ class DetailScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pane = PaneScope.of(context);
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
     if (isCupertinoPlatform(theme.platform)) {
       return Scaffold(
         appBar: CupertinoNavigationBar(
           automaticallyImplyLeading: false,
-          leading: ModalRoute.of(context)?.canPop ?? false
-              ? const _IosBackButton()
-              : null,
+          leading: !canPop
+              ? null
+              : pane
+              ? const _IosCloseButton()
+              : const _IosBackButton(),
           middle: Text(title),
           trailing: actions.isEmpty
               ? null
@@ -262,10 +310,10 @@ class DetailScaffold extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
+        // In a pane the page is closed, not gone back from.
+        leading: pane && canPop ? const CloseButton() : null,
         // With no Back button the title starts at the content's margin.
-        titleSpacing: ModalRoute.of(context)?.canPop ?? false
-            ? null
-            : pageGutter(context),
+        titleSpacing: canPop ? null : pageGutter(context),
         actions: actions,
       ),
       body: body,
@@ -289,6 +337,26 @@ class _IosBackButton extends StatelessWidget {
     onTap: () => Navigator.of(context).maybePop(),
     child: CupertinoNavigationBarBackButton(
       onPressed: () => Navigator.of(context).maybePop(),
+    ),
+  );
+}
+
+/// The iOS close button of a page shown in a pane.
+class _IosCloseButton extends StatelessWidget {
+  const _IosCloseButton();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: 'Close',
+    excludeSemantics: true,
+    onTap: () => Navigator.of(context).maybePop(),
+    child: CupertinoButton(
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(44, 44),
+      onPressed: () => Navigator.of(context).maybePop(),
+      child: const Icon(CupertinoIcons.xmark),
     ),
   );
 }

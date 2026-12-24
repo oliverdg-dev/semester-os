@@ -46,6 +46,15 @@ void main() {
       )
       .last;
 
+  /// [finder] in the Tasks list: its own pane on an expanded window, where
+  /// the last page on screen is the detail beside it.
+  Finder inTaskList(Finder finder) {
+    final pane = find.byKey(const ValueKey('list pane'));
+    return pane.evaluate().isEmpty
+        ? finder
+        : find.descendant(of: pane, matching: finder);
+  }
+
   /// The bottom padding that page is given, and where it ends.
   (double, double) page(WidgetTester tester) => (
     MediaQuery.paddingOf(tester.element(pageScaffold())).bottom,
@@ -178,13 +187,13 @@ void main() {
           await seed(tester, () => h.addTask('Task $i', estimate: 30));
         }
         await goToTab(tester, 'Tasks');
-        ScrollPosition list() => find
-            .byType(Scrollable)
-            .hitTestable()
-            .evaluate()
-            .map((e) => (e as StatefulElement).state as ScrollableState)
-            .lastWhere((s) => s.position.axis == Axis.vertical)
-            .position;
+        ScrollPosition list() =>
+            inTaskList(find.byType(Scrollable))
+                .hitTestable()
+                .evaluate()
+                .map((e) => (e as StatefulElement).state as ScrollableState)
+                .lastWhere((s) => s.position.axis == Axis.vertical)
+                .position;
         // Twice: the extent of a lazy list is an estimate until it is built.
         for (var i = 0; i < 2; i++) {
           list().jumpTo(list().maxScrollExtent);
@@ -232,9 +241,11 @@ void main() {
             'Saved',
           );
           await settleUi(tester);
-          final fab = find.descendant(
-            of: pageScaffold(),
-            matching: find.byType(FloatingActionButton),
+          final fab = inTaskList(
+            find.descendant(
+              of: find.byType(SnackBarReflow),
+              matching: find.byType(FloatingActionButton),
+            ),
           );
           return tester.getRect(find.byType(SnackBar)).top -
               tester.getRect(fab).bottom;
@@ -247,6 +258,42 @@ void main() {
         }
       }, variant: android);
     }
+  }
+
+  for (final inset in [0.0, 24.0, 48.0]) {
+    testWidgets('1024.0, inset $inset: the detail pane ends above it too', (
+      tester,
+    ) async {
+      await open(tester, width: 1024, height: 600, inset: inset);
+      await goToTab(tester, 'Tasks');
+      final detail = find.byKey(const ValueKey('detail pane'));
+      // Empty, then with a task open.
+      for (final open in [false, true]) {
+        if (open) {
+          await tester.tap(inTaskList(find.text('Essay')));
+          await tester.pumpAndSettle();
+        }
+        // The detail is the last page on screen: it is given the inset.
+        expect(page(tester), (inset, 600.0), reason: 'open $open');
+        final scroll = find
+            .descendant(of: detail, matching: find.byType(Scrollable))
+            .first;
+        final position = tester.state<ScrollableState>(scroll).position;
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        final last = open
+            ? find.text('Add milestone')
+            : find.text('Its details show here.');
+        expect(
+          tester.getRect(last).bottom,
+          lessThanOrEqualTo(600 - inset),
+          reason: 'open $open',
+        );
+        expect(tester.getRect(scroll).bottom, lessThanOrEqualTo(600.0));
+      }
+      // The form scrolls, and its end clears the inset.
+      expect(find.text('Add milestone'), findsOneWidget);
+    }, variant: android);
   }
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {

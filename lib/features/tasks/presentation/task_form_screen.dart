@@ -31,6 +31,7 @@ import '../domain/task.dart';
 import '../domain/task_draft.dart';
 import '../domain/task_progress.dart';
 import '../domain/weekly_repeat.dart';
+import 'master_detail.dart' show TasksEmptyDetail;
 import 'task_actions.dart' show taskAddedSnackBar;
 import 'task_form_copy.dart';
 import 'widgets/deadline_fields.dart';
@@ -52,6 +53,13 @@ class TaskFormScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final id = taskId;
     if (id == null) return _TaskFormBody(draft: draft);
+    // The detail is read once; the live list says when the task has gone.
+    final gone =
+        ref
+            .watch(taskListProvider)
+            .value
+            ?.every((item) => item.task.id != id) ??
+        false;
     return ref
         .watch(taskProvider(id))
         .when(
@@ -67,11 +75,16 @@ class TaskFormScreen extends ConsumerWidget {
               onRetry: () => ref.invalidate(taskProvider(id)),
             ),
           ),
-          data: (detail) => detail == null
-              ? DetailScaffold(
-                  title: TaskFormCopy.editTitle,
-                  body: const ErrorState(error: NotFoundFailure()),
-                )
+          data: (detail) => detail == null || gone
+              ? PaneScope.of(context)
+                    ? const CloseOwnPage(
+                        close: true,
+                        child: TasksEmptyDetail(subjects: false),
+                      )
+                    : DetailScaffold(
+                        title: TaskFormCopy.editTitle,
+                        body: const ErrorState(error: NotFoundFailure()),
+                      )
               : _TaskFormBody(detail: detail),
         );
   }
@@ -382,7 +395,6 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
                   onSchedule: () => startPlanning(router, container),
                 ),
         );
-      context.pop();
     } on InvalidInputFailure catch (failure) {
       if (mounted) _showIssues(failure.issues, missingDate: false);
     } on Object catch (error, stack) {
@@ -426,118 +438,121 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
                   .map((s) => s.subject.name)
                   .firstOrNull ??
               TaskFormCopy.noSubject;
-    return UnsavedChangesGuard(
-      hasChanges: _dirty,
-      child: DetailScaffold(
-        title: _editing ? TaskFormCopy.editTitle : TaskFormCopy.newTitle,
-        actions: [
-          BarTextButton(
-            label: TaskFormCopy.save,
-            onPressed: _saving ? null : _save,
-          ),
-        ],
-        body: FormPage(
-          children: [
-            FormSection(
-              children: [
-                AdaptiveTextField(
-                  label: TaskFormCopy.titleLabel,
-                  controller: _title,
-                  autofocus: !_editing && widget.draft == null,
-                  errorText: _errors[TaskInput.titleField],
-                  onChanged: (_) =>
-                      setState(() => _clear(TaskInput.titleField)),
-                ),
-              ],
+    return CloseOwnPage(
+      close: _saved,
+      child: UnsavedChangesGuard(
+        hasChanges: _dirty,
+        child: DetailScaffold(
+          title: _editing ? TaskFormCopy.editTitle : TaskFormCopy.newTitle,
+          actions: [
+            BarTextButton(
+              label: TaskFormCopy.save,
+              onPressed: _saving ? null : _save,
             ),
-            DeadlineFields(
-              date: _date,
-              minuteOfDay: _minute,
-              dateError: _errors[_deadlineField],
-              onPickDate: _pickDate,
-              onPickTime: _pickTime,
-              onEndOfDayChanged: (endOfDay) => setState(
-                () => _minute = endOfDay ? null : DeadlineCopy.defaultMinute,
-              ),
-            ),
-            FormSection(
-              children: [
-                PickerField(
-                  label: TaskFormCopy.subjectLabel,
-                  value: subjectName,
-                  onTap: _pickSubject,
-                ),
-                PickerField(
-                  label: TaskFormCopy.typeLabel,
-                  value: TaskFormCopy.typeName(_type),
-                  onTap: _pickType,
-                ),
-                AdaptiveTextField(
-                  label: TaskFormCopy.estimateLabel,
-                  unit: TaskFormCopy.minutesUnit,
-                  unitSpoken: TaskFormCopy.minutesSpoken,
-                  inline: true,
-                  controller: _estimate,
-                  keyboardType: TextInputType.number,
-                  errorText: _errors[TaskInput.estimateField],
-                  onChanged: (_) => setState(() {
-                    _estimateTouched = true;
-                    _clear(TaskInput.estimateField);
-                  }),
-                ),
-                LabeledField(
-                  label: TaskFormCopy.priorityLabel,
-                  child: AdaptiveSegmentedControl<TaskPriority>(
-                    semanticLabel: TaskFormCopy.priorityLabel,
-                    selected: _priority,
-                    onChanged: (value) => setState(() => _priority = value),
-                    segments: [
-                      for (final p in TaskPriority.values)
-                        (p, TaskFormCopy.priorityName(p)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            FormSection(
-              header: TaskFormCopy.moreDetailsLabel,
-              children: [
-                AdaptiveTextField(
-                  label: TaskFormCopy.gradeWeightLabel,
-                  unit: TaskFormCopy.percentUnit,
-                  unitSpoken: TaskFormCopy.percentSpoken,
-                  inline: true,
-                  controller: _gradeWeight,
-                  keyboardType: TextInputType.number,
-                  errorText: _errors[TaskInput.gradeWeightField],
-                  onChanged: (_) =>
-                      setState(() => _clear(TaskInput.gradeWeightField)),
-                ),
-                AdaptiveTextField(
-                  label: TaskFormCopy.descriptionLabel,
-                  controller: _description,
-                  maxLines: 6,
-                  keyboardType: TextInputType.multiline,
-                  textInputAction: TextInputAction.newline,
-                  errorText: _errors[TaskInput.descriptionField],
-                  onChanged: (_) =>
-                      setState(() => _clear(TaskInput.descriptionField)),
-                ),
-              ],
-            ),
-            MilestoneEditor(
-              drafts: _milestones,
-              errors: _milestoneErrors,
-              onAdd: _addMilestone,
-              onChanged: (i) => setState(() {
-                _clear(MilestoneInput.field(i));
-              }),
-              onMove: _moveMilestone,
-              onRemove: _removeMilestone,
-            ),
-            if (_editing) _progress(),
-            if (!_editing) _repeatSection(),
           ],
+          body: FormPage(
+            children: [
+              FormSection(
+                children: [
+                  AdaptiveTextField(
+                    label: TaskFormCopy.titleLabel,
+                    controller: _title,
+                    autofocus: !_editing && widget.draft == null,
+                    errorText: _errors[TaskInput.titleField],
+                    onChanged: (_) =>
+                        setState(() => _clear(TaskInput.titleField)),
+                  ),
+                ],
+              ),
+              DeadlineFields(
+                date: _date,
+                minuteOfDay: _minute,
+                dateError: _errors[_deadlineField],
+                onPickDate: _pickDate,
+                onPickTime: _pickTime,
+                onEndOfDayChanged: (endOfDay) => setState(
+                  () => _minute = endOfDay ? null : DeadlineCopy.defaultMinute,
+                ),
+              ),
+              FormSection(
+                children: [
+                  PickerField(
+                    label: TaskFormCopy.subjectLabel,
+                    value: subjectName,
+                    onTap: _pickSubject,
+                  ),
+                  PickerField(
+                    label: TaskFormCopy.typeLabel,
+                    value: TaskFormCopy.typeName(_type),
+                    onTap: _pickType,
+                  ),
+                  AdaptiveTextField(
+                    label: TaskFormCopy.estimateLabel,
+                    unit: TaskFormCopy.minutesUnit,
+                    unitSpoken: TaskFormCopy.minutesSpoken,
+                    inline: true,
+                    controller: _estimate,
+                    keyboardType: TextInputType.number,
+                    errorText: _errors[TaskInput.estimateField],
+                    onChanged: (_) => setState(() {
+                      _estimateTouched = true;
+                      _clear(TaskInput.estimateField);
+                    }),
+                  ),
+                  LabeledField(
+                    label: TaskFormCopy.priorityLabel,
+                    child: AdaptiveSegmentedControl<TaskPriority>(
+                      semanticLabel: TaskFormCopy.priorityLabel,
+                      selected: _priority,
+                      onChanged: (value) => setState(() => _priority = value),
+                      segments: [
+                        for (final p in TaskPriority.values)
+                          (p, TaskFormCopy.priorityName(p)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              FormSection(
+                header: TaskFormCopy.moreDetailsLabel,
+                children: [
+                  AdaptiveTextField(
+                    label: TaskFormCopy.gradeWeightLabel,
+                    unit: TaskFormCopy.percentUnit,
+                    unitSpoken: TaskFormCopy.percentSpoken,
+                    inline: true,
+                    controller: _gradeWeight,
+                    keyboardType: TextInputType.number,
+                    errorText: _errors[TaskInput.gradeWeightField],
+                    onChanged: (_) =>
+                        setState(() => _clear(TaskInput.gradeWeightField)),
+                  ),
+                  AdaptiveTextField(
+                    label: TaskFormCopy.descriptionLabel,
+                    controller: _description,
+                    maxLines: 6,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    errorText: _errors[TaskInput.descriptionField],
+                    onChanged: (_) =>
+                        setState(() => _clear(TaskInput.descriptionField)),
+                  ),
+                ],
+              ),
+              MilestoneEditor(
+                drafts: _milestones,
+                errors: _milestoneErrors,
+                onAdd: _addMilestone,
+                onChanged: (i) => setState(() {
+                  _clear(MilestoneInput.field(i));
+                }),
+                onMove: _moveMilestone,
+                onRemove: _removeMilestone,
+              ),
+              if (_editing) _progress(),
+              if (!_editing) _repeatSection(),
+            ],
+          ),
         ),
       ),
     );

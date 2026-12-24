@@ -92,20 +92,33 @@ class AdaptiveShell extends StatelessWidget {
     // The page area moves out of the way of a showing snackbar (every layout
     // wraps `child` in [SnackBarReflow]).
     final page = SnackBarReflow(child: child);
+    final size = MediaQuery.sizeOf(context);
     if (isCupertinoPlatform(Theme.of(context).platform)) {
-      return _CupertinoShell(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: onDestinationSelected,
-        sessionBar: sessionBar,
-        child: page,
+      return ShellContentWidth(
+        width: size.width,
+        child: _CupertinoShell(
+          selectedIndex: selectedIndex,
+          onDestinationSelected: onDestinationSelected,
+          sessionBar: sessionBar,
+          child: page,
+        ),
       );
     }
-    final layout = WidthClass.ofSize(MediaQuery.sizeOf(context));
-    return switch (layout) {
-      WidthClass.compact => _compact(context),
-      WidthClass.medium => _withSideNavigation(context, _rail()),
-      WidthClass.expanded => _withSideNavigation(context, _drawer(context)),
-    };
+    final layout = WidthClass.ofSize(size);
+    return ShellContentWidth(
+      // Beside the drawer: its width, the inset it covers and the divider.
+      width: layout == WidthClass.expanded
+          ? size.width -
+                _drawerWidthFor(context) -
+                MediaQuery.paddingOf(context).left -
+                1
+          : size.width,
+      child: switch (layout) {
+        WidthClass.compact => _compact(context),
+        WidthClass.medium => _withSideNavigation(context, _rail()),
+        WidthClass.expanded => _withSideNavigation(context, _drawer(context)),
+      },
+    );
   }
 
   Widget _compact(BuildContext context) => Scaffold(
@@ -163,10 +176,7 @@ class AdaptiveShell extends StatelessWidget {
 
   /// Expanded: a permanent drawer whose indicator spans icon and label.
   Widget _drawer(BuildContext context) => SizedBox(
-    // Widens with the text size so labels are never cut off.
-    width: MediaQuery.textScalerOf(context)
-        .scale(_drawerWidth)
-        .clamp(_drawerWidth, _drawerMaxWidth),
+    width: _drawerWidthFor(context),
     child: NavigationDrawer(
       selectedIndex: selectedIndex,
       onDestinationSelected: onDestinationSelected,
@@ -191,6 +201,12 @@ class AdaptiveShell extends StatelessWidget {
       ],
     ),
   );
+
+  /// Widens with the text size so labels are never cut off.
+  static double _drawerWidthFor(BuildContext context) =>
+      MediaQuery.textScalerOf(context)
+          .scale(_drawerWidth)
+          .clamp(_drawerWidth, _drawerMaxWidth);
 
   static const double _drawerWidth = 240;
   static const double _drawerMaxWidth = 360;
@@ -253,6 +269,26 @@ class AdaptiveShell extends StatelessWidget {
       );
     },
   );
+}
+
+/// The width the shell leaves its pages, known while they build (a
+/// `LayoutBuilder` would only tell them during layout, too late to move a
+/// widget by its GlobalKey).
+class ShellContentWidth extends InheritedWidget {
+  const ShellContentWidth({
+    super.key,
+    required this.width,
+    required super.child,
+  });
+
+  final double width;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShellContentWidth>()?.width ??
+      MediaQuery.sizeOf(context).width;
+
+  @override
+  bool updateShouldNotify(ShellContentWidth old) => width != old.width;
 }
 
 /// The session bar keeps clear of the bottom system inset by itself (beside

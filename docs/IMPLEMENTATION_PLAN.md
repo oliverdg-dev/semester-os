@@ -16,7 +16,8 @@ Companion docs: [ARCHITECTURE](ARCHITECTURE.md) · [SCHEDULING_ALGORITHM](SCHEDU
 | 3. Scheduling engine | **Done** (2026-10-13) |
 | 4. Dashboard, planner, sessions | Done (2026-12-24); device gaps listed in its summary |
 | 5. Rescheduling and insights | Done (2026-12-24); suggestion wording waits for the owner, layout leftovers moved to Phase 6 |
-| 6-9 | Not started |
+| 6. Responsive design and polish | In progress: tablet list-and-detail layout done (2026-12-24) |
+| 7-9 | Not started |
 
 ## 0. Repository audit (2026-10-12)
 
@@ -191,7 +192,8 @@ Audit of the whole repository (`/ponytail-audit`, 2026-12-23): no must-fix. Fixe
 
 ### Phase 6 — Responsive design and polish
 
-- [ ] Layouts per RESPONSIVE_DESIGN §2; master-detail rules; resize keeps selection. Verify: 1024 → 700 → 1024 test.
+- [x] Layouts per RESPONSIVE_DESIGN §2; master-detail rules; resize keeps selection. Verify: 1024 → 700 → 1024 test.
+  - 2026-12-24: Tasks and Subjects are a 360 dp list beside the open form on expanded windows; the same page is pushed on narrower ones, with text, focus and scroll kept (`test/features/tasks/master_detail_test.dart`, 182 tests). The other rows of §2 were compared by reading the code, except onboarding. Independent QA: FAIL (nine findings, the worst an Android assertion failure going straight from 1024 to 390), then PASS after one fix cycle with minor findings (TODOS.md). `./tool/check.sh`: 5379 app + 459 scheduler tests, all passed. Seen on the iPad Air 11 simulator with sample data: empty detail, selected task (light and dark) and subject (light), unsaved text and cursor kept through rotation, "Discard changes?" on switching. Not seen on Android, in Split View or with VoiceOver and TalkBack. Not built: "weekly load" on the expanded Today (TODOS.md).
 - [ ] Accessibility: 48 dp targets, contrast test, semantics labels on sessions/charts/icon buttons, focus order and visible focus, text scale 1.0/1.5/2.0, status never color-only, timer announcements on state change only, reduced motion. Verify: `meetsGuideline` tests on Today, Plan, Tasks, proposal.
 - [ ] Undo snackbar 10 s announced to screen readers; Undo does not survive navigation; undoing a task delete with planned sessions raises the banner.
 - [ ] Copy and confirmations from UX_FLOWS (delete, import, recovery, calibration).

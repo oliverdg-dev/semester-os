@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-### Phase 5: Rescheduling and insights (in progress)
+### Phase 6: Responsive design and polish (in progress)
+
+- Added: on wide windows, Tasks and Subjects show the list beside the open item. Rotating or resizing keeps the item, unsaved text and scroll position.
+- Changed: a form with unsaved edits asks before another item, the other list or "More options" takes its place.
+- Fixed: "Task added." and "Schedule" were lost when the device was rotated during quick add.
+- Fixed: a form open for a task or subject that was deleted elsewhere kept showing it.
+
+### Phase 5: Rescheduling and insights
 
 - Added: the Insights screen. Planned and studied time for the last 7 days, work ahead by subject, deadlines by week, estimated and studied time, and unplanned work, each with a one-sentence summary. It stays right as time passes.
 - Added: after three finished tasks of a type, Insights can suggest a better default estimate. Existing tasks keep theirs.

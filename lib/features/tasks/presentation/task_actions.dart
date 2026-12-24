@@ -54,11 +54,13 @@ Future<void> reopenTaskFlow(
 
 /// Deletes [task]: refused while a session is live, otherwise confirmed with
 /// what goes with it (sessions and tracked minutes), then deleted with Undo.
+/// [release] closes whatever shows the task first; false keeps it.
 Future<void> deleteTaskFlow(
   BuildContext context,
   WidgetRef ref,
-  Task task,
-) async {
+  Task task, {
+  Future<bool> Function()? release,
+}) async {
   final repo = ref.read(taskRepositoryProvider);
   try {
     final impact = await repo.deletionImpact(task.id);
@@ -74,6 +76,8 @@ Future<void> deleteTaskFlow(
       confirmLabel: TaskDeleteCopy.confirm,
     );
     if (!ok || !context.mounted) return;
+    if (release != null && !await release()) return;
+    if (!context.mounted) return;
 
     final token = await repo.delete(task.id);
     if (!context.mounted) return;

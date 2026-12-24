@@ -20,9 +20,9 @@ import '../features/settings/presentation/planning_defaults_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/subjects/presentation/subject_form_screen.dart';
 import '../features/tasks/domain/task_draft.dart';
+import '../features/tasks/presentation/master_detail.dart';
 import '../features/tasks/presentation/quick_add_sheet.dart';
 import '../features/tasks/presentation/task_form_screen.dart';
-import '../features/tasks/presentation/tasks_screen.dart';
 
 /// Route names. Navigate by name, never by hard-coded path.
 abstract final class Routes {
@@ -82,6 +82,44 @@ abstract final class Routes {
   static const planWeeklyReview = 'plan.weekly';
   static const todayWeeklyReview = 'today.weekly';
   static const insightsWeeklyReview = 'insights.weekly';
+
+  /// The new-task form over the tab that is showing, for "More options" asked
+  /// from anywhere but the Tasks list and its forms.
+  static String taskAdd(String branch) => '$branch.task.add';
+
+  /// Where "More options" opens: in the Tasks list's own navigator (the pane,
+  /// on an expanded window) when that is what is showing, otherwise over the
+  /// current tab, which it keeps.
+  static String newTaskFrom(GoRouter router) {
+    final top = router.routerDelegate.currentConfiguration.last;
+    final name = top.route.name;
+    if (const [
+      tasks,
+      taskNew,
+      taskEdit,
+      subjectNew,
+      subjectEdit,
+    ].contains(name)) {
+      return taskNew;
+    }
+    return taskAdd(top.matchedLocation.split('/')[1]);
+  }
+
+  /// Whether the Tasks list's own navigator has a form with unsaved edits.
+  static bool hasUnsavedTaskForm(GoRouter router) {
+    for (final shell
+        in router.configuration.routes.whereType<StatefulShellRoute>()) {
+      for (final route
+          in shell.branches[branches.indexOf(tasks)].routes
+              .whereType<ShellRoute>()) {
+        final navigator = route.navigatorKey.currentState;
+        if (navigator != null && UnsavedChangesGuard.hasUnsavedIn(navigator)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
 
   // Forms pushed inside the Tasks tab (UX_FLOWS §1).
   static const taskNew = 'tasks.task.new';
@@ -160,10 +198,13 @@ Page<void> _page(GoRouterState state, Widget child) => MaterialPage<void>(
   child: child,
 );
 
+/// [over] is the branch's navigator when [screen]'s own pages live in a nested
+/// one (Tasks): the pages every tab shares cover the whole tab.
 GoRoute _branchRoute(
   String name,
   Widget screen, {
   List<RouteBase> extra = const [],
+  GlobalKey<NavigatorState>? over,
 }) => GoRoute(
   path: '/$name',
   name: name,
@@ -171,16 +212,26 @@ GoRoute _branchRoute(
   routes: [
     ...extra,
     GoRoute(
+      parentNavigatorKey: over,
+      path: 'add-task',
+      name: Routes.taskAdd(name),
+      pageBuilder: (_, state) =>
+          _page(state, TaskFormScreen(draft: state.extra as TaskDraft?)),
+    ),
+    GoRoute(
+      parentNavigatorKey: over,
       path: 'study-times',
       name: Routes.studyTimes(name),
       pageBuilder: (_, state) => _page(state, const StudyTimesScreen()),
     ),
     GoRoute(
+      parentNavigatorKey: over,
       path: 'timer',
       name: Routes.timer(name),
       pageBuilder: (_, state) => _page(state, const SessionTimerScreen()),
     ),
     GoRoute(
+      parentNavigatorKey: over,
       path: 'session/:id',
       name: Routes.sessionDetail(name),
       pageBuilder: (_, state) =>
@@ -197,6 +248,7 @@ GoRoute _branchRoute(
       ],
     ),
     GoRoute(
+      parentNavigatorKey: over,
       path: 'settings',
       name: Routes.settings(name),
       pageBuilder: (_, state) => _page(state, const SettingsScreen()),
@@ -262,23 +314,32 @@ Future<void> goToTabRoot(
   String Function()? onGo,
 }) async {
   // Null without the tab shell (a bare router in a test).
-  final navigator = router.configuration.routes
+  final branch = router.configuration.routes
       .whereType<StatefulShellRoute>()
       .firstOrNull
-      ?.branches[Routes.branches.indexOf(tab)]
-      .navigatorKey
-      .currentState;
-  if (!await _mayEmpty(router, navigator)) return;
+      ?.branches[Routes.branches.indexOf(tab)];
+  if (!await _mayEmpty(router, branch)) return;
   router.goNamed(onGo?.call() ?? tab);
 }
 
 /// False when the student keeps an unsaved form on a page of [tab].
-Future<bool> _mayEmpty(GoRouter router, NavigatorState? tab) async =>
+Future<bool> _mayEmpty(GoRouter router, StatefulShellBranch? tab) async =>
     tab == null ||
-    !UnsavedChangesGuard.hasUnsavedIn(tab) ||
+    !_hasUnsaved(tab) ||
     await confirmDiscardChanges(
       router.routerDelegate.navigatorKey.currentContext!,
     );
+
+/// A form with unsaved edits on one of [tab]'s pages, nested ones included.
+bool _hasUnsaved(StatefulShellBranch tab) =>
+    [
+      tab.navigatorKey,
+      for (final route in tab.routes.whereType<ShellRoute>())
+        route.navigatorKey,
+    ].any((key) {
+      final navigator = key.currentState;
+      return navigator != null && UnsavedChangesGuard.hasUnsavedIn(navigator);
+    });
 
 /// The app's routes. [undo] is the registry whose pending Undo expires on
 /// navigation and tab changes. While [gate] says onboarding is needed, the
@@ -291,6 +352,8 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
     if (undo != null) UndoExpiryObserver(undo),
   ];
   final needed = gate?.needed ?? false;
+  final tasksTab = GlobalKey<NavigatorState>();
+  final tasksDetail = GlobalKey<NavigatorState>();
   return GoRouter(
     initialLocation: !needed
         ? '/${Routes.today}'
@@ -318,11 +381,7 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
             if (again &&
                 !await _mayEmpty(
                   GoRouter.of(context),
-                  navigationShell
-                      .route
-                      .branches[index]
-                      .navigatorKey
-                      .currentState,
+                  navigationShell.route.branches[index],
                 )) {
               return;
             }
@@ -398,42 +457,70 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: tasksTab,
             observers: observers(),
             routes: [
-              _branchRoute(
-                Routes.tasks,
-                const TasksScreen(),
-                extra: [
-                  GoRoute(
-                    path: 'task/new',
-                    name: Routes.taskNew,
-                    // "More options" from quick add passes what was entered.
-                    pageBuilder: (_, state) => _page(
-                      state,
-                      TaskFormScreen(draft: state.extra as TaskDraft?),
-                    ),
+              // The list and its forms share one navigator, which is the
+              // detail pane on an expanded window (RESPONSIVE_DESIGN §3).
+              ShellRoute(
+                navigatorKey: tasksDetail,
+                observers: observers(),
+                pageBuilder: (_, state, navigator) => _page(
+                  state,
+                  TasksMasterDetail(
+                    route: state.topRoute?.name,
+                    id: state.pathParameters['id'],
+                    navigatorKey: tasksDetail,
+                    navigator: navigator,
                   ),
-                  GoRoute(
-                    path: 'task/:id',
-                    name: Routes.taskEdit,
-                    pageBuilder: (_, state) => _page(
-                      state,
-                      TaskFormScreen(taskId: state.pathParameters['id']),
-                    ),
-                  ),
-                  GoRoute(
-                    path: 'subject/new',
-                    name: Routes.subjectNew,
-                    pageBuilder: (_, state) =>
-                        _page(state, const SubjectFormScreen()),
-                  ),
-                  GoRoute(
-                    path: 'subject/:id',
-                    name: Routes.subjectEdit,
-                    pageBuilder: (_, state) => _page(
-                      state,
-                      SubjectFormScreen(subjectId: state.pathParameters['id']),
-                    ),
+                ),
+                routes: [
+                  _branchRoute(
+                    Routes.tasks,
+                    const TasksRootPage(),
+                    over: tasksTab,
+                    extra: [
+                      GoRoute(
+                        path: 'task/new',
+                        name: Routes.taskNew,
+                        // "More options" from quick add passes what was
+                        // entered.
+                        pageBuilder: (_, state) => _page(
+                          state,
+                          TaskFormScreen(draft: state.extra as TaskDraft?),
+                        ),
+                      ),
+                      // Keyed by id: picking another task reuses the page,
+                      // and one already read (Today's form has it) would
+                      // otherwise keep the old task's text.
+                      GoRoute(
+                        path: 'task/:id',
+                        name: Routes.taskEdit,
+                        pageBuilder: (_, state) {
+                          final id = state.pathParameters['id']!;
+                          return _page(
+                            state,
+                            TaskFormScreen(key: ValueKey(id), taskId: id),
+                          );
+                        },
+                      ),
+                      GoRoute(
+                        path: 'subject/new',
+                        name: Routes.subjectNew,
+                        pageBuilder: (_, state) =>
+                            _page(state, const SubjectFormScreen()),
+                      ),
+                      GoRoute(
+                        path: 'subject/:id',
+                        name: Routes.subjectEdit,
+                        pageBuilder: (_, state) => _page(
+                          state,
+                          SubjectFormScreen(
+                            subjectId: state.pathParameters['id'],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

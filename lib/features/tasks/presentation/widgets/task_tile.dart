@@ -21,6 +21,7 @@ class TaskTile extends StatelessWidget {
     required this.onOpen,
     required this.onToggleComplete,
     required this.onMore,
+    this.selected = false,
   });
 
   final TaskListItem item;
@@ -30,6 +31,9 @@ class TaskTile extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback onToggleComplete;
   final VoidCallback onMore;
+
+  /// Open in the detail pane; announced with the row's tap target.
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -58,12 +62,15 @@ class TaskTile extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: InkWell(
-            onTap: onOpen,
-            borderRadius: const BorderRadius.all(Radii.block),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.md),
-              child: TaskSummary(item: item, today: today),
+          child: Semantics(
+            selected: selected ? true : null,
+            child: InkWell(
+              onTap: onOpen,
+              borderRadius: const BorderRadius.all(Radii.block),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.md),
+                child: TaskSummary(item: item, today: today),
+              ),
             ),
           ),
         ),
