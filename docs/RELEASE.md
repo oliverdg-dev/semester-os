@@ -134,7 +134,7 @@ Release configuration:
 - [ ] License: **to be decided**.
 - [ ] Screenshots: **to do**, from the release build.
 - [ ] Privacy policy web address: **to do**. Both stores ask for one.
-- [ ] Android: remove `android.util.Log.d` output in release. The file dialog plugin logs file names and document paths.
+- [ ] Android: with the release build on a device, save and restore a backup and check that logcat (`adb logcat`) shows no line of the app with a file name or document path. Done on the Android 15 emulator on 2026-12-25; Android's own MediaProvider logs the saved file's name once. `android/app/proguard-rules.pro` removes the file dialog plugin's lines.
 - [ ] Android: read the merged release manifest and compare its permissions with the table below.
 
 Not yet checked on any build (see [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md)):
@@ -143,7 +143,7 @@ Not yet checked on any build (see [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md))
 - [ ] VoiceOver and TalkBack.
 - [ ] Backup to and restore from Google Drive and iCloud Drive.
 - [ ] Android 12 and older. The build allows Android 7.0 and newer (the Flutter default).
-- [ ] The remaining iOS screen sizes, and two apps side by side on an iPad.
+- [ ] The remaining iOS screen sizes, and two apps side by side on an iPad in landscape.
 - [ ] Restore of a phone from a Google or iCloud backup.
 
 ## Store listing notes

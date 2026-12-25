@@ -353,7 +353,6 @@ Noted by QA:
 - Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data. An import clears the stored reasons, so nothing shows right after it; a later change to that task still does.
 - Decide whether to refresh the database backup regularly. Today it is written only before a database upgrade, so "Restore from a backup" (which shows its date) can be months old.
 - Snackbars: a long one takes its height from the page (`SnackBarReflow`), and on a window 320 dp high it can leave the iOS navigation bar too little (9 px overflow at 568x320, text 2.0, with a two-line-plus message). Import and backup problems are dialogs now; one still shows as a snackbar when the student has left the page.
-- Phase 9: strip `android.util.Log.d` in release builds (the file dialog plugin logs file names and document paths, for saving and picking).
 - Import: "Backup restored" does not fit above the add button on an Android window 320 dp high at text 3.0 (the known snackbar limit; a debug assertion, the restore itself is done).
 - Import: the Android plugin copies the whole picked file to the cache before the app can refuse it as too large. A very large pick takes that space for a moment.
 - Import: there is no way to import from the first setup screens; a new phone has to skip or finish setup first (owner: an "I have a backup" link?).
