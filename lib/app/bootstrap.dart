@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/database/app_database.dart';
@@ -13,6 +14,7 @@ import '../core/errors/error_log.dart';
 import '../core/errors/error_log_observer.dart';
 import '../core/errors/failure.dart';
 import '../core/errors/retry_policy.dart';
+import '../features/backup/application/backup_providers.dart';
 import '../features/backup/data/backup_file_gateway.dart';
 import 'app.dart';
 import 'recovery_app.dart';
@@ -119,7 +121,7 @@ Future<Widget> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   final log = ErrorLog();
   installGlobalErrorHandlers(log);
-  // A copy of the data left by a save dialog of an earlier run. Not awaited:
+  // Copies of data left by a save or open dialog of an earlier run. Not awaited:
   // it never throws, and the start does not wait for it.
   unawaited(const PlatformBackupFileGateway().deleteLeftovers());
 
@@ -141,6 +143,7 @@ class AppHost extends StatefulWidget {
     required this.initial,
     this.openDatabase = openDatabaseSafely,
     this.appBuilder = _defaultApp,
+    this.overrides = const [],
   });
 
   final DbFiles files;
@@ -152,6 +155,9 @@ class AppHost extends StatefulWidget {
   openDatabase;
   final WidgetBuilder appBuilder;
 
+  /// Seam for tests: more overrides for the app's providers.
+  final List<Override> overrides;
+
   static Widget _defaultApp(BuildContext context) => const SemesterOsApp();
 
   @override
@@ -162,6 +168,21 @@ class _AppHostState extends State<AppHost> {
   late DatabaseOpenResult _state = widget.initial;
   int _generation = 0;
   Future<void> _closing = Future.value();
+  bool _restored = false;
+
+  /// An import replaced everything: the app starts over on the same database,
+  /// as it would at launch (onboarding decided again, missed sessions looked
+  /// for once).
+  // Reminders (Phase 7): their re-plan "on app open" therefore covers an
+  // import. A restored `notificationsEnabled` says nothing about this device's
+  // permission.
+  void _dataReplaced() {
+    if (!mounted) return;
+    setState(() {
+      _restored = true;
+      _generation++;
+    });
+  }
 
   @override
   void initState() {
@@ -206,6 +227,7 @@ class _AppHostState extends State<AppHost> {
     if (!mounted) return;
     setState(() {
       _state = result;
+      _restored = false;
       _generation++;
     });
   }
@@ -231,6 +253,9 @@ class _AppHostState extends State<AppHost> {
       overrides: [
         errorLogProvider.overrideWithValue(widget.log),
         appDatabaseProvider.overrideWithValue(db),
+        dataReplacedProvider.overrideWithValue(_dataReplaced),
+        restoredProvider.overrideWithValue(_restored),
+        ...widget.overrides,
       ],
       child: Builder(builder: widget.appBuilder),
     );

@@ -1,6 +1,8 @@
 @Tags(['golden'])
 library;
 
+import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,9 +11,14 @@ import 'package:semester_os/app/recovery_app.dart';
 import 'package:semester_os/app/router.dart';
 import 'package:semester_os/core/errors/failure.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
+import 'package:semester_os/features/backup/application/backup_providers.dart';
+import 'package:semester_os/features/backup/domain/backup_codec.dart';
+import 'package:semester_os/features/backup/presentation/backup_screen.dart';
 import 'package:semester_os/features/sessions/presentation/session_copy.dart';
 import 'package:semester_os/features/tasks/presentation/quick_add_sheet.dart';
 
+import '../support/backup_support.dart';
+import '../support/fake_backup_gateway.dart';
 import '../support/fake_zones.dart';
 import '../support/load_fonts.dart';
 import '../support/pump_app.dart';
@@ -106,7 +113,11 @@ void main() {
 
     // A UTC instant at noon and a fixed zone, so the date is the same on every
     // machine.
-    Future<void> backup(WidgetTester tester, {required bool ios}) async {
+    Future<void> backup(
+      WidgetTester tester, {
+      required bool ios,
+      FakeBackupGateway? gateway,
+    }) async {
       final db = await testDatabase(tester);
       await tester.runAsync(
         () => db.customStatement(
@@ -119,7 +130,15 @@ void main() {
         width: ios ? 390 : 360,
         height: 800,
         database: db,
-        overrides: [zoneConverterProvider.overrideWithValue(manila())],
+        overrides: [
+          zoneConverterProvider.overrideWithValue(manila()),
+          if (gateway != null) ...[
+            backupFileGatewayProvider.overrideWithValue(gateway),
+            backupDecoderProvider.overrideWithValue(
+              (path) async => decodeBackup(File(path).readAsBytesSync()),
+            ),
+          ],
+        ],
       );
       await tester.tap(
         ios
@@ -135,6 +154,36 @@ void main() {
     golden(
       'backup',
       (tester) => backup(tester, ios: true),
+      platform: TargetPlatform.iOS,
+    );
+
+    Future<void> replaceQuestion(
+      WidgetTester tester, {
+      required bool ios,
+    }) async {
+      final gateway = FakeBackupGateway()
+        ..picked = jsonBytes(
+          changed(
+            (json) => json['exportedAt'] = DateTime.utc(
+              2026,
+              10,
+              9,
+              12,
+            ).millisecondsSinceEpoch,
+          ),
+        );
+      await backup(tester, ios: ios, gateway: gateway);
+      await tester.tap(find.text(BackupCopy.restore));
+      // The button behind the question keeps spinning, so nothing settles.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    golden('backup_replace', (tester) => replaceQuestion(tester, ios: false));
+    golden(
+      'backup_replace',
+      (tester) => replaceQuestion(tester, ios: true),
       platform: TargetPlatform.iOS,
     );
 

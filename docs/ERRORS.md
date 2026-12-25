@@ -36,6 +36,7 @@ Status: initial catalogue from Phase 0 (2026-10-12). Codes are added as features
 | SEM-BACKUP-012 | import | "This backup has a field that's too long." | string length limit exceeded (ids: 64) | Use another backup |
 | SEM-BACKUP-013 | import | "This backup has an unknown value." | a wrong type, a null or missing required value, an unknown choice, an impossible date, a number or date out of range, a session planned for more than 48 hours, an id of `new`, or half a surrogate pair | Use another backup |
 | SEM-BACKUP-014 | import | "Couldn't restore. Your current data is unchanged." | write failed mid-import (rolled back) | Free space and retry |
+| SEM-BACKUP-015 | import | "Couldn't open that file." | the open dialog failed, the file could not be copied or read, or what came back is not a file | Try again, or save the file to the device first |
 | SEM-BACKUP-020 | export | "Backup couldn't be created." | serialized backup failed validation (bug), or the database could not be read | Report with diagnostics |
 | SEM-BACKUP-021 | export | "Couldn't save the file." | save dialog or file write failed | Choose another location |
 | SEM-NOTIF-001 | reminders | "Notifications are off. You can turn them on in system settings." | permission denied | Allow notifications in system settings |

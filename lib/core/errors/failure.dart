@@ -309,6 +309,24 @@ final class BackupValueFailure extends Failure {
   String get userMessage => 'This backup has an unknown value.';
 }
 
+/// The write of an import failed and was rolled back.
+final class BackupRestoreFailure extends Failure {
+  const BackupRestoreFailure();
+  @override
+  String get code => 'SEM-BACKUP-014';
+  @override
+  String get userMessage => "Couldn't restore. Your current data is unchanged.";
+}
+
+/// The open dialog failed, or the picked file could not be copied or read.
+final class BackupOpenFailure extends Failure {
+  const BackupOpenFailure();
+  @override
+  String get code => 'SEM-BACKUP-015';
+  @override
+  String get userMessage => "Couldn't open that file.";
+}
+
 /// The app's own export did not pass validation (a bug).
 final class BackupExportFailure extends Failure {
   const BackupExportFailure();

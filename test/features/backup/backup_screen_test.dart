@@ -126,8 +126,9 @@ class _App {
     await frames();
   }
 
-  bool get enabled =>
-      tester.widget<AppButton>(find.byType(AppButton)).onPressed != null;
+  bool get enabled => tester
+      .widgetList<AppButton>(find.byType(AppButton))
+      .every((b) => b.onPressed != null);
 
   Future<int?> stored() => tester.runAsync<int?>(
     () async =>
@@ -157,6 +158,14 @@ class BackupEncoderScript {
 
 String _date(String text) => 'Last backup: $text';
 
+/// Closes the notice.
+Future<void> _ok(WidgetTester tester, _App app) async {
+  await tester.ensureVisible(find.text('OK'));
+  await tester.pump();
+  await tester.tap(find.text('OK'));
+  await app.frames();
+}
+
 void main() {
   testWidgets('an empty install: never, then a saved backup with its date', (
     tester,
@@ -165,10 +174,8 @@ void main() {
     await app.start();
     await app.open();
     expect(find.text(BackupCopy.never), findsOneWidget);
-    // No control that does nothing yet.
-    expect(find.textContaining('mport'), findsNothing);
-    expect(find.textContaining('estore'), findsNothing);
-    expect(find.byType(AppButton), findsOneWidget);
+    expect(find.text(BackupCopy.restore), findsOneWidget);
+    expect(find.byType(AppButton), findsNWidgets(2));
 
     await app.tapBackUp();
     final call = app.gateway.calls.single;
@@ -205,9 +212,11 @@ void main() {
     await app.open();
     await app.tapBackUp();
     expect(find.text(_saveError), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.text(BackupCopy.never), findsOneWidget);
     expect(await app.stored(), isNull);
     expect(app.log.entries.single.code, 'SEM-BACKUP-021');
+    await _ok(tester, app);
 
     app.gateway.fails = false;
     await app.tapBackUp();
@@ -223,6 +232,7 @@ void main() {
     await app.open();
     await app.tapBackUp();
     expect(find.text(_exportError), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(app.gateway.calls, isEmpty);
     expect(await app.stored(), isNull);
     expect(app.log.entries.single.code, 'SEM-BACKUP-020');
@@ -262,7 +272,8 @@ void main() {
     expect(app.enabled, isFalse);
     app.gateway.open!.complete(true);
     await app.frames();
-    expect(find.text(BackupCopy.saved), findsOneWidget);
+    expect(find.widgetWithText(SnackBar, BackupCopy.saved), findsOneWidget);
+    expect(find.text('OK'), findsNothing);
     expect(app.enabled, isTrue);
   }, variant: bothPlatforms);
 
@@ -288,9 +299,62 @@ void main() {
       await app.frames();
       expect(tester.takeException(), isNull);
       expect(find.text(words), findsOneWidget);
+      // On a page they have left, never a dialog over what they do now.
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('OK'), findsNothing);
       expect(await app.stored(), words == _saveError ? isNull : isNotNull);
     }, variant: bothPlatforms);
   }
+
+  testWidgets('a failure that ends on a hidden tab is a snackbar there', (
+    tester,
+  ) async {
+    final app = _App(tester);
+    final open = app.gateway.open = Completer<bool>();
+    await app.start();
+    await app.open();
+    await app.tapBackUp();
+    await goToTab(tester, 'Plan');
+    open.completeError(const BackupSaveFailure());
+    await app.frames();
+    expect(find.widgetWithText(SnackBar, _saveError), findsOneWidget);
+    expect(find.text('OK'), findsNothing);
+  }, variant: bothPlatforms);
+
+  testWidgets('keyboard focus is back on the button after the notice', (
+    tester,
+  ) async {
+    final app = _App(tester)..gateway.open = Completer<bool>();
+    await app.start(width: 1280, height: 800);
+    await app.open();
+    final button = find.widgetWithText(AppButton, BackupCopy.backUpNow);
+    bool focused() {
+      final at = FocusManager.instance.primaryFocus?.context as Element?;
+      var inside = false;
+      at?.visitAncestorElements((e) {
+        inside = e.widget == tester.widget(button);
+        return !inside;
+      });
+      return inside;
+    }
+
+    for (var i = 0; i < 12 && !focused(); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+    expect(focused(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await app.frames();
+    app.gateway.open!.completeError(const BackupSaveFailure());
+    await app.frames();
+    expect(find.text(_saveError), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.frames();
+    // iOS notices have no Escape of their own.
+    if (find.text('OK').evaluate().isNotEmpty) await _ok(tester, app);
+    expect(find.text(_saveError), findsNothing);
+    expect(focused(), isTrue);
+  }, variant: bothPlatforms);
 
   testWidgets('a dialog that never answers: leave, come back, try again', (
     tester,
@@ -533,13 +597,25 @@ void main() {
           }
           await tester.pumpAndSettle();
           final semantics = tester.ensureSemantics();
-          await tester.ensureVisible(find.text(BackupCopy.backUpNow));
+          final list = find.descendant(
+            of: find.byType(BackupScreen),
+            matching: find.byType(Scrollable),
+          );
+          tester.state<ScrollableState>(list).position.jumpTo(0);
           await tester.pumpAndSettle();
-          expect(find.text(BackupCopy.backUpNow).hitTestable(), findsOneWidget);
           expect(
             find.bySemanticsLabel(_date('Thu 16 Oct 2025')),
             findsOneWidget,
           );
+          for (final label in [BackupCopy.restore, BackupCopy.backUpNow]) {
+            await tester.scrollUntilVisible(
+              find.text(label),
+              label == BackupCopy.restore ? 100 : -100,
+              scrollable: list,
+            );
+            await tester.pumpAndSettle();
+            expect(find.text(label).hitTestable(), findsOneWidget);
+          }
           expect(
             tester.getSemantics(find.text(BackupCopy.backUpNow)),
             isSemantics(
@@ -558,6 +634,55 @@ void main() {
           expect(tester.takeException(), isNull);
           semantics.dispose();
         }
+      }, variant: bothPlatforms);
+    }
+  }
+
+  for (final (width, height) in [
+    (320.0, 640.0),
+    (568.0, 320.0),
+    (667.0, 375.0),
+  ]) {
+    for (final (name, words) in [
+      ('a failed save', _saveError),
+      ('a date not stored', BackupCopy.savedDateNotStored),
+    ]) {
+      testWidgets('$name is read and closed at $width x $height, text 3', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final app = _App(tester);
+        await app.start(width: width, height: 900);
+        if (words == _saveError) {
+          app.gateway.fails = true;
+        } else {
+          await tester.runAsync(
+            () => app.db.customStatement(
+              'CREATE TRIGGER no_mark BEFORE UPDATE OF '
+              'last_successful_export_at ON settings '
+              "BEGIN SELECT RAISE(ABORT, 'full'); END",
+            ),
+          );
+        }
+        await app.open();
+        setWindowSize(tester, width, height);
+        await app.frames();
+        await tester.scrollUntilVisible(
+          find.text(BackupCopy.backUpNow),
+          60,
+          scrollable: find.descendant(
+            of: find.byType(BackupScreen),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await tester.pump();
+        await app.tapBackUp();
+        expect(find.text(words), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await _ok(tester, app);
+        expect(find.text(words), findsNothing);
+        expect(app.enabled, isTrue);
       }, variant: bothPlatforms);
     }
   }

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 
@@ -25,8 +26,24 @@ typedef BackupEncoder = Future<Uint8List> Function(BackupDocument document);
 Future<Uint8List> encodeBackupInIsolate(BackupDocument document) =>
     Isolate.run(() => encodeBackup(document));
 
-/// Reads everything a backup holds (ARCHITECTURE §11), and notes on this device
-/// when one was saved.
+/// Reads and validates the file at [path] for an import. [BackupRepository]
+/// does not need it; it is swapped in tests like the encoder.
+typedef BackupDecoder = Future<BackupDocument> Function(String path);
+
+/// [decodeBackup] in a short-lived isolate, which also reads the file: its
+/// bytes are held once and never copied between isolates.
+Future<BackupDocument> decodeBackupInIsolate(String path) => Isolate.run(() {
+  final Uint8List bytes;
+  try {
+    bytes = File(path).readAsBytesSync();
+  } on FileSystemException {
+    throw const BackupOpenFailure();
+  }
+  return decodeBackup(bytes);
+});
+
+/// Reads everything a backup holds (ARCHITECTURE §11), replaces it on import,
+/// and notes on this device when one was saved.
 class BackupRepository {
   BackupRepository(
     this._db, {
@@ -53,6 +70,165 @@ class BackupRepository {
       if (DbGuard.isCorruption(error)) rethrow;
       Error.throwWithStackTrace(const BackupExportFailure(), stack);
     }
+  }
+
+  /// Replaces everything with [document], all or nothing (ARCHITECTURE §11).
+  /// The two facts about this device in `settings` stay. Any failed write is
+  /// [BackupRestoreFailure] (SEM-BACKUP-014); corruption passes through to the
+  /// recovery screen.
+  Future<void> restore(BackupDocument document) async {
+    try {
+      await _db.transaction(() => _replace(document));
+    } on Object catch (error, stack) {
+      if (DbGuard.isCorruption(error)) rethrow;
+      Error.throwWithStackTrace(const BackupRestoreFailure(), stack);
+    }
+  }
+
+  Future<void> _replace(BackupDocument d) async {
+    // Children first (foreign keys). Soft-deleted rows go too.
+    for (final TableInfo<Table, Object?> table in [
+      _db.attentionReasons,
+      _db.studySessions,
+      _db.milestones,
+      _db.tasks,
+      _db.subjects,
+      _db.availability,
+      _db.availabilityExceptions,
+      _db.estimateCalibration,
+    ]) {
+      await _db.delete(table).go();
+    }
+    await _db.batch((batch) {
+      batch.insertAll(_db.subjects, [
+        for (final s in d.subjects)
+          SubjectsCompanion.insert(
+            id: s.id,
+            name: s.name,
+            courseCode: Value(s.courseCode),
+            colorIndex: s.colorIndex,
+            createdAt: s.createdAt,
+            updatedAt: s.updatedAt,
+          ),
+      ]);
+      batch.insertAll(_db.tasks, [
+        for (final t in d.tasks)
+          TasksCompanion.insert(
+            id: t.id,
+            subjectId: Value(t.subjectId),
+            title: t.title,
+            description: Value(t.description),
+            type: t.type,
+            deadlineDate: t.deadlineDate,
+            deadlineMinute: t.deadlineMinute,
+            estimatedMinutes: t.estimatedMinutes,
+            priority: Value(t.priority),
+            gradeWeightPct: Value(t.gradeWeightPct),
+            status: Value(t.status),
+            completedAt: Value(t.completedAt),
+            createdAt: t.createdAt,
+            updatedAt: t.updatedAt,
+          ),
+      ]);
+      batch.insertAll(_db.milestones, [
+        for (final m in d.milestones)
+          MilestonesCompanion.insert(
+            id: m.id,
+            taskId: m.taskId,
+            title: m.title,
+            isCompleted: Value(m.isCompleted),
+            sortOrder: m.sortOrder,
+            createdAt: m.createdAt,
+            updatedAt: m.updatedAt,
+          ),
+      ]);
+      batch.insertAll(_db.availability, [
+        for (final w in d.windows)
+          AvailabilityCompanion.insert(
+            id: w.id,
+            dayOfWeek: w.dayOfWeek,
+            startMinute: w.startMinute,
+            endMinute: w.endMinute,
+            isEnabled: Value(w.isEnabled),
+            createdAt: w.createdAt,
+            updatedAt: w.updatedAt,
+          ),
+      ]);
+      batch.insertAll(_db.availabilityExceptions, [
+        for (final e in d.busyTimes)
+          AvailabilityExceptionsCompanion.insert(
+            id: e.id,
+            date: e.date,
+            startMinute: e.startMinute,
+            endMinute: e.endMinute,
+            note: Value(e.note),
+            createdAt: e.createdAt,
+            updatedAt: e.updatedAt,
+          ),
+      ]);
+      batch.insertAll(_db.studySessions, [
+        for (final s in d.sessions)
+          StudySessionsCompanion.insert(
+            id: s.id,
+            taskId: s.taskId,
+            plannedStart: s.plannedStart,
+            plannedEnd: s.plannedEnd,
+            status: Value(s.status),
+            isPinned: Value(s.isPinned),
+            isAdHoc: Value(s.isAdHoc),
+            startedAt: Value(s.startedAt),
+            endedAt: Value(s.endedAt),
+            accumulatedSeconds: Value(s.accumulatedSeconds),
+            actualMinutes: Value(s.actualMinutes),
+            reasons: Value(s.reasons),
+            createdAt: s.createdAt,
+            updatedAt: s.updatedAt,
+          ),
+      ]);
+      batch.insertAll(_db.estimateCalibration, [
+        for (final c in d.calibration)
+          EstimateCalibrationCompanion.insert(
+            taskType: c.taskType,
+            lastAppliedAt: Value(c.lastAppliedAt),
+            dismissedAtQualifyingCount: Value(c.dismissedAtQualifyingCount),
+          ),
+      ]);
+    });
+    final s = d.settings;
+    // An upsert, so a missing row is made again; the columns not named here
+    // (last export, nudge dismissal) keep this device's values.
+    await _db
+        .into(_db.settings)
+        .insertOnConflictUpdate(
+          SettingsCompanion(
+            id: const Value(1),
+            preferredSessionMinutes: Value(s.preferredSessionMinutes),
+            breakMinutes: Value(s.breakMinutes),
+            dailyLimitMinutes: Value(s.dailyLimitMinutes),
+            themeMode: Value(s.themeMode),
+            notificationsEnabled: Value(s.notificationsEnabled),
+            showTaskNamesInNotifications: Value(s.showTaskNamesInNotifications),
+            weekStartDay: Value(s.weekStartDay),
+            defaultEstimateAssignment: Value(s.defaultEstimateAssignment),
+            defaultEstimateProject: Value(s.defaultEstimateProject),
+            defaultEstimateQuiz: Value(s.defaultEstimateQuiz),
+            defaultEstimateExam: Value(s.defaultEstimateExam),
+            defaultEstimateReading: Value(s.defaultEstimateReading),
+            defaultEstimateOther: Value(s.defaultEstimateOther),
+            significantDiffPct: Value(s.significantDiffPct),
+            significantDiffMinutes: Value(s.significantDiffMinutes),
+            examRevisionDays: Value(s.examRevisionDays),
+            onboardingCompletedAt: Value(s.onboardingCompletedAt),
+            updatedAt: Value(s.updatedAt),
+          ),
+        );
+    if (d.planAnsweredAt case final at?) await markAnswered(_db, at);
+    // The triggers bump it for most files; a plan or form made before the
+    // import must be refused after an empty one too.
+    await _db.customUpdate(
+      'UPDATE data_version SET value = value + 1 WHERE id = 1',
+      updates: {_db.dataVersion},
+    );
   }
 
   /// When the last backup was saved (UTC milliseconds), or null when never.

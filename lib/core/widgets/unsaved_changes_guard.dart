@@ -52,6 +52,10 @@ class UnsavedChangesGuard extends StatefulWidget {
     (s) => s.widget.hasChanges && Navigator.of(s.context) == navigator,
   );
 
+  /// Whether any form, on any tab or page, has unsaved edits. For what would
+  /// remove them all.
+  static bool get hasAnyUnsaved => _mounted.any((s) => s.widget.hasChanges);
+
   @override
   State<UnsavedChangesGuard> createState() => _UnsavedChangesGuardState();
 }

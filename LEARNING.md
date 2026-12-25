@@ -147,3 +147,5 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: "The validator accepts it" is not "the app survives it". Load accepted extremes into the app's reads and actions; bounds that fit the type (int, year 9999) still overflow sums and break date math.
 - 2026-12-25: On iOS `getTemporaryDirectory()` is Library/Caches, while plugins write to `NSTemporaryDirectory()`; `Directory.systemTemp` is the latter (checked on a simulator).
 - 2026-12-25: After `am force-stop`, the Android system file picker stays on top and `am start` only delivers to it. Press Home or start again, and check which app is in front before trusting a relaunch test.
+- 2026-12-25: sqlite3 `createFunction` needs `directOnly: false` to be callable from a trigger (used to fail a chosen statement in tests).
+- 2026-12-25: To fix a cosmetic line break, do not measure text with copied platform dialog widths; it goes stale silently. A plain rule on the text scale did it.

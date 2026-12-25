@@ -198,7 +198,7 @@
 ## Security review (2026-12-22)
 
 - Built-in `/security-review` of the branch at `0228841` (against the merge of PR #1): no high or medium findings. Static reading only; no release build was inspected.
-- Backup import (Phase 7): `quick_check` does not reject unexpected triggers or views. No untrusted database can reach the app today; validate the schema and review again when file import or restore ships.
+- `quick_check` does not reject unexpected triggers or views. No untrusted database can reach the app: import (Phase 7) reads a JSON backup only, and the recovery screen installs only the app's own `.bak`. Validate the schema first if a database file is ever accepted from outside.
 - Before release: inspect the merged release manifest for permissions and exported components.
 
 ## Repeat design critique (2026-12-22, 27/40)
@@ -336,14 +336,18 @@ Noted by QA:
 
 ## Phase 7 follow-ups (2026-12-23)
 
+- Backup: the title of the replace question cuts long words ("everything", "Replace") from text 2.0 at 320 dp, and at 3.0 on 360 and 390 dp Android phones. A smaller dialog title at large text, or shorter words (owner: copy).
 - Backup: text over 10 MB (about 2,000 tasks with the longest descriptions) cannot be exported and shows SEM-BACKUP-020, which reads like a bug. It needs its own sentence (owner: copy).
 - Backup: a file with tens of thousands of rows is accepted but slow: 8,000 tasks with 8,000 milestones take 4 s to list (no index on `milestones.task_id`), 40,000 missed sessions take 14 s on Today (`unresolvedMissed`). Far beyond real use.
 - Backup: after a clock set back, the exported "plan answered" mark can miss an Accept, so a restored app asks about those missed sessions once more.
 
-- Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data; handle it in the import.
+- Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data. An import clears the stored reasons, so nothing shows right after it; a later change to that task still does.
 - Decide whether to refresh the database backup regularly. Today it is written only before a database upgrade, so "Restore from a backup" (which shows its date) can be months old.
-- Backup: "Backup saved. The last backup date couldn't be updated." and the SEM-BACKUP-021 message do not fit small windows at text 3.0 (320x568, 360x640, 667x375, 600x400 and 840x400; the known snackbar limit).
-- Phase 9: strip `android.util.Log.d` in release builds (the save plugin logs the file name and document path).
+- Snackbars: a long one takes its height from the page (`SnackBarReflow`), and on a window 320 dp high it can leave the iOS navigation bar too little (9 px overflow at 568x320, text 2.0, with a two-line-plus message). Import and backup problems are dialogs now; one still shows as a snackbar when the student has left the page.
+- Phase 9: strip `android.util.Log.d` in release builds (the file dialog plugin logs file names and document paths, for saving and picking).
+- Import: "Backup restored" does not fit above the add button on an Android window 320 dp high at text 3.0 (the known snackbar limit; a debug assertion, the restore itself is done).
+- Import: the Android plugin copies the whole picked file to the cache before the app can refuse it as too large. A very large pick takes that space for a moment.
+- Import: there is no way to import from the first setup screens; a new phone has to skip or finish setup first (owner: an "I have a backup" link?).
 
 ## Daily limit and midnight (2026-12-23)
 

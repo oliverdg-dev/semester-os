@@ -18,6 +18,19 @@ final backupEncoderProvider = Provider<BackupEncoder>(
   (ref) => encodeBackupInIsolate,
 );
 
+/// A widget test overrides it, like the encoder.
+final backupDecoderProvider = Provider<BackupDecoder>(
+  (ref) => decodeBackupInIsolate,
+);
+
+/// Builds the app again from the database, after all of it was replaced, so no
+/// page, proposal, form, Undo or snackbar of the old data lives on. `AppHost`
+/// overrides it.
+final dataReplacedProvider = Provider<void Function()>((ref) => () {});
+
+/// True in the app that was built right after a restore.
+final restoredProvider = Provider<bool>((ref) => false);
+
 final backupRepositoryProvider = Provider<BackupRepository>(
   (ref) => BackupRepository(
     ref.watch(appDatabaseProvider),
@@ -38,5 +51,6 @@ final backupServiceProvider = Provider<BackupService>(
     ref.watch(backupFileGatewayProvider),
     zone: ref.watch(zoneConverterProvider),
     log: ref.watch(errorLogProvider),
+    decode: ref.watch(backupDecoderProvider),
   ),
 );

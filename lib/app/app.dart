@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../core/time/recompute_service.dart';
 import '../core/widgets/attention_banner.dart';
 import '../core/widgets/undo_snackbar.dart';
+import '../features/backup/application/backup_providers.dart';
+import '../features/backup/presentation/backup_screen.dart' show BackupCopy;
 import '../features/onboarding/application/onboarding_providers.dart';
 import '../features/planner/application/plan_attention.dart';
 import '../features/settings/application/settings_providers.dart';
@@ -38,10 +40,24 @@ class _SemesterOsAppState extends ConsumerState<SemesterOsApp> {
   @override
   void dispose() {
     FocusManager.instance.removeListener(_showFocus);
+    if (widget.router == null) _router?.dispose();
     super.dispose();
   }
 
   FocusNode? _focused;
+  bool _saidRestored = false;
+
+  /// After an import the app starts over; this tells the student why.
+  void _sayRestored(GoRouter router) {
+    if (_saidRestored || !ref.read(restoredProvider)) return;
+    _saidRestored = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = router.routerDelegate.navigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        showConfirmationSnackBar(context, BackupCopy.restored);
+      }
+    });
+  }
 
   /// Keeps the control the keyboard is on in sight, on every screen. Flutter's
   /// own traversal scrolls one way only, so a wrap from the last control to the
@@ -98,6 +114,7 @@ class _SemesterOsAppState extends ConsumerState<SemesterOsApp> {
         home: const Scaffold(),
       );
     }
+    _sayRestored(router);
     return MaterialApp.router(
       title: 'SemesterOS',
       debugShowCheckedModeBanner: false,

@@ -51,6 +51,8 @@ void main() {
     const BackupValueFailure(),
     const BackupExportFailure(),
     const BackupSaveFailure(),
+    const BackupRestoreFailure(),
+    const BackupOpenFailure(),
   ];
 
   final source = File('lib/core/errors/failure.dart').readAsStringSync();

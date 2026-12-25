@@ -172,6 +172,133 @@ Future<bool> showConfirmDialog(
   return result ?? false;
 }
 
+enum ReplaceChoice { backUpFirst, replace }
+
+/// The confirmation before all data is replaced (UX_FLOWS §10), with a way to
+/// back up first. Null is Cancel, which Enter, Escape, Back and a tap outside
+/// also are; replacing is never the default. [note] says how a back-up ended.
+Future<ReplaceChoice?> showReplaceDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String? note,
+  required String backUpLabel,
+  required String replaceLabel,
+  String cancelLabel = 'Cancel',
+}) {
+  final body = Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: _cupertino(context)
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start,
+    children: [
+      Text(message),
+      if (note != null) ...[
+        const SizedBox(height: Space.md),
+        Semantics(liveRegion: true, child: Text(note)),
+      ],
+    ],
+  );
+  if (_cupertino(context)) {
+    return showCupertinoDialog<ReplaceChoice>(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => AdaptiveAlert(
+        title: Text(title),
+        content: body,
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () =>
+                Navigator.of(context).pop(ReplaceChoice.backUpFirst),
+            child: Text(backUpLabel),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            onPressed: () => Navigator.of(context).pop(ReplaceChoice.replace),
+            child: Text(replaceLabel),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(cancelLabel),
+          ),
+        ],
+      ),
+    );
+  }
+  return showDialog<ReplaceChoice>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      // The buttons scroll with the text: as `actions` they stay put, and
+      // three long ones do not fit a small window at large text.
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          body,
+          const SizedBox(height: Space.lg),
+          OverflowBar(
+            alignment: MainAxisAlignment.end,
+            overflowAlignment: OverflowBarAlignment.end,
+            spacing: Space.sm,
+            children: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).pop(ReplaceChoice.backUpFirst),
+                child: Text(backUpLabel),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
+                onPressed: () =>
+                    Navigator.of(context).pop(ReplaceChoice.replace),
+                child: Text(replaceLabel),
+              ),
+              TextButton(
+                autofocus: true,
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(cancelLabel),
+              ),
+            ],
+          ),
+        ],
+      ),
+      scrollable: true,
+    ),
+  );
+}
+
+/// A spinner over the whole app that cannot be dismissed, for a write nothing
+/// may run beside. The caller pops it from the root navigator.
+void showBlockingProgress(BuildContext context, String message) {
+  final ios = _cupertino(context);
+  final content = Semantics(
+    liveRegion: true,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ios
+            ? const CupertinoActivityIndicator()
+            : const CircularProgressIndicator(),
+        const SizedBox(height: Space.md),
+        Text(message, textAlign: TextAlign.center),
+      ],
+    ),
+  );
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => PopScope(
+      canPop: false,
+      child: ios
+          ? CupertinoAlertDialog(content: content)
+          : AlertDialog(content: content, scrollable: true),
+    ),
+  );
+}
+
 /// A message with a single OK, for a refusal the student must read (for
 /// example "Finish or skip the current session first.").
 Future<void> showNoticeDialog(
