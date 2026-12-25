@@ -6,6 +6,7 @@ import '../../app/router.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import 'reading_width_sliver.dart';
+import 'undo_snackbar.dart';
 import 'window_controls.dart';
 
 /// Page frame for a top-level destination (DESIGN_SYSTEM §7 PageHeader):
@@ -83,11 +84,7 @@ class PageScaffold extends StatelessWidget {
     return Scaffold(
       floatingActionButton: add == null || cupertino || !add.showFabOnAndroid
           ? null
-          : FloatingActionButton(
-              onPressed: add.onPressed,
-              tooltip: add.label,
-              child: const Icon(Icons.add),
-            ),
+          : _PageAddButton(add),
       body: CustomScrollView(
         slivers: [
           if (cupertino) _iosBar(context) else _materialBar(context, gutter),
@@ -194,6 +191,24 @@ class PageScaffold extends StatelessWidget {
   );
 }
 
+/// The page's add button. While a snackbar leaves the page too short for it,
+/// it is empty rather than gone, so it leaves at once instead of animating out
+/// across the top bar.
+class _PageAddButton extends StatelessWidget {
+  const _PageAddButton(this.action);
+
+  final PageAddAction action;
+
+  @override
+  Widget build(BuildContext context) => SnackBarReflow.crowds(context)
+      ? const SizedBox.shrink()
+      : FloatingActionButton(
+          onPressed: action.onPressed,
+          tooltip: action.label,
+          child: const Icon(Icons.add),
+        );
+}
+
 /// The "add" action of a page (a new task, a new subject).
 class PageAddAction {
   const PageAddAction({
@@ -291,6 +306,15 @@ class DetailScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bar = bottomBar;
+    if (bar == null) return _scaffold(context, null);
+    return SnackBarAboveBar(
+      bar: bar,
+      builder: (bar) => _scaffold(context, bar),
+    );
+  }
+
+  Widget _scaffold(BuildContext context, Widget? bottomBar) {
     final theme = Theme.of(context);
     final pane = PaneScope.of(context);
     final canPop = ModalRoute.of(context)?.canPop ?? false;

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../errors/error_log.dart';
 import '../errors/failure.dart';
 import 'adaptive_dialogs.dart';
+import 'undo_snackbar.dart';
 
 /// Tells the student a user action failed, in the failure's plain words with
 /// its code (docs/ERRORS.md), and records it in the error log.
@@ -24,9 +25,7 @@ void reportFailure(
   }
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text('${failure.userMessage} (${failure.code})')),
-    );
+    ..showSnackBar(messageSnackBar('${failure.userMessage} (${failure.code})'));
 }
 
 /// The words for a failed save, with its code, for a message shown inside a

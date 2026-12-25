@@ -12,6 +12,7 @@ import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../onboarding/domain/onboarding.dart';
 import '../../onboarding/presentation/onboarding_copy.dart';
@@ -247,9 +248,7 @@ class _PlanningDefaultsBodyState extends ConsumerState<_PlanningDefaultsBody> {
       setState(() => _saved = true);
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text(PlanningDefaultsCopy.saved)),
-        );
+        ..showSnackBar(messageSnackBar(PlanningDefaultsCopy.saved));
       context.pop();
     } on InvalidInputFailure catch (failure) {
       if (mounted) _showIssues(failure.issues);

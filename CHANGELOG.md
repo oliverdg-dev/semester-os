@@ -50,6 +50,10 @@
 - Changed: in landscape on a phone, or with very large text, the session bar is lower, so the page keeps more room. A long task name is shortened there; a screen reader still reads it whole.
 - Fixed: in an iPad window smaller than the screen, the system's window buttons covered Back and Cancel.
 - Fixed: "Study now" in the middle of a planned session no longer makes earlier missed sessions disappear from Today, and a missed session of a finished task no longer asks for a new plan.
+- Fixed: in small windows and at large text sizes a long message at the bottom of the screen could run off the top. It now scrolls, and Undo and other buttons stay in reach. This includes setup's custom study times page.
+- Fixed: at large text sizes the words beside "Schedule" were squeezed into a few letters a line. The button now goes under them on narrow screens.
+- Fixed: on small Android phones turned sideways the add button could reach into the top bar while a message showed. Where there is no room for the add button and the message, the button now waits until the message has gone.
+- Fixed: with smaller than usual text, long times in the session bar of a short window wrapped early.
 
 ### Phase 5: Rescheduling and insights
 

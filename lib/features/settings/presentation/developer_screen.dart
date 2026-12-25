@@ -14,6 +14,7 @@ import '../../../core/widgets/adaptive_dialogs.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/settings_list.dart';
+import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../backup/application/backup_providers.dart';
 import '../../backup/domain/backup_document.dart';
@@ -152,7 +153,7 @@ class _DeveloperScreenState extends ConsumerState<DeveloperScreen> {
     if (!saved || !messenger.mounted) return;
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(DeveloperCopy.dumped)));
+      ..showSnackBar(messageSnackBar(DeveloperCopy.dumped));
   }
 
   @override

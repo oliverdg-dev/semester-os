@@ -100,18 +100,21 @@ Future<void> deleteTaskFlow(
 SnackBar taskAddedSnackBar({
   required int count,
   required VoidCallback onSchedule,
-}) => SnackBar(
-  content: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(TaskFormCopy.added(count)),
-      const Text(TaskFormCopy.scheduleQuestion),
-    ],
+}) => actionSnackBar(
+  content: snackActionContent(
+    spoken: '${TaskFormCopy.added(count)}\n${TaskFormCopy.scheduleQuestion}',
+    message: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(TaskFormCopy.added(count)),
+        const Text(TaskFormCopy.scheduleQuestion),
+      ],
+    ),
+    action: SnackBarAction(label: TaskFormCopy.schedule, onPressed: onSchedule),
   ),
-  // A snackbar with an action stays until dismissed by default.
+  // It leaves on its own, unlike the Undo bar.
   persist: false,
-  action: SnackBarAction(label: TaskFormCopy.schedule, onPressed: onSchedule),
 );
 
 /// Confirms that [count] tasks were saved (quick add, once it closes).

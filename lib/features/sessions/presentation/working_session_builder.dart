@@ -33,7 +33,16 @@ final class WorkingView {
 /// false until the sessions and tasks have arrived, so a screen never shows
 /// "no session" for one that is simply still loading.
 class WorkingSessionBuilder extends ConsumerWidget {
-  const WorkingSessionBuilder({super.key, required this.builder, this.onTick});
+  const WorkingSessionBuilder({
+    super.key,
+    required this.builder,
+    this.onTick,
+    this.ticks = true,
+  });
+
+  /// False for a builder that only asks which session there is: it wakes when a
+  /// parked one starts reading as paused, not every second.
+  final bool ticks;
 
   final Widget Function(
     BuildContext context,
@@ -75,7 +84,7 @@ class WorkingSessionBuilder extends ConsumerWidget {
       wake: (now) {
         final nowMs = now.toUtc().millisecondsSinceEpoch;
         final working = _find(ref, now);
-        if (working != null && working.session.status == SessionStatus.active) {
+        if (ticks && working?.session.status == SessionStatus.active) {
           return nowMs + 1000;
         }
         return nextParkedPastEndUtcMs(sessions.value ?? const [], nowMs);

@@ -1012,10 +1012,9 @@ void main() {
         expect(tester.takeException(), isNull);
         app.writing!.complete();
         await app.frames();
-        // Known snackbar limit (TODOS.md): on Android, "Backup restored" does
-        // not fit above the add button in a short window at text 3.0.
-        final known = !isIos && height == 320 && scale == 3;
-        expect(tester.takeException(), known ? isNotNull : isNull);
+        // "Backup restored" fits too, above the add button at 320 dp high.
+        expect(tester.takeException(), isNull);
+        expect(find.text(BackupCopy.restored), findsOneWidget);
         expect(await app.taskTitles(), contains('From the file'));
       }, variant: bothPlatforms);
     }

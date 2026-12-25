@@ -291,17 +291,18 @@
 ## Undo and confirmations (QA and iPad check, 2026-12-24)
 
 - Owner to confirm: Undo without a time limit under a screen reader; a tap outside an iOS confirmation cancels. A keyboard alone still gets 10 s.
-- Long snackbar messages at text 2.0 and more in short landscape windows can still run off screen, mostly on the Plan with a session bar. Older than this batch.
 - An Undo that fails after a newer delete shows its error only once the newer Undo has gone.
-- iPad landscape at the largest text: "Subjects" is cut off in the segmented control of the 360 dp list pane.
 - Removing a milestone has no confirmation and no Undo; UX_FLOWS describes none.
+- Android: while a snackbar shows, an add button with no room is left out. The Tasks tab's own button goes when the page above the bar is too short for it under the top bar (seen with a long message in short windows with a session bar, and on 844x390, 390x844 and 360x640 at large text). Quick add on Today and Plan goes when even a one-line message would not fit above it (short windows with a system inset or the keyboard, and on Plan with a session bar). The button returns when the bar goes: 4 s for a message, 10 s for Undo, and with a screen reader on only once an Undo bar is used or dismissed.
+- At large text a long snackbar now scrolls in cases where it was whole before (nothing new at text 1.0; compared with the commit before this change, no keyboard or system insets, six window sizes). With a session bar: up to 31 dp at 1.3 (568x320), 67 dp at 2.0, far more at 3.0. Without one: "Task added", most seen 116 dp shorter (iOS, 568x320, text 3.0), because it is now held to 40% of the window like Undo, so that the page and the button stay usable. On iOS windows 280 dp wide the session bar's own text also scrolls by up to 76 dp where it was whole.
+- A window with less than about 100 dp above the keyboard (320 dp high with a 300 dp keyboard; no phone known) has no room for a snackbar at all.
+- Session bar, iOS, 280 wide: the bar's row overflows at text 2.0 (480 and 568 high; 22 px at 568) and at 3.0 (768 high), because the button leaves the text no room. Older than this change; the sweep names it.
 
 ## Android device pass (2026-12-24)
 
 - One frame of overlap between a snackbar and a page's FAB, with a screen reader on or right after a window resize. Accepted: a fix means measuring the bar during layout.
 - Insights says "Your open work fits in your study time." on the same screen as "1 task has 7 h 35 m of work not planned yet." The owner is asked whether to hide the first.
 - A set-aside session planned for tomorrow is listed today as "Planned · Pinned", with no sign of the minutes already studied.
-- A very long plain snackbar at text 3.0 on 320 or 360 dp, or in 844x390 landscape, throws "Floating SnackBar presented off screen" (older than this batch).
 - The Android launch screen still shows the Flutter logo (Phase 9).
 
 ## Design audit (2026-12-25)
@@ -313,10 +314,6 @@ Waiting for the owner (copy or a documented choice):
 - Session detail shows "18:00 to 19:00", the lists "18:00–19:00".
 - Setup says "Welcome" above "Welcome to SemesterOS".
 - Skip is red in the "More" menu and plain elsewhere.
-
-Noted by QA:
-- Android at 568x320 dp with a session bar and a snackbar: the add button reaches into the app bar. Smallest step: hide it there while the snackbar shows.
-- Session bar in a short window, 280 dp wide and text under 1.0: long minutes wrap a little early (`_ShortText`, use at least 1 for the text scale). No test turns on bold text, which its width measurement handles.
 
 ## Repo audit (2026-12-25)
 
@@ -352,8 +349,6 @@ Noted by QA:
 
 - Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data. An import clears the stored reasons, so nothing shows right after it; a later change to that task still does.
 - Decide whether to refresh the database backup regularly. Today it is written only before a database upgrade, so "Restore from a backup" (which shows its date) can be months old.
-- Snackbars: a long one takes its height from the page (`SnackBarReflow`), and on a window 320 dp high it can leave the iOS navigation bar too little (9 px overflow at 568x320, text 2.0, with a two-line-plus message). Import and backup problems are dialogs now; one still shows as a snackbar when the student has left the page.
-- Import: "Backup restored" does not fit above the add button on an Android window 320 dp high at text 3.0 (the known snackbar limit; a debug assertion, the restore itself is done).
 - Import: the Android plugin copies the whole picked file to the cache before the app can refuse it as too large. A very large pick takes that space for a moment.
 - Import: there is no way to import from the first setup screens; a new phone has to skip or finish setup first (owner: an "I have a backup" link?).
 

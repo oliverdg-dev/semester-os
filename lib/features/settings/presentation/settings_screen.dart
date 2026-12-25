@@ -14,6 +14,7 @@ import '../../../core/errors/error_log.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/settings_list.dart';
+import '../../../core/widgets/undo_snackbar.dart';
 import '../../availability/presentation/study_times_copy.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../onboarding/presentation/onboarding_widgets.dart';
@@ -176,9 +177,8 @@ class AboutDiagnosticsScreen extends ConsumerWidget {
                     ClipboardData(text: diagnosticsText(log)),
                   );
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Diagnostics copied')),
-                    );
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(messageSnackBar('Diagnostics copied'));
                   }
                 },
               ),

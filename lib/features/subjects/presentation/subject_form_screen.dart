@@ -10,6 +10,7 @@ import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../tasks/presentation/master_detail.dart' show TasksEmptyDetail;
 import '../application/subject_providers.dart';
@@ -194,10 +195,8 @@ class _SubjectFormBodyState extends ConsumerState<_SubjectFormBody> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: Text(
-              _editing ? SubjectFormCopy.saved : SubjectFormCopy.added,
-            ),
+          messageSnackBar(
+            _editing ? SubjectFormCopy.saved : SubjectFormCopy.added,
           ),
         );
     } on InvalidInputFailure catch (failure) {

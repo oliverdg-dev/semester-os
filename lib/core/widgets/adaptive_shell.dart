@@ -70,11 +70,16 @@ class AdaptiveShell extends StatelessWidget {
     this.onQuickAdd,
     this.showCompactQuickAdd = true,
     this.sessionBar,
+    this.sessionRoom = 0,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final Widget child;
+
+  /// The most [sessionBar] takes now (0 while it shows nothing), so a snackbar
+  /// leaves room for it.
+  final double sessionRoom;
 
   /// Quick add on Android (FAB or rail button). On iOS it lives in the
   /// navigation bar of the screen instead (PageScaffold).
@@ -97,11 +102,15 @@ class AdaptiveShell extends StatelessWidget {
     if (isCupertinoPlatform(Theme.of(context).platform)) {
       return ShellContentWidth(
         width: size.width,
-        child: _CupertinoShell(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: onDestinationSelected,
-          sessionBar: sessionBar,
-          child: page,
+        child: SnackBarBase(
+          // The tab bar's own height.
+          bars: 50 + sessionRoom,
+          child: _CupertinoShell(
+            selectedIndex: selectedIndex,
+            onDestinationSelected: onDestinationSelected,
+            sessionBar: sessionBar,
+            child: page,
+          ),
         ),
       );
     }
@@ -116,21 +125,38 @@ class AdaptiveShell extends StatelessWidget {
           : size.width,
       child: switch (layout) {
         WidthClass.compact => _compact(context),
-        WidthClass.medium => _withSideNavigation(context, _rail()),
-        WidthClass.expanded => _withSideNavigation(context, _drawer(context)),
+        WidthClass.medium => SnackBarBase(
+          bars: sessionRoom,
+          child: _withSideNavigation(context, _rail()),
+        ),
+        WidthClass.expanded => SnackBarBase(
+          bars: sessionRoom,
+          child: _withSideNavigation(context, _drawer(context)),
+        ),
       },
     );
   }
 
-  Widget _compact(BuildContext context) => Scaffold(
+  Widget _compact(BuildContext context) {
+    final add = showCompactQuickAdd ? onQuickAdd : null;
+    // NavigationBar's own height.
+    final bars = 80 + sessionRoom;
+    return SnackBarBase(
+      bars: bars,
+      addButton: add != null,
+      child: _compactScaffold(context, add, bars),
+    );
+  }
+
+  Widget _compactScaffold(
+    BuildContext context,
+    VoidCallback? add,
+    double bars,
+  ) => Scaffold(
     body: SnackBarReflow(child: child),
-    floatingActionButton: onQuickAdd == null || !showCompactQuickAdd
+    floatingActionButton: add == null
         ? null
-        : FloatingActionButton(
-            onPressed: onQuickAdd,
-            tooltip: 'Quick add',
-            child: const Icon(Icons.add),
-          ),
+        : _QuickAddButton(onPressed: add, bars: bars),
     bottomNavigationBar: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -270,6 +296,26 @@ class AdaptiveShell extends StatelessWidget {
       );
     },
   );
+}
+
+/// The compact layout's button. It stays in the Scaffold's slot when it has to
+/// leave, so it goes at once: a button animating out would still hold the
+/// snackbar up.
+class _QuickAddButton extends StatelessWidget {
+  const _QuickAddButton({required this.onPressed, required this.bars});
+
+  final VoidCallback onPressed;
+  final double bars;
+
+  @override
+  Widget build(BuildContext context) =>
+      snackBarDropsAddButton(context, bars: bars)
+      ? const SizedBox.shrink()
+      : FloatingActionButton(
+          onPressed: onPressed,
+          tooltip: 'Quick add',
+          child: const Icon(Icons.add),
+        );
 }
 
 /// The width the shell leaves its pages, known while they build (a

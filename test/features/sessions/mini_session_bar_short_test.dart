@@ -409,4 +409,52 @@ void main() {
       }, variant: bothPlatforms);
     }
   }
+
+  // Smaller text than usual must not wrap the minutes in less than the column.
+  for (final bold in [false, true]) {
+    for (final scale in [0.7, 0.8]) {
+      testWidgets(
+        '280 wide at $scale${bold ? ', bold text' : ''}: long minutes '
+        'under the task stay on one line',
+        (tester) async {
+          if (bold) {
+            tester.platformDispatcher.accessibilityFeaturesTestValue =
+                const FakeAccessibilityFeatures(boldText: true);
+            addTearDown(
+              tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+            );
+          }
+          await open(
+            tester,
+            width: 280,
+            height: 320,
+            scale: scale,
+            // Wider than the column at text 1.0, not at this size.
+            minutesAgo: 999 * 60 + 59,
+            planned: 999 * 60 + 59,
+          );
+          const minutes = '999 h 59 m of 999 h 59 m';
+          expect(beside(tester, long, minutes), isFalse);
+          final lines = tester
+              .renderObject<RenderParagraph>(
+                find.descendant(
+                  of: barText(minutes),
+                  matching: find.byType(RichText),
+                ),
+              )
+              .getBoxesForSelection(
+                const TextSelection(
+                  baseOffset: 0,
+                  extentOffset: minutes.length,
+                ),
+              )
+              .map((b) => b.top)
+              .toSet();
+          expect(lines, hasLength(1));
+          expect(tester.takeException(), isNull);
+        },
+        variant: bothPlatforms,
+      );
+    }
+  }
 }

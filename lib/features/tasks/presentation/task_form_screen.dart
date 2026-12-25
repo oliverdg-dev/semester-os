@@ -19,6 +19,7 @@ import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../planner/presentation/plan_actions.dart';
 import '../../settings/application/settings_providers.dart';
@@ -386,7 +387,7 @@ class _TaskFormBodyState extends ConsumerState<_TaskFormBody> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           _editing
-              ? const SnackBar(content: Text(TaskFormCopy.saved))
+              ? messageSnackBar(TaskFormCopy.saved)
               : taskAddedSnackBar(
                   count: count,
                   onSchedule: () => startPlanning(router, container),

@@ -175,18 +175,18 @@ void main() {
     Rect pageArea(WidgetTester tester) =>
         tester.getRect(find.byType(SnackBarReflow));
 
-    double inset(WidgetTester tester) => tester
-        .widget<Padding>(
-          find
-              .descendant(
-                of: find.byType(SnackBarReflow),
-                matching: find.byType(Padding),
-              )
-              .first,
-        )
-        .padding
-        .resolve(TextDirection.ltr)
-        .bottom;
+    /// The page inside [SnackBarReflow]: what the bar leaves of it.
+    Rect pageLeft(WidgetTester tester) => tester.getRect(
+      find
+          .descendant(
+            of: find.byType(SnackBarReflow),
+            matching: find.byType(MediaQuery),
+          )
+          .first,
+    );
+
+    double inset(WidgetTester tester) =>
+        pageArea(tester).bottom - pageLeft(tester).bottom;
 
     testWidgets('the page ends exactly where the bar begins, and goes back '
         'when it leaves', (tester) async {
@@ -196,16 +196,8 @@ void main() {
       expect(inset(tester), 0);
       await _showSnackBar(tester, find.text('Today'));
       final bar = tester.getRect(find.byType(SnackBar));
-      final padded = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(SnackBarReflow),
-              matching: find.byType(Padding),
-            )
-            .first,
-      );
       expect(inset(tester), greaterThanOrEqualTo(bar.height));
-      expect(padded.bottom - inset(tester), closeTo(bar.top, 0.6));
+      expect(pageLeft(tester).bottom, closeTo(bar.top, 0.6));
       ScaffoldMessenger.of(tester.element(find.text('Today').first))
           .hideCurrentSnackBar();
       await tester.pumpAndSettle();

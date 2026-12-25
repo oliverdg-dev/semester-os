@@ -19,6 +19,7 @@ import '../features/sessions/presentation/mini_session_bar.dart';
 import '../features/sessions/presentation/session_detail_screen.dart';
 import '../features/sessions/presentation/session_edit_time_screen.dart';
 import '../features/sessions/presentation/session_timer_screen.dart';
+import '../features/sessions/presentation/working_session_builder.dart';
 import '../features/settings/presentation/developer_screen.dart';
 import '../features/settings/presentation/planning_defaults_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -419,30 +420,11 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
     routes: [
       _onboardingRoute,
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) => AdaptiveShell(
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: (index) async {
-            final again = index == navigationShell.currentIndex;
-            // Tapping the open tab again goes to its root.
-            if (again &&
-                !await _mayEmpty(
-                  GoRouter.of(context),
-                  navigationShell.route.branches[index],
-                )) {
-              return;
-            }
-            undo?.expireAll();
-            navigationShell.goBranch(index, initialLocation: again);
-          },
-          onQuickAdd: () => showQuickAdd(context),
-          // The compact button floats over the roots of Today and Plan only:
-          // Tasks has its own add action (which is quick add too), and a
-          // pushed page (Settings, a form) is not a place to start a new task.
-          showCompactQuickAdd: Routes.quickAddRoots.contains(state.uri.path),
+        builder: (context, state, navigationShell) {
           // On every tab and pushed page while a session is in progress, except
           // where the same actions are already on screen: Today's next-action
           // block and the timer. It opens the timer in the tab that is showing.
-          sessionBar:
+          final bar =
               state.uri.path == '/${Routes.today}' ||
                   Routes.isTimerPath(state.uri.path)
               ? null
@@ -450,9 +432,41 @@ GoRouter buildRouter({UndoRegistry? undo, OnboardingGate? gate}) {
                   onOpen: () => GoRouter.of(context).pushNamed<void>(
                     Routes.timer(Routes.branches[navigationShell.currentIndex]),
                   ),
-                ),
-          child: navigationShell,
-        ),
+                );
+          // The bar's own rule for what to show, so that a snackbar keeps room
+          // for it exactly while it shows.
+          return WorkingSessionBuilder(
+            ticks: false,
+            builder: (context, now, working, loaded) => AdaptiveShell(
+              selectedIndex: navigationShell.currentIndex,
+              onDestinationSelected: (index) async {
+                final again = index == navigationShell.currentIndex;
+                // Tapping the open tab again goes to its root.
+                if (again &&
+                    !await _mayEmpty(
+                      GoRouter.of(context),
+                      navigationShell.route.branches[index],
+                    )) {
+                  return;
+                }
+                undo?.expireAll();
+                navigationShell.goBranch(index, initialLocation: again);
+              },
+              onQuickAdd: () => showQuickAdd(context),
+              // The compact button floats over the roots of Today and Plan only:
+              // Tasks has its own add action (which is quick add too), and a
+              // pushed page (Settings, a form) is not a place to start a new task.
+              showCompactQuickAdd: Routes.quickAddRoots.contains(
+                state.uri.path,
+              ),
+              sessionBar: bar,
+              sessionRoom: bar == null || working == null
+                  ? 0
+                  : MiniSessionBar.maxHeightIn(context),
+              child: navigationShell,
+            ),
+          );
+        },
         branches: [
           StatefulShellBranch(
             observers: observers(),

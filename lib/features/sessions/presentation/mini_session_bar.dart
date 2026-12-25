@@ -39,6 +39,45 @@ class MiniSessionBar extends ConsumerWidget {
   /// The short bar cannot hold the task, the minutes and the button at more.
   static const double _oneLineMaxTextScale = 1.6;
 
+  static const double _oneLineMinutesWidth = 360;
+
+  /// The most the bar takes in this window, the system inset not counted. The
+  /// bar is held to it, so a snackbar can count on it.
+  static double maxHeightIn(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    final scaler = MediaQuery.textScalerOf(context);
+    final most = height * _maxHeightShare;
+    if (!_oneLine(height, scaler.scale(16) / 16)) return most;
+    final short = scaler.clamp(maxScaleFactor: _oneLineMaxTextScale);
+    double line(TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: short,
+      );
+      final height = painter.preferredLineHeight.ceilToDouble();
+      painter.dispose();
+      return height;
+    }
+
+    // The task's line, and the minutes under it: on two lines only where the
+    // window is narrow or the text large enough to wrap them.
+    final width =
+        MediaQuery.sizeOf(context).width -
+        MediaQuery.paddingOf(context).horizontal;
+    final wraps = scaler.scale(16) > 16 || width < _oneLineMinutesWidth;
+    final lines =
+        line(Theme.of(context).textTheme.bodyLarge) +
+        (wraps ? 2 : 1) * line(context.appText.numericSmall) +
+        2 * Space.sm;
+    return math.min(most, math.max(Space.iosMinTarget + Space.xs * 2, lines));
+  }
+
+  /// Whether the task and its minutes share one line.
+  static bool _oneLine(double height, double textScale) =>
+      height <
+      math.max(WidthClass.compactMaxHeight, _heightPerTextScale * textScale);
+
   const MiniSessionBar({super.key, required this.onOpen});
 
   /// Opens the timer.
@@ -66,12 +105,7 @@ class MiniSessionBar extends ConsumerWidget {
             '${working.title}, ${spokenDurations(line)}';
         final height = MediaQuery.sizeOf(context).height;
         final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-        final oneLine =
-            height <
-            math.max(
-              WidthClass.compactMaxHeight,
-              _heightPerTextScale * textScale,
-            );
+        final oneLine = _oneLine(height, textScale);
         final timeStyle = context.appText.numericSmall.copyWith(
           color: scheme.onSurfaceVariant,
         );
@@ -151,12 +185,10 @@ class MiniSessionBar extends ConsumerWidget {
           child: SafeArea(
             top: false,
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * _maxHeightShare,
-              ),
+              constraints: BoxConstraints(maxHeight: maxHeightIn(context)),
               // A long title (or a large text size) never pushes the page
-              // away: the bar stops at a share of the window and its task
-              // text scrolls.
+              // away: the bar stops at [maxHeightIn] and its task text
+              // scrolls.
               child: Row(
                 children: [
                   Expanded(child: SingleChildScrollView(child: info)),
@@ -230,7 +262,11 @@ class _ShortText extends StatelessWidget {
         );
       }
       final size = minutesStyle.fontSize!;
-      final textScale = MediaQuery.textScalerOf(context).scale(size) / size;
+      // At least 1: under it the minutes would wrap in less than the column.
+      final textScale = math.max(
+        1,
+        MediaQuery.textScalerOf(context).scale(size) / size,
+      );
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

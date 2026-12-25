@@ -14,6 +14,7 @@ import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/settings_list.dart';
+import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../application/backup_providers.dart';
 import '../application/backup_service.dart';
@@ -112,7 +113,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     if (!messenger.mounted) return;
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(messageSnackBar(message));
   }
 
   /// Saves a backup; what to tell the student, or null when they cancelled.
