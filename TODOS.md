@@ -336,10 +336,9 @@ Noted by QA:
 
 ## Phase 7 follow-ups (2026-12-23)
 
-- CI builds only the debug APK, which is why a broken release build went unseen for ten weeks. Add `flutter build apk --release` to the workflow (Phase 9 at the latest).
 - `flutter_file_dialog` applies the Kotlin Gradle plugin itself; a future Flutter will refuse to build with it (warning in every Android build).
+- "Everything stays on this device" (first setup page, About) and "Your data lives only on this device" (backup reminder) leave out that the phone's own Google or iCloud backup may copy the database, as the README says (owner: copy, for example "SemesterOS sends your data nowhere." and "Keep a copy in case you lose this device.").
 - Reminders: the screen does not say when they come ("10 minutes before" is only in the permission question). Backup: the screen does not say that the data lives only on this device (owner: copy).
-- ARCHITECTURE §10 lists "database size" in Settings > About and "lifecycle events" in the error log; the app has neither. Add them or correct the text.
 - Reminders on Android: an inexact alarm set hours ahead has a delivery window of 1 hour (measured with `dumpsys alarm` on API 35), so a reminder can arrive after its session started. Owner decision: a 10-minute window through our own Android code (check first whether it needs a permission), or copy that says "up to an hour late".
 - Reminders: SEM-NOTIF-002 says "Some reminders couldn't be scheduled." also when cancelling failed, which is untrue there (owner: copy, for example "Reminders couldn't be updated.").
 - Reminders: check on physical devices and a release build (icon, lock screen, doze, Android 12 and older, 50 pending, zone change).

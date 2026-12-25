@@ -160,3 +160,4 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: Build the Android release APK after any change to the manifest, resources or Gradle files: `lintVitalRelease` and shrinking run only there. A debug build proves nothing about it.
 - 2026-12-25: To prove something is absent from a binary, first check that the file exists and that the same search finds a string that must be there. A missing file also counts zero.
 - 2026-12-25: Closing a background-isolate database right after the app is taken down can cut off a write still running. Wait for the frame, then for an empty transaction, then close. In-process test databases hide it.
+- 2026-12-25: The test font is one em per letter: a label that fits a phone can wrap in a widget test. Give the "one line" case a wide box, or load the real font.

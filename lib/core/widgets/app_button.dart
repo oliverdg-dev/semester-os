@@ -196,16 +196,24 @@ class _AppButtonState extends State<AppButton> {
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 
+  /// Material gives a button no vertical padding, so a label on two lines, or
+  /// a very large one, would touch the edge. The 48 dp height hides this
+  /// otherwise.
+  static Widget _roomy(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Space.sm),
+    child: child,
+  );
+
   Widget _material(ColorScheme scheme, Widget child) => switch (kind) {
     AppButtonKind.filled => FilledButton(
       focusNode: _node,
       onPressed: onPressed,
-      child: child,
+      child: _roomy(child),
     ),
     AppButtonKind.secondary => OutlinedButton(
       focusNode: _node,
       onPressed: onPressed,
-      child: child,
+      child: _roomy(child),
     ),
     AppButtonKind.text => TextButton(
       focusNode: focusNode,
