@@ -13,6 +13,7 @@ import '../features/onboarding/application/onboarding_providers.dart';
 import '../features/onboarding/presentation/onboarding_screens.dart';
 import '../features/planner/presentation/plan_screen.dart';
 import '../features/planner/presentation/proposal_review_screen.dart';
+import '../features/reminders/presentation/reminders_screen.dart';
 import '../features/sessions/presentation/mini_session_bar.dart';
 import '../features/sessions/presentation/session_detail_screen.dart';
 import '../features/sessions/presentation/session_edit_time_screen.dart';
@@ -51,6 +52,7 @@ abstract final class Routes {
   static String settings(String branch) => '$branch.settings';
   static String about(String branch) => '$branch.settings.about';
   static String backup(String branch) => '$branch.settings.backup';
+  static String reminders(String branch) => '$branch.settings.reminders';
   static String planningDefaults(String branch) => '$branch.settings.planning';
 
   /// Study times: reached from Settings, from the Plan tab's empty state and
@@ -159,6 +161,10 @@ abstract final class Routes {
   /// Backup route of the tab that [context] belongs to.
   static String backupHere(BuildContext context) =>
       backup(branches[StatefulNavigationShell.of(context).currentIndex]);
+
+  /// Reminders route of the tab that [context] belongs to.
+  static String remindersHere(BuildContext context) =>
+      reminders(branches[StatefulNavigationShell.of(context).currentIndex]);
 
   /// About route of the tab that [context] belongs to.
   static String aboutHere(BuildContext context) =>
@@ -277,6 +283,12 @@ GoRoute _branchRoute(
         ),
         GoRoute(
           parentNavigatorKey: over,
+          path: 'reminders',
+          name: Routes.reminders(name),
+          pageBuilder: (_, state) => _page(state, const RemindersScreen()),
+        ),
+        GoRoute(
+          parentNavigatorKey: over,
           path: 'about',
           name: Routes.about(name),
           pageBuilder: (_, state) =>
@@ -329,6 +341,7 @@ Future<void> goToTabRoot(
   GoRouter router,
   String tab, {
   String Function()? onGo,
+  Map<String, String> pathParameters = const {},
 }) async {
   // Null without the tab shell (a bare router in a test).
   final branch = router.configuration.routes
@@ -336,7 +349,7 @@ Future<void> goToTabRoot(
       .firstOrNull
       ?.branches[Routes.branches.indexOf(tab)];
   if (!await _mayEmpty(router, branch)) return;
-  router.goNamed(onGo?.call() ?? tab);
+  router.goNamed(onGo?.call() ?? tab, pathParameters: pathParameters);
 }
 
 /// False when the student keeps an unsaved form on a page of [tab].

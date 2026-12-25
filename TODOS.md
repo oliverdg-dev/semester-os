@@ -336,6 +336,10 @@ Noted by QA:
 
 ## Phase 7 follow-ups (2026-12-23)
 
+- Reminders on Android: an inexact alarm set hours ahead has a delivery window of 1 hour (measured with `dumpsys alarm` on API 35), so a reminder can arrive after its session started. Owner decision: a 10-minute window through our own Android code (check first whether it needs a permission), or copy that says "up to an hour late".
+- Reminders: SEM-NOTIF-002 says "Some reminders couldn't be scheduled." also when cancelling failed, which is untrue there (owner: copy, for example "Reminders couldn't be updated.").
+- Reminders: check on physical devices and a release build (icon, lock screen, doze, Android 12 and older, 50 pending, zone change).
+- Phase 9: the app icon is still the Flutter default.
 - Today says "Add your first deadline" also when every task is completed; "Add your next deadline" would be true (owner: copy).
 - Backup reminder: a grace period (7 days after the first task) so it does not follow a new student's first plan at once (owner decision).
 - Backup: the title of the replace question cuts long words ("everything", "Replace") from text 2.0 at 320 dp, and at 3.0 on 360 and 390 dp Android phones. A smaller dialog title at large text, or shorter words (owner: copy).

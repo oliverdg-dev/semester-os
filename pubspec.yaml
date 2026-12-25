@@ -25,6 +25,8 @@ dependencies:
     path: packages/semester_scheduler
   cupertino_icons: ^2.0.0
   flutter_file_dialog: ^3.3.3
+  flutter_local_notifications: ^22.3.2
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

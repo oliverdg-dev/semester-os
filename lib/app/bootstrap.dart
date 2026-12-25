@@ -16,10 +16,14 @@ import '../core/errors/failure.dart';
 import '../core/errors/retry_policy.dart';
 import '../features/backup/application/backup_providers.dart';
 import '../features/backup/data/backup_file_gateway.dart';
+import '../features/reminders/application/reminder_providers.dart';
+import '../features/reminders/data/plugin_reminder_scheduler.dart';
 import 'app.dart';
 import 'recovery_app.dart';
 
 export '../core/errors/retry_policy.dart';
+export '../features/reminders/application/reminder_providers.dart'
+    show reminderSchedulerProvider;
 
 /// Routes uncaught framework and platform errors into [log] instead of a blank
 /// screen. Error widgets come from each screen's ErrorState.
@@ -128,7 +132,15 @@ Future<Widget> bootstrap() async {
   final dir = await getApplicationSupportDirectory();
   final files = DbFiles(dir);
   final initial = await openDatabaseSafely(files, log);
-  return AppHost(files: files, log: log, initial: initial);
+  return AppHost(
+    files: files,
+    log: log,
+    initial: initial,
+    // The only place the notification plugin is created.
+    reminders: Platform.isAndroid || Platform.isIOS
+        ? PluginReminderScheduler()
+        : null,
+  );
 }
 
 /// Root of the running app. Shows the app while the database is healthy and the
@@ -144,6 +156,7 @@ class AppHost extends StatefulWidget {
     this.openDatabase = openDatabaseSafely,
     this.appBuilder = _defaultApp,
     this.overrides = const [],
+    this.reminders,
   });
 
   final DbFiles files;
@@ -157,6 +170,10 @@ class AppHost extends StatefulWidget {
 
   /// Seam for tests: more overrides for the app's providers.
   final List<Override> overrides;
+
+  /// Lives as long as the process: it remembers that the launch tap was taken
+  /// and runs one scheduling call at a time.
+  final ReminderScheduler? reminders;
 
   static Widget _defaultApp(BuildContext context) => const SemesterOsApp();
 
@@ -173,9 +190,9 @@ class _AppHostState extends State<AppHost> {
   /// An import replaced everything: the app starts over on the same database,
   /// as it would at launch (onboarding decided again, missed sessions looked
   /// for once).
-  // Reminders (Phase 7): their re-plan "on app open" therefore covers an
-  // import. A restored `notificationsEnabled` says nothing about this device's
-  // permission.
+  // The new app's reminder service plans again, so an import is covered; a
+  // restored `notificationsEnabled` is checked against this device's
+  // permission there.
   void _dataReplaced() {
     if (!mounted) return;
     setState(() {
@@ -188,6 +205,20 @@ class _AppHostState extends State<AppHost> {
   void initState() {
     super.initState();
     widget.log.runtimeFailure.addListener(_onRuntimeFailure);
+    if (_state.db == null) _cancelReminders();
+  }
+
+  /// Nothing stays scheduled from data that cannot be opened; the app plans
+  /// again when it opens.
+  void _cancelReminders() {
+    unawaited(
+      widget.reminders?.cancelAll().catchError((
+        Object error,
+        StackTrace stack,
+      ) {
+        widget.log.record(error, stack);
+      }),
+    );
   }
 
   @override
@@ -211,6 +242,8 @@ class _AppHostState extends State<AppHost> {
           canRestore: widget.files.hasRestorableBackup,
         );
       });
+      // After the frame: the old app's reminder service is disposed by then.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _cancelReminders());
     });
   }
 
@@ -255,6 +288,8 @@ class _AppHostState extends State<AppHost> {
         appDatabaseProvider.overrideWithValue(db),
         dataReplacedProvider.overrideWithValue(_dataReplaced),
         restoredProvider.overrideWithValue(_restored),
+        if (widget.reminders case final reminders?)
+          reminderSchedulerProvider.overrideWithValue(reminders),
         ...widget.overrides,
       ],
       child: Builder(builder: widget.appBuilder),

@@ -14,11 +14,13 @@ import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/features/backup/application/backup_providers.dart';
 import 'package:semester_os/features/backup/domain/backup_codec.dart';
 import 'package:semester_os/features/backup/presentation/backup_screen.dart';
+import 'package:semester_os/features/reminders/application/reminder_providers.dart';
 import 'package:semester_os/features/sessions/presentation/session_copy.dart';
 import 'package:semester_os/features/tasks/presentation/quick_add_sheet.dart';
 
 import '../support/backup_support.dart';
 import '../support/fake_backup_gateway.dart';
+import '../support/fake_reminder_scheduler.dart';
 import '../support/fake_zones.dart';
 import '../support/load_fonts.dart';
 import '../support/pump_app.dart';
@@ -156,6 +158,52 @@ void main() {
       (tester) => backup(tester, ios: true),
       platform: TargetPlatform.iOS,
     );
+
+    // Settings > Reminders: on and allowed, or on with the system saying no.
+    Future<void> reminders(
+      WidgetTester tester, {
+      required bool ios,
+      bool allowed = true,
+    }) async {
+      final db = await testDatabase(tester);
+      await tester.runAsync(
+        () =>
+            db.customStatement('UPDATE settings SET notifications_enabled = 1'),
+      );
+      await pumpApp(
+        tester,
+        width: ios ? 390 : 360,
+        height: 800,
+        database: db,
+        overrides: [
+          reminderSchedulerProvider.overrideWithValue(
+            FakeReminderScheduler(allowed: allowed),
+          ),
+        ],
+      );
+      await tester.tap(
+        ios
+            ? find.bySemanticsLabel('Settings').first
+            : find.byTooltip('Settings'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reminders'));
+      await tester.pumpAndSettle();
+    }
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      final ios = platform == TargetPlatform.iOS;
+      golden(
+        'reminders',
+        (tester) => reminders(tester, ios: ios),
+        platform: platform,
+      );
+      golden(
+        'reminders_off',
+        (tester) => reminders(tester, ios: ios, allowed: false),
+        platform: platform,
+      );
+    }
 
     Future<void> replaceQuestion(
       WidgetTester tester, {

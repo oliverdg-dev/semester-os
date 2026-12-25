@@ -284,7 +284,15 @@ While an action runs both are disabled. If it fails: "Couldn't finish. Your file
 
 ## 12. Reminders (Phase 7)
 
-Settings > Reminders toggle. Turning it on shows "SemesterOS can remind you 10 minutes before each study session. Allow notifications?" then the system prompt. "Show task names in notifications" (default on). If permission is denied: "Notifications are off. You can turn them on in system settings."
+Settings > Reminders: a "Session reminders" switch, "Show task names in notifications" (default on) and the line "Reminders may arrive a little late."
+
+- Turning reminders on, when the system does not allow them yet, asks "SemesterOS can remind you 10 minutes before each study session. Allow notifications?" ("Not now" / "Allow"). "Not now" leaves the switch off. Only "Allow" shows the system prompt. Nothing else in the app asks.
+- If the system says no, the switch stays on and the screen shows "Notifications are off. You can turn them on in system settings." with "Open system settings" and "Allow notifications" (the question above again, for a device that was never asked, such as after a restore). The same shows when permission was taken away outside the app; it goes when permission returns.
+- A notification says the task title (or "Study session soon" with names off) and "Starts at 18:00". Android's channel is "Session reminders".
+- "Allow notifications" on that message opens system settings when the system answers no, since it may no longer show its prompt.
+- A failure to schedule or cancel shows one line on this screen only, switch on or off: "Some reminders couldn't be scheduled. (SEM-NOTIF-002)".
+- Tapping a reminder opens that session inside Today; a session that is gone opens Today. Unsaved edits on a Today page ask "Discard changes?" first.
+- iOS shows no banner while the app is open.
 
 ## 13. Empty states
 

@@ -66,7 +66,7 @@ semester-os/
   │        └── VACUUM INTO semesteros.db.bak before any migration                │
   │ core/errors ──▶ ring buffer (code, type, frames only) ──▶ Settings > About   │
   └──────────────────────────────────────────────────────────────────────────────┘
-       NotificationService (Phase 7) ◀── PlanService "plan accepted" events
+       ReminderService (§12) ◀── changes to sessions, tasks, switches, day, zone, resume
 ```
 
 Dependency rules (enforced by a unit test that scans imports):
@@ -87,12 +87,12 @@ Pinned toolchain: **Flutter 3.47.7, Dart 3.13.5** (observed after the 2026-10-12
 | go_router | navigation | 18.0.2 | BSD-3 | none |
 | path_provider / path | database location | 2.1.6 / 1.9.1 | BSD-3 | none |
 | clock | injectable time | 1.1.3 | Apache-2.0 | none |
-| timezone (scheduler dev dependency) | IANA rules for tests | 0.11.2 | BSD | none |
+| timezone | UTC `TZDateTime` for reminders (app); IANA rules for scheduler tests | 0.11.2 (tools.dart.dev, 160/160 points; direct app dependency since Phase 7) | BSD-2-Clause | none |
 | uuid | ids | 4.6.0 | MIT | none |
 | intl | dates, numbers | 0.20.3 | BSD-3 | none |
 | cupertino_icons | iOS icons (BD6), added Phase 2 | 2.0.0 (flutter.dev, 160/160 points) | MIT | none |
 | flutter_lints | lints | 6.0.0 | BSD-3 | none |
-| flutter_local_notifications | reminders | added in Phase 7 | BSD-3 (re-check then) | none |
+| flutter_local_notifications | reminders, behind `ReminderScheduler` | 22.3.3 (dexterx.dev, 150/160 points, Flutter Favorite; added Phase 7) | BSD-3-Clause | none |
 | flutter_file_dialog | backup export (import later), behind `BackupFileGateway` | 3.3.3 (kineapps.com, 160/160 points; added Phase 7) | BSD-3 | none |
 
 Licenses, pub points and publishers were checked on pub.dev (API `/api/packages/<name>` and `/score`) before adding each package; `timezone` reports no score, so its LICENSE file was read directly (BSD, Dart team). Each later package gets the same check.
@@ -225,7 +225,7 @@ Concrete names (implemented 2026-10-14, domain, data and application layers; the
     3. soft-delete sessions with StudySession.planMayReplace (§7) and plannedStart ≥ generatedAt in horizon
     4. insert proposed sessions with new UUIDs, each with the reasons about it and its task (§5)
     5. empty attention_reasons, keep the time (`answeredAt`)
-    6. commit; emit "plan accepted" (notifications re-plan)
+    6. commit; emit "plan accepted" (reminders follow the sessions table, §12)
   Reject / "Not now": nothing is written.
 ```
 
@@ -239,7 +239,7 @@ Concrete names (implemented 2026-10-13, data and application layers):
 - **Accept.** `PlanService.accept(proposal)` runs `PlanRepository.accept` (one `runWrite` transaction): (1) `data_version.value != proposal.dataVersion` throws `PlanChangedFailure` (SEM-PLAN-001); (2) `now > earliest proposed start + Proposal.startGraceMs` (the grace is `SchedulerConfig.startRoundingMinutes`, 5 minutes, copied into the proposal at generation), or `now > plannedStart` of any live planned session (pinned ones included, no grace) that begins at or after `generatedAt` inside the horizon window, throws `PlanTimePassedFailure` (SEM-PLAN-002; the comparisons are strict, so accepting exactly at the limit is fine, and they use instants, so a daylight-saving change between generate and accept counts real elapsed time); (3) the replaceable sessions are soft-deleted; (4) the proposed sessions are inserted as planned, unpinned sessions with new ids (`StudySessionRepository.insertInTransaction`). Any error rolls everything back; a refusal writes nothing. The grace exists because a plan generated during open study time starts at "now rounded up", so a strict rule would refuse it a moment after it appears; an existing session whose start has passed has no grace.
 - **Double tap.** `accept` checks `committing` and sets it before its first `await`; a second call while one is committing, or any later call for an accepted proposal id, returns `AcceptIgnored(inFlight | alreadyAccepted)` and touches nothing. `committing` is a `ValueListenable<bool>` (`planCommittingProvider` mirrors it for widgets): the future Accept button is disabled while it is true.
 - **Reject.** There is no Reject call: the screen drops the `Proposal` and nothing was ever written (a test dumps every table before and after, `data_version` included).
-- **Event.** After the commit, `PlanService.accepted` (broadcast `Stream<PlanAccepted>`: proposal id, time, inserted and replaced session ids) publishes once. The notification service (Phase 7) re-plans from it. A refused or failed accept publishes nothing.
+- **Event.** After the commit, `PlanService.accepted` (broadcast `Stream<PlanAccepted>`: proposal id, time, inserted and replaced session ids) publishes once. Reminders do not need it: they watch the sessions themselves (§12). A refused or failed accept publishes nothing.
 - **Config wiring.** `schedulerConfigProvider` holds `const SchedulerConfig()`; `schedulingSettingsRepositoryProvider` / `schedulingSettingsProvider` read and watch the four scheduling settings (ranges from `AppLimits`). `test/features/planner/config_wiring_test.dart` parses SCHEDULING_ALGORITHM §7 and checks that the config and settings the planner passes to the engine equal the documented defaults and the stored row.
 
 Triggers that raise the non-modal "Your plan needs attention" banner (never auto-generate or auto-accept): session skipped or missed, task created/edited/deleted/completed, deadline changed, availability or exception changed, significant effort difference (evaluated when a session completes or is skipped). Implemented as `PlanAttentionNotifier` (see §7, "Plan attention").
@@ -317,7 +317,7 @@ Whether the plan banner above it draws anything is `planBannerShows` (`planner/d
 - **Confirm.** "Replace" is destructive and never the default. "Back up current data first" runs the normal export and returns to the question.
 - **Write.** `BackupRepository.restore`, one transaction: every table is emptied, tombstones and all `attention_reasons` rows included, and filled from the document with parameterized statements; `settings` is upserted, so `lastSuccessfulExportAt` and `backupNudgeDismissedAt` stay; `planAnsweredAt` is put back as the answered mark; DataVersion is bumped. Any failure rolls back and is SEM-BACKUP-014; corruption passes through to the recovery screen. A kill during the write leaves a hot journal, rolled back at the next start (§10). While it runs a blocking dialog covers the app, so nothing else writes.
 - **After.** Any pending Undo expires when the dialogs open, and `AppHost` builds the app again on the same database (`dataReplacedProvider`): a new ProviderScope and router, so no page, form, proposal, Undo or snackbar of the old data is left, onboarding is decided from the restored settings, the theme follows them, and missed sessions are evaluated as at a start. The student lands on Today and sees "Backup restored". An import is allowed while a session runs: that session is replaced with everything else.
-- **Reminders (not built).** The new app's "re-plan on app open" covers an import (`AppHost._dataReplaced`). A restored `notificationsEnabled` says nothing about this device's permission, which the reminders work must check.
+- **Reminders.** The new app plans again, so an import is covered (§12). A restored `notificationsEnabled` says nothing about this device's permission: the reminder service checks it and Settings > Reminders says when it is missing.
 
 ## 12. Platform notes
 
@@ -330,6 +330,18 @@ Whether the plan banner above it draws anything is `planBannerShows` (`planner/d
 - Jumps to a tab root: `goBranch(initialLocation: true)` and `goNamed` remove pages without popping them, so `PopScope` never runs. Every in-app jump goes through `goToTabRoot` (`lib/app/router.dart`), which asks `UnsavedChangesGuard.hasUnsavedIn` for the target tab's navigator first; the shell's re-tap uses the same check.
 - Navigation pages: go_router decides the page type of a route by looking for the `material_ui` package's `MaterialApp` (`isMaterialApp`). This app's `MaterialApp` comes from `package:flutter/material.dart`, so go_router did not recognise it and built pages with no transition and no back gesture (no iOS edge swipe, no Android page transition or predictive back animation). `lib/app/router.dart` therefore builds every pushed page itself as a `MaterialPage` (`_page`), which uses the platform transition. `test/app/navigation_gesture_test.dart` fails if a pushed page loses its transition. iOS edge swipe with unsaved edits: Flutter disables the native swipe for a page whose `PopScope` vetoes leaving, so `UnsavedChangesGuard` (`core/widgets/`) adds a left-edge swipe detector that opens "Discard changes?" while edits exist. A modal sheet dismissed by dragging pops with `Navigator.pop` and bypasses `PopScope`, so quick add turns drag-to-dismiss off.
 - iOS: database in Application Support (included in device backups). `getApplicationSupportDirectory()` is `NSApplicationSupportDirectory` (`Library/Application Support`) through path_provider_foundation. iCloud and iTunes/Finder device backups include that directory unless a file opts out with `isExcludedFromBackup` / `NSURLIsExcludedFromBackupKey`; nothing in `ios/Runner` or `lib/` sets it (a test checks), and the `.bak` copy and sidecars live in the same directory, so they are backed up with the database. No code or Info.plist change is needed. Not verified on a device: an iCloud restore needs a real device and Apple account. Flutter 3.47.7 enables Swift Package Manager by default; Phase 1 records whether any chosen plugin still needs CocoaPods. Simulator builds need no Apple account; device builds need a signing team (a free personal team gives 7-day provisioning).
+
+### Reminders
+
+`features/reminders/`:
+
+- **Planner** (`domain/reminder.dart`, `planReminders`, pure): one reminder per session that is `planned`, not begun and belongs to a live, not completed task; fires `AppLimits.reminderLead` (10 minutes) before the start, only if that moment is still ahead and at most `reminderHorizon` (30 days, as elapsed time) away; soonest first, then by session id; at most `remindersMax` (50; iOS keeps 64). Pinned and "Study now" rows count like any planned one. Parked sessions have begun and get none.
+- **Text.** Title: the task title, or "Study session soon" when names are off; body: "Starts at HH:MM" in the device's zone, which stays true when an inexact alarm is late. A typed title is made one line, loses bidi and invisible characters, and is cut at 80 code points. No ticker, no subtext. Android visibility is `private`, so the student's own lock-screen setting decides.
+- **Scheduler** (`data/reminder_scheduler.dart`): `replaceAll` cancels pending and fills slots 0 to 49; calls are serialized for the life of the process. `PluginReminderScheduler` is created by `bootstrap` on Android and iOS only; the provider's default does nothing. Tests never use the real plugin: the adapter is tested against a mocked platform channel (`plugin_reminder_scheduler_test.dart`). Alarms are instants (`TZDateTime` in UTC) and `inexactAllowWhileIdle`. Initialization requests no permission.
+- **Service** (`application/reminder_service.dart`): runs at app start and when sessions, tasks or the two switches change, and on every recompute (resume, date, zone). A burst becomes one run, one run at a time, a change during a run causes one more, and an unchanged answer touches nothing. Off or not allowed means nothing pending. A failure is SEM-NOTIF-002: logged, shown only in Settings > Reminders (also when the switch is off, since a reminder may still be pending), retried at the next change; it never blocks startup or a write. In recovery nothing is planned and what was pending is cancelled.
+- **Taps** (`app/app.dart`): the payload is the session id and is untrusted: only a canonical UUID of a live session opens its detail (inside Today, through `goToTabRoot`, so unsaved forms are asked about); anything else opens Today. The tap that launched the app is read once per process, after the app is up; during onboarding it is dropped. Payloads and titles are never logged.
+- **Privacy.** Everything is local. The plugin keeps pending notifications, titles included, in app-private SharedPreferences (Android), excluded from backup and device transfer; iOS keeps them in the system's notification store. `pubspec.lock` gains the plugin's desktop and web parts and `http` (a `timezone` tooling dependency); the app code calls none of them.
+- **Limits.** Reminders can be late (inexact alarms) and Android drops them for a force-stopped app until it is opened. Only the next 50 within 30 days are set, so a student who does not open the app for longer stops getting them. Opening the app after a reminder was due but before a late alarm fired cancels that one. A blocked Android channel (with app notifications on) is not detected.
 
 ## 13. Future sync readiness
 

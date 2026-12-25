@@ -152,3 +152,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: A banner chosen by one condition and drawn by another can win the slot and show nothing, hiding the rest. Share one "does it draw" predicate. Test helpers that clear state (`clearAttention`) hid it: test at least one flow without them.
 - 2026-12-25: A stream first watched inside the page body arrives a frame late and moves the page. Watch it where the page waits for its data.
 - 2026-12-25: A test that dumps the database before pumping the app sees any write the pump helper makes; put that write in the seed step.
+- 2026-12-25: iOS turns a semantics node with `toggled` or `checked` (outside a mutually exclusive group) into a switch that reads as disabled unless `enabled: true` is set; buttons read as disabled only with `enabled: false`. Widget tests miss it unless they assert `isEnabled`.
+- 2026-12-25: `dumpsys alarm` also lists removed alarms under "Removal history". Count only the "pending alarms" section.
+- 2026-12-25: A wait loop that ends without a word looks like success. Print whether the condition was met or the time ran out.

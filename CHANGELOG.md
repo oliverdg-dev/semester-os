@@ -4,6 +4,10 @@
 
 ### Phase 7: Backup and reminders (in progress)
 
+- Optional reminders 10 minutes before each study session (Settings > Reminders). Permission is asked only when they are switched on. Task names can be left out. At most 50 are pending, up to 30 days ahead, and they follow every plan change. Android may deliver them late.
+- The app is called "SemesterOS" on the home screen and in system prompts, not "semester_os".
+- Fixed: iOS switches were announced as disabled to screen readers.
+
 - Added: Settings > Backup saves everything to a file you choose the place for, and shows the date of the last backup.
 - Added: Today reminds you to back up when 30 days have passed without a backup. "Later" puts it away for 30 days.
 - Added: "Restore from a backup" replaces everything on the device with a backup file, after asking. A file that is damaged, too large or from a newer app is refused and changes nothing.

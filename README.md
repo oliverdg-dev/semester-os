@@ -19,10 +19,13 @@ SemesterOS is an offline-first study planner for Android phones and tablets, iPh
 Works today:
 
 - The app shell on both platforms: Today, Plan, Tasks and Insights, adapted per platform (iOS tab bar and large titles; Android navigation bar, rail or drawer by window size), light and dark themes, landscape phones and text scaled to 200 %.
-- Today's layout with the date line and the next-action block; Settings with About & diagnostics, opening inside the current tab.
+- Subjects and tasks with quick add, study times, and a planner that proposes study sessions you accept.
+- Today with the next action, study sessions with a timer, Insights and a weekly review.
+- Optional reminders 10 minutes before a session, and backup to a file with restore.
+- Settings with About & diagnostics, opening inside the current tab.
 - The on-device database (schema v2) with integrity checks before it opens, a recovery screen, and coded, privacy-safe error handling.
 
-Not built yet: subjects and tasks, quick add, the scheduler, the planner, study sessions, insights, reminders and backups. They arrive phase by phase.
+Not built yet: sanitized diagnostics checks, the debug developer menu, the app icon, signing and store release.
 
 ## What makes it different
 

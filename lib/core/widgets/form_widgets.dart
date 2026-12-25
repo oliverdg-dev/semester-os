@@ -414,6 +414,9 @@ class SwitchRow extends StatelessWidget {
     return Semantics(
       container: true,
       label: label,
+      // iOS draws a toggle as a UISwitch and dims it unless told it is on
+      // duty: no `enabled` reads as disabled there.
+      enabled: true,
       toggled: value,
       onTap: () => onChanged(!value),
       excludeSemantics: true,

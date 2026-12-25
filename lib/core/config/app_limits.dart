@@ -115,4 +115,16 @@ abstract final class AppLimits {
   /// Calendar days without a saved backup before Today reminds the student,
   /// and how long "Later" keeps the reminder away (E11).
   static const backupNudgeDays = 30;
+
+  // Reminders (UX_FLOWS §12).
+  static const reminderLead = Duration(minutes: 10);
+
+  /// Most notifications pending at once (iOS keeps 64).
+  static const int remindersMax = 50;
+
+  /// How far ahead a reminder may be set to fire.
+  static const reminderHorizon = Duration(days: 30);
+
+  /// Longest task title shown in a notification, in code points.
+  static const int reminderTitleMax = 80;
 }

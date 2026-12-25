@@ -204,6 +204,15 @@ final class SessionTransitionFailure extends Failure {
   String get userMessage => "That session can't do that right now.";
 }
 
+/// The platform refused to schedule or cancel reminders.
+final class ReminderScheduleFailure extends Failure {
+  const ReminderScheduleFailure();
+  @override
+  String get code => 'SEM-NOTIF-002';
+  @override
+  String get userMessage => "Some reminders couldn't be scheduled.";
+}
+
 /// The file is over 10 MB.
 final class BackupTooLargeFailure extends Failure {
   const BackupTooLargeFailure();

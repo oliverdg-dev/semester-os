@@ -37,6 +37,7 @@ void main() {
     const PlanChangedFailure(),
     const PlanTimePassedFailure(),
     const PlanGenerationFailure(),
+    const ReminderScheduleFailure(),
     const BackupTooLargeFailure(),
     const BackupNotBackupFailure(),
     const BackupDamagedFailure(),

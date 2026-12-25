@@ -16,11 +16,12 @@ import '../../../core/widgets/settings_list.dart';
 import '../../availability/presentation/study_times_copy.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../onboarding/presentation/onboarding_widgets.dart';
+import '../../reminders/presentation/reminders_screen.dart';
 import '../application/settings_providers.dart';
 import 'planning_defaults_screen.dart';
 
-/// Settings. Planning defaults, Study times, Theme, Backup and About &
-/// diagnostics so far; reminders arrive with their phase.
+/// Settings. Planning defaults, Study times, Theme, Reminders, Backup and
+/// About & diagnostics.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -83,6 +84,12 @@ class SettingsScreen extends ConsumerWidget {
             ),
           SettingsSection(
             tiles: [
+              SettingsTile(
+                title: ReminderCopy.title,
+                icon: Icons.notifications_none,
+                iosIcon: CupertinoIcons.bell,
+                onTap: () => context.pushNamed(Routes.remindersHere(context)),
+              ),
               SettingsTile(
                 title: BackupCopy.title,
                 icon: Icons.save_alt,

@@ -6,6 +6,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/repository_support.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/errors/failure.dart';
+import '../../reminders/domain/reminder.dart' show ReminderPrefs;
 import '../domain/planning_defaults.dart';
 
 /// Reads and writes the single `settings` row (ARCHITECTURE §5). The row is
@@ -33,6 +34,32 @@ class SettingsRepository {
     final rows = await _row().get();
     return rows.isEmpty ? PlanningDefaults.standard : _defaults(rows.single);
   }
+
+  /// The two reminder switches, emitted again whenever the row changes.
+  Stream<ReminderPrefs> watchReminderPrefs() => _row().watch().map(_reminders);
+
+  Future<ReminderPrefs> reminderPrefs() async => _reminders(await _row().get());
+
+  static ReminderPrefs _reminders(List<SettingsRow> rows) => (
+    enabled: rows.isNotEmpty && rows.single.notificationsEnabled,
+    showTaskNames: rows.isEmpty || rows.single.showTaskNamesInNotifications,
+  );
+
+  /// Saves the switches given. Not scheduler inputs, so DataVersion stays.
+  Future<void> saveReminderPrefs({bool? enabled, bool? showTaskNames}) =>
+      runWrite(_db, () async {
+        final changed =
+            await (_db.update(
+              _db.settings,
+            )..where((s) => s.id.equals(1))).write(
+              SettingsCompanion(
+                notificationsEnabled: Value.absentIfNull(enabled),
+                showTaskNamesInNotifications: Value.absentIfNull(showTaskNames),
+                updatedAt: Value(nowMs(_clock)),
+              ),
+            );
+        if (changed == 0) throw const NotFoundFailure();
+      });
 
   SimpleSelectStatement<$SettingsTable, SettingsRow> _row() =>
       _db.select(_db.settings)..where((s) => s.id.equals(1));
