@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,10 +11,13 @@ import 'package:path_provider/path_provider.dart';
 import '../core/database/app_database.dart';
 import '../core/database/db_files.dart';
 import '../core/database/db_guard.dart';
+import '../core/dev/dev_tools.dart';
+import '../core/dev/seed_semester.dart';
 import '../core/errors/error_log.dart';
 import '../core/errors/error_log_observer.dart';
 import '../core/errors/failure.dart';
 import '../core/errors/retry_policy.dart';
+import '../core/time/clock_provider.dart';
 import '../features/backup/application/backup_providers.dart';
 import '../features/backup/data/backup_file_gateway.dart';
 import '../features/reminders/application/reminder_providers.dart';
@@ -197,8 +201,78 @@ class _AppHostState extends State<AppHost> {
     if (!mounted) return;
     setState(() {
       _restored = true;
+      _devNotice = null;
       _generation++;
     });
+  }
+
+  // Settings > Developer. A release build never calls what follows, so these
+  // stay as they are.
+  DevClock _devClock = DevClock.off;
+  Duration _devOffset = Duration.zero;
+  String? _devNotice;
+
+  /// The app is taken down while its data is swapped.
+  bool _devHeld = false;
+
+  /// In memory only: a new process starts on the real time.
+  void _devSetClock(DevClock choice, Duration offset) {
+    if (!mounted) return;
+    setState(() {
+      _devClock = choice;
+      _devOffset = offset;
+      _devNotice = null;
+      _restored = false;
+      _generation++;
+    });
+  }
+
+  Future<void> _devStartOver({required bool reset, required bool seed}) async {
+    final db = _state.db;
+    if (db == null || _devHeld || !mounted) return;
+    _devNotice = null;
+    setState(() => _devHeld = true);
+    try {
+      // The old app is gone after this frame: nothing of it reads the database
+      // while it closes. Not provable by a test, so do not drop it for that.
+      await WidgetsBinding.instance.endOfFrame;
+      if (reset) {
+        _cancelReminders();
+        // A write the old app had started finishes first: an empty
+        // transaction waits its turn behind it.
+        await db
+            .transaction(() => db.customSelect('SELECT 1').get())
+            .then((_) {}, onError: (Object _) {});
+        _closing = db.close().catchError((Object _) {});
+        try {
+          await _recover(widget.files.moveAside);
+        } on Object {
+          // Nothing moved (and the error is logged): back to the same file.
+          await _recover(() {});
+          const failure = DatabaseRecoveryFailure();
+          _devNotice = '${failure.userMessage} (${failure.code})';
+          return;
+        }
+      }
+      final fresh = _state.db;
+      if (kDebugMode && seed && fresh != null) {
+        try {
+          await SeedSemester.load(fresh);
+          _devNotice = 'Sample semester loaded';
+        } on Object catch (error, stack) {
+          final code = widget.log.record(error, stack).code;
+          _devNotice = "Couldn't load the sample semester ($code)";
+        }
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _devHeld = false;
+          _restored = false;
+          _generation++;
+        });
+      }
+    }
   }
 
   @override
@@ -261,12 +335,18 @@ class _AppHostState extends State<AppHost> {
     setState(() {
       _state = result;
       _restored = false;
+      // Said by the app it was for; `_devStartOver` sets its own afterwards.
+      _devNotice = null;
       _generation++;
     });
   }
 
+  static Clock _offsetClock(Duration offset) =>
+      Clock(() => clock.now().add(offset));
+
   @override
   Widget build(BuildContext context) {
+    if (kDebugMode && _devHeld) return const SizedBox.shrink();
     final db = _state.db;
     if (db == null) {
       return RecoveryApp(
@@ -290,6 +370,17 @@ class _AppHostState extends State<AppHost> {
         restoredProvider.overrideWithValue(_restored),
         if (widget.reminders case final reminders?)
           reminderSchedulerProvider.overrideWithValue(reminders),
+        if (kDebugMode)
+          devHostProvider.overrideWithValue(
+            DevHost(
+              clock: _devClock,
+              notice: _devNotice,
+              setClock: _devSetClock,
+              startOver: _devStartOver,
+            ),
+          ),
+        if (kDebugMode && _devClock != DevClock.off)
+          clockProvider.overrideWithValue(_offsetClock(_devOffset)),
         ...widget.overrides,
       ],
       child: Builder(builder: widget.appBuilder),

@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,10 +19,11 @@ import '../../backup/presentation/backup_screen.dart';
 import '../../onboarding/presentation/onboarding_widgets.dart';
 import '../../reminders/presentation/reminders_screen.dart';
 import '../application/settings_providers.dart';
+import 'developer_screen.dart';
 import 'planning_defaults_screen.dart';
 
-/// Settings. Planning defaults, Study times, Theme, Reminders, Backup and
-/// About & diagnostics.
+/// Settings. Planning defaults, Study times, Theme, Reminders, Backup,
+/// About & diagnostics and, in debug builds, Developer.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -103,6 +105,14 @@ class SettingsScreen extends ConsumerWidget {
                 iosIcon: CupertinoIcons.info_circle,
                 onTap: () => context.pushNamed(Routes.aboutHere(context)),
               ),
+              if (kDebugMode)
+                SettingsTile(
+                  title: DeveloperCopy.title,
+                  subtitle: DeveloperCopy.settingsSubtitle,
+                  icon: Icons.build_outlined,
+                  iosIcon: CupertinoIcons.wrench,
+                  onTap: () => context.pushNamed(Routes.developerHere(context)),
+                ),
             ],
           ),
         ],

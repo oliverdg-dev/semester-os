@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/dev/dev_tools.dart';
 import '../core/errors/error_log.dart';
 import '../core/time/recompute_service.dart';
 import '../core/widgets/attention_banner.dart';
@@ -101,14 +103,21 @@ class _SemesterOsAppState extends ConsumerState<SemesterOsApp> {
   FocusNode? _focused;
   bool _saidRestored = false;
 
-  /// After an import the app starts over; this tells the student why.
+  /// After an import the app starts over; this tells the student why. So does
+  /// the Developer menu.
   void _sayRestored(GoRouter router) {
-    if (_saidRestored || !ref.read(restoredProvider)) return;
+    if (_saidRestored) return;
+    final message = ref.read(restoredProvider)
+        ? BackupCopy.restored
+        : kDebugMode
+        ? ref.read(devHostProvider)?.notice
+        : null;
+    if (message == null) return;
     _saidRestored = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final context = router.routerDelegate.navigatorKey.currentContext;
       if (context != null && context.mounted) {
-        showConfirmationSnackBar(context, BackupCopy.restored);
+        showConfirmationSnackBar(context, message);
       }
     });
   }

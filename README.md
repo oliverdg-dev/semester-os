@@ -25,7 +25,7 @@ Works today:
 - Settings with About & diagnostics, opening inside the current tab.
 - The on-device database (schema v2) with integrity checks before it opens, a recovery screen, and coded, privacy-safe error handling.
 
-Not built yet: sanitized diagnostics checks, the debug developer menu, the app icon, signing and store release.
+Not built yet: sanitized diagnostics checks, the app icon, signing and store release.
 
 ## What makes it different
 

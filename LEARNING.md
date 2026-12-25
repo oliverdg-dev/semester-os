@@ -157,3 +157,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: A wait loop that ends without a word looks like success. Print whether the condition was met or the time ran out.
 - 2026-12-25: Errors from the database isolate carry a `package:stack_trace` trace (`package:drift/native.dart 434:30  member`), not the VM's `#0` form, and start with about 20 drift frames. Check log output with a file database opened as the app opens it, not only `AppDatabase.memory()`.
 - 2026-12-25: A test that lowers the text scale to make a screen fit is hiding a layout bug. Test the real scale first.
+- 2026-12-25: Build the Android release APK after any change to the manifest, resources or Gradle files: `lintVitalRelease` and shrinking run only there. A debug build proves nothing about it.
+- 2026-12-25: To prove something is absent from a binary, first check that the file exists and that the same search finds a string that must be there. A missing file also counts zero.
+- 2026-12-25: Closing a background-isolate database right after the app is taken down can cut off a write still running. Wait for the frame, then for an empty transaction, then close. In-process test databases hide it.

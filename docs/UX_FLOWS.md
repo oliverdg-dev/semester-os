@@ -313,4 +313,16 @@ Settings > Reminders: a "Session reminders" switch, "Show task names in notifica
 
 ## 14. Developer menu (debug builds only)
 
-Settings > Developer: "Seed sample semester" (same fixture as tests), "Reset database", "Clock offset" (+1 day, +3 days, Sunday 20:00; not persisted), "Force recovery screen", "Dump database to JSON".
+Settings > Developer ("Test tools for debug builds"). Not in a release build. Five rows:
+
+| Row | Subtitle | What it does |
+|---|---|---|
+| Seed sample semester | Dated around 12 October 2026 | The sample semester the tests use. With nothing stored it loads at once; with any subject, task, study time or busy time (deleted ones too) it asks "Replace your data with the sample semester?" (Cancel / Replace), resets as below, then loads. Says "Sample semester loaded", or "Couldn't load the sample semester (SEM-...)" and leaves a new, empty app. |
+| Reset database | Start again as a new install | Asks "Reset the database?" (Cancel / Reset). The files move aside like "Start fresh" (nothing is deleted); the app starts with onboarding. |
+| Clock offset | "Off. Ends when the app closes." (the current choice first) | Off, +1 day, +3 days, Sunday 20:00. The app starts again on Today with its clock that far ahead. |
+| Force recovery screen | Close and reopen the app to come back | The recovery screen of §11 on the healthy file. Nothing moves unless a button there moves it. |
+| Dump database to JSON | Every table, deleted rows included | Saves every table through the system dialog as `semesteros-backup-dump.json`, then "Database saved". It is not a backup: restore refuses it. |
+
+Both questions say "Your current data stays saved as a file on this device." and default to Cancel. An unsaved form on any tab is asked about first ("Discard changes?") before anything that builds the app again.
+
+Clock offset: always counted from the real time, held in memory only. +1 and +3 days are the same wall-clock time that many days later (so 23 or 25 hours across a clock change). "Sunday 20:00" is the next one after now: on a Sunday before 20:00 that is the same day, from 20:00 on it is a week later. The clock keeps running from there. Rows written while it is on carry the offset time and stay.

@@ -246,7 +246,11 @@ Phase 6 state, 2026-12-25: all code is formatted, analyzed, tested and documente
   - Found and fixed: a long error name broke the About page on Android phones; database errors were logged without stack frames; closure and constructor frames were dropped.
   - Independent QA: no leak in 1500 hostile titles x 6 error kinds, no app defect; it failed one test that could miss a new `Failure` field. That test was replaced, and the 10 planted fields are caught (developer's run; no second QA round, because only tests changed).
   - Not proven: that a release build prints nothing (`kDebugMode` is const; read in the code). Not looked at on a device: the changed "Last error" row.
-- [ ] Debug Developer menu (seed, reset, clock offset not persisted, force recovery, dump JSON) gated by `const kDebugMode`. Verify: unreachable in non-debug configuration.
+- [x] Debug Developer menu (seed, reset, clock offset not persisted, force recovery, dump JSON) gated by `const kDebugMode`. Verify: unreachable in non-debug configuration.
+  - 2026-12-25. Gate: the release APK's `libapp.so` holds none of the menu's strings, sample titles or class names, while the same search finds "Copy diagnostics" there and the menu's strings in the debug build. The release app on an emulator shows no Developer row. `developer_gate_test.dart` checks the source.
+  - `./tool/check.sh`: 7658 app + 459 scheduler tests, exit 0; goldens 173 (three Settings goldens now show the debug row); iOS simulator debug and Android release builds. Independent QA: one defect (an old notice shown again after recovery) and four test gaps, all fixed and covered; no second QA round.
+  - Android emulator (API 35): every action on a real file, before the last fixes. iPad Air 11 simulator, final code: seed over data, dump dialog opened and cancelled, reset. Not checked: reminders under a clock offset on a device.
+  - Found on the way: no Android release build had worked since `061c97c` (lint refused two `<exclude>` lines in the backup rules). Fixed; backup and restore on the emulator brought back only the database, with 28 reminders pending; in the release build a reminder arrived with the app closed (due 12:55, there by 12:57) and its tap opened the session.
 
 ### Phase 8 — Quality assurance
 

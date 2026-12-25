@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,6 +19,7 @@ import '../features/sessions/presentation/mini_session_bar.dart';
 import '../features/sessions/presentation/session_detail_screen.dart';
 import '../features/sessions/presentation/session_edit_time_screen.dart';
 import '../features/sessions/presentation/session_timer_screen.dart';
+import '../features/settings/presentation/developer_screen.dart';
 import '../features/settings/presentation/planning_defaults_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/subjects/presentation/subject_form_screen.dart';
@@ -54,6 +56,9 @@ abstract final class Routes {
   static String backup(String branch) => '$branch.settings.backup';
   static String reminders(String branch) => '$branch.settings.reminders';
   static String planningDefaults(String branch) => '$branch.settings.planning';
+
+  /// Debug builds only: the route does not exist otherwise.
+  static String developer(String branch) => '$branch.settings.developer';
 
   /// Study times: reached from Settings, from the Plan tab's empty state and
   /// from the proposal review, always inside the current tab so Back returns
@@ -165,6 +170,10 @@ abstract final class Routes {
   /// Reminders route of the tab that [context] belongs to.
   static String remindersHere(BuildContext context) =>
       reminders(branches[StatefulNavigationShell.of(context).currentIndex]);
+
+  /// Developer route of the tab that [context] belongs to.
+  static String developerHere(BuildContext context) =>
+      developer(branches[StatefulNavigationShell.of(context).currentIndex]);
 
   /// About route of the tab that [context] belongs to.
   static String aboutHere(BuildContext context) =>
@@ -294,6 +303,13 @@ GoRoute _branchRoute(
           pageBuilder: (_, state) =>
               _page(state, const AboutDiagnosticsScreen()),
         ),
+        if (kDebugMode)
+          GoRoute(
+            parentNavigatorKey: over,
+            path: 'developer',
+            name: Routes.developer(name),
+            pageBuilder: (_, state) => _page(state, const DeveloperScreen()),
+          ),
       ],
     ),
   ],
