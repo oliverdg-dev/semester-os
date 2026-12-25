@@ -2,7 +2,7 @@
 
 > **Release builds are signed with the Android debug key today. They must not be published.** `android/app/build.gradle.kts` sets this. Change it before any store upload.
 
-No release has been made. No app bundle or iOS archive has been built for this project.
+No release has been made. An app bundle (signed with the debug key) and an unsigned iOS release app build without errors; neither has been installed or uploaded. No iOS archive has been made.
 
 ## Versioning
 
@@ -96,11 +96,11 @@ The bundle is for Google Play. For an APK to install by hand:
 flutter build apk --release
 ```
 
-An arm64 release APK has been built and run on an emulator. An app bundle has not.
+An arm64 release APK has been built and run on an emulator. An app bundle has only been built.
 
 ## iOS archive
 
-**To do (owner): no signing team is set, and no device build or archive has been made.**
+**To do (owner): no signing team is set. Only an unsigned build has been made (`flutter build ios --release --no-codesign`), no archive.**
 
 1. Join the Apple Developer Program.
 2. Open `ios/Runner.xcworkspace` in Xcode. In Runner > Signing & Capabilities, pick the team. Confirm the bundle identifier. It differs in spelling from the Android application ID and cannot change after the first upload.

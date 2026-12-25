@@ -277,7 +277,7 @@ Phase 7 summary, 2026-12-25. Built: backup export and import, the backup reminde
   - 2026-12-25: text done and checked line by line against the code by an independent agent (one false and five loose statements corrected). Open: screenshots, after the wording and icon are decided.
 - [x] Costs section: development costs $0; publishing costs separate (Google Play one-time developer fee, Apple Developer Program annual fee) and optional for local builds. 2026-12-25: in README.md.
 - [ ] App icon and launch assets; Android release config (signing documented, keys never committed); iOS release config verified on this Mac.
-  - 2026-12-25: signing documented in docs/RELEASE.md, the Gradle block tried on a scratch copy with `:app:signingReport` (no key made, not applied here); git ignores keys and passwords (`signing_keys_ignored_test.dart`). Open: icon, launch screen, the upload key and Apple team (owner), an iOS release build.
+  - 2026-12-25: signing documented in docs/RELEASE.md, the Gradle block tried on a scratch copy with `:app:signingReport` (no key made, not applied here); git ignores keys and passwords (`signing_keys_ignored_test.dart`). `flutter build ios --release --no-codesign` and `flutter build appbundle --release` succeed on this Mac (exit 0); no Developer menu text in the iOS binary. Neither was run on a device. Open: icon, launch screen, the upload key and Apple team (owner).
 - [ ] LICENSE and CONTRIBUTING.md (points to bootstrap/check) decided.
   - 2026-12-25: CONTRIBUTING.md done. Open: the license (owner).
 - [ ] Store listing notes; /devex-review after release to compare measured setup time with the target.
