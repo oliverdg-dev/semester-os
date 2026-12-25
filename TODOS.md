@@ -339,7 +339,6 @@ Noted by QA:
 - CI builds only the debug APK, which is why a broken release build went unseen for ten weeks. Add `flutter build apk --release` to the workflow (Phase 9 at the latest).
 - `flutter_file_dialog` applies the Kotlin Gradle plugin itself; a future Flutter will refuse to build with it (warning in every Android build).
 - Reminders: the screen does not say when they come ("10 minutes before" is only in the permission question). Backup: the screen does not say that the data lives only on this device (owner: copy).
-- The iOS golden of the backup reminder on Today draws SF text as blocks: the test font is missing there.
 - ARCHITECTURE §10 lists "database size" in Settings > About and "lifecycle events" in the error log; the app has neither. Add them or correct the text.
 - Reminders on Android: an inexact alarm set hours ahead has a delivery window of 1 hour (measured with `dumpsys alarm` on API 35), so a reminder can arrive after its session started. Owner decision: a 10-minute window through our own Android code (check first whether it needs a permission), or copy that says "up to an hour late".
 - Reminders: SEM-NOTIF-002 says "Some reminders couldn't be scheduled." also when cancelling failed, which is untrue there (owner: copy, for example "Reminders couldn't be updated.").

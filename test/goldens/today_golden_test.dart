@@ -18,7 +18,10 @@ import '../support/ui_helpers.dart';
 /// Run on macOS only (IMPLEMENTATION_PLAN Phase 6); `tool/check.sh` excludes
 /// the golden tag. Refresh with: flutter test --tags golden --update-goldens
 void main() {
-  setUpAll(loadAppFonts);
+  setUpAll(() async {
+    await loadAppFonts();
+    await loadIosStandInFont();
+  });
 
   for (final (name, brightness, width) in [
     ('compact_light', Brightness.light, 360.0),
