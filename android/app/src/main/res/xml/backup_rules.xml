@@ -6,9 +6,9 @@
 
   The database: Flutter's getApplicationSupportDirectory() is Context.getFilesDir(),
   which is the "file" domain, path ".". The app opens <filesDir>/semesteros.db
-  (AppDatabase.fileName). Only
-  included paths are saved, so the database, its rollback journal (the
-  half of an interrupted commit), WAL and shared-memory sidecars and the semesteros.db.bak copy are listed by name. Moved-aside
+  (AppDatabase.fileName). Only included paths are saved, so the database, its
+  rollback journal (the half of an interrupted commit), WAL and shared-memory
+  sidecars and the semesteros.db.bak copy are listed by name. Moved-aside
   files (semesteros.<UTC stamp>.db...) and the .restoring staging file are
   deliberately NOT included: they hold data the user chose to discard or a
   database that failed its check, and restoring them elsewhere would resurrect

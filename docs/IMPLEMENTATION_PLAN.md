@@ -252,6 +252,8 @@ Phase 6 state, 2026-12-25: all code is formatted, analyzed, tested and documente
   - Android emulator (API 35): every action on a real file, before the last fixes. iPad Air 11 simulator, final code: seed over data, dump dialog opened and cancelled, reset. Not checked: reminders under a clock offset on a device.
   - Found on the way: no Android release build had worked since `061c97c` (lint refused two `<exclude>` lines in the backup rules). Fixed; backup and restore on the emulator brought back only the database, with 28 reminders pending; in the release build a reminder arrived with the app closed (due 12:55, there by 12:57) and its tap opened the session.
 
+Phase 7 security review, 2026-12-25 (`/security-review` method, static, one pass by the orchestrator without a separate reviewer, `4765455..288ac69`): no High or Medium finding. Read: backup decoding and restore, the file dialogs and their temporary copies, reminder payloads and titles, diagnostics, the Developer gate, raw SQL, native configuration. The release APK asks for notifications, start at boot and vibration only: no `INTERNET` permission. `/cso` for the phase is still to do.
+
 ### Phase 8 — Quality assurance
 
 - [ ] `dart format`, `flutter analyze`, unit, widget, integration, migration (schema snapshot), restart persistence, offline (airplane mode manual check), responsive matrix; defects fixed. Results recorded with commands and dates.
