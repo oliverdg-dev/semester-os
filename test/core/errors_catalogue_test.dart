@@ -17,6 +17,50 @@ Map<String, List<String>> errorRows() {
   return rows;
 }
 
+/// The instance field declarations of every class in [source] (or of the class
+/// [only]), whatever their type, without initializers.
+List<String> fieldsOf(String source, {String? only}) {
+  // Comments go and strings empty out, so their brackets and `;` do not count.
+  final code = source.replaceAllMapped(
+    RegExp(r'''//.*|/\*[\s\S]*?\*/|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"'''),
+    (m) => m[0]!.startsWith('/') ? '' : "''",
+  );
+  final fields = <String>[];
+  for (final type in RegExp(r'\bclass (\w+)[^{;]*\{').allMatches(code)) {
+    final name = type[1]!;
+    if (only != null && name != only) continue;
+    // Members end at a `;` or a closing brace directly in the class body.
+    var depth = 0;
+    var start = type.end;
+    int? equals;
+    for (var i = type.end; depth >= 0; i++) {
+      final c = code[i];
+      if ('([{'.contains(c)) depth++;
+      if (')]}'.contains(c)) depth--;
+      if (depth == 0 && c == '=') equals ??= i;
+      final block = c == '}' && depth == 0 && equals == null;
+      if (!block && !(c == ';' && depth == 0)) continue;
+      final arrow = equals != null && code[equals + 1] == '>';
+      final head = code
+          .substring(start, equals ?? i)
+          .replaceAll(RegExp(r'@\w+(\([^)]*\))?'), '')
+          .trim()
+          .replaceAll(RegExp(r'\s+'), ' ');
+      final member =
+          block ||
+          arrow ||
+          head.endsWith(')') ||
+          RegExp(r'^(static|const|factory) |\b(get|set|operator)\b')
+              .hasMatch(head) ||
+          RegExp('^$name\\b[.(]').hasMatch(head);
+      if (!member) fields.add(head);
+      start = i + 1;
+      equals = null;
+    }
+  }
+  return fields;
+}
+
 void main() {
   // Every Failure the app defines, with representative instances.
   final failures = <Failure>[
@@ -124,6 +168,81 @@ void main() {
       const InvalidInputFailure([FieldIssue('title', IssueKind.required)])
           .toString(),
       'InvalidInputFailure(SEM-DATA-001)',
+    );
+  });
+
+  // Diagnostics and `toString` keep no user text (ARCHITECTURE §10). Before
+  // adding a field here, check that it cannot hold any: `message` is only ever
+  // the app's own copy.
+  test('no Failure has a field that could hold what the student typed', () {
+    expect(
+      fieldsOf(source),
+      unorderedEquals([
+        'final int found',
+        'final int supported',
+        'final bool diskFull',
+        'final List<FieldIssue> issues',
+        'final String? message',
+        'final String? liveSessionId',
+        'final String? otherSessionId',
+        'final int format',
+      ]),
+    );
+    for (final f in failures) {
+      expect('$f', '${f.runtimeType}(${f.code})');
+    }
+  });
+
+  // What InvalidInputFailure.issues holds.
+  test('no FieldIssue field could hold what the student typed', () {
+    final validation = File('lib/core/domain/validation.dart')
+        .readAsStringSync();
+    expect(
+      fieldsOf(validation, only: 'FieldIssue'),
+      unorderedEquals([
+        'final String field',
+        'final IssueKind kind',
+        'final int? limit',
+      ]),
+    );
+  });
+
+  // The two tests above are only as good as this reading of the source.
+  test('every shape of instance field is read, and nothing else', () {
+    expect(
+      fieldsOf('''
+final class A extends B {
+  const A(this.one, {this.two}) : assert(one != '{');
+  A.named() : one = 1;
+  static const x = 1;
+  static final y = <String>[];
+  // final int commented;
+  @override
+  String get code => 'a;b {';
+  set value(int v) {}
+  bool operator ==(Object other) => other is A;
+  String toString() {
+    return '';
+  }
+
+  final Map<String, String>? values;
+  final (String, String)? pair;
+  String? loose;
+  var untyped;
+  late final String later = compute(() => 1);
+  final String a, b;
+  final list = <int>[];
+}
+'''),
+      [
+        'final Map<String, String>? values',
+        'final (String, String)? pair',
+        'String? loose',
+        'var untyped',
+        'late final String later',
+        'final String a, b',
+        'final list',
+      ],
     );
   });
 }

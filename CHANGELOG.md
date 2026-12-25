@@ -7,6 +7,7 @@
 - Optional reminders 10 minutes before each study session (Settings > Reminders). Permission is asked only when they are switched on. Task names can be left out. At most 50 are pending, up to 30 days ahead, and they follow every plan change. Android may deliver them late.
 - The app is called "SemesterOS" on the home screen and in system prompts, not "semester_os".
 - Fixed: iOS switches were announced as disabled to screen readers.
+- Fixed: About & diagnostics could fail to show after an error with a long name. Copied diagnostics now say where in the app a database error happened, still without any of your text.
 
 - Added: Settings > Backup saves everything to a file you choose the place for, and shows the date of the last backup.
 - Added: Today reminds you to back up when 30 days have passed without a backup. "Later" puts it away for 30 days.

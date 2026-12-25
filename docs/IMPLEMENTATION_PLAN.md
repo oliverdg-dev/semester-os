@@ -241,7 +241,11 @@ Phase 6 state, 2026-12-25: all code is formatted, analyzed, tested and documente
   - Android emulator (API 35, sample data): no permission request at first launch; refusing schedules nothing and shows the banner; granting later in system settings schedules by itself; with the app process killed, a reminder due 11:26 arrived at 11:27:58, the end of the alarm's window; a tap opened that session and reopening the app did not open it again; names off left no task title in the 28 stored reminders; all 28 were pending after a reboot without opening the app; switching off cleared them.
   - iPad Air 11 simulator (sample data): the system prompt comes only after the app's own question; with the app closed the reminder arrived on time; a tap opened the session; no banner while the app was open. Found and fixed: iOS switches were announced as disabled (`SwitchRow`), confirmed on the simulator.
   - Not checked: physical devices, release build, TalkBack and VoiceOver, Android 12 and older, 50 pending reminders on a device, a zone change on a device, reboot on iOS.
-- [ ] Diagnostics sanitizing. Verify: malformed-backup and constraint-violation tests built from seeded titles leave no titles in diagnostics.
+- [x] Diagnostics sanitizing. Verify: malformed-backup and constraint-violation tests built from seeded titles leave no titles in diagnostics.
+  - 2026-12-25: no typed text reaches the log, "Copy diagnostics" or the About page, for 14 damaged backups through the real restore and for unique, check, not-null, foreign-key and trigger errors, in memory and across the database isolate. `./tool/check.sh`: 7587 app + 459 scheduler tests, exit 0; goldens 173 and the Android debug build before the last test-only changes.
+  - Found and fixed: a long error name broke the About page on Android phones; database errors were logged without stack frames; closure and constructor frames were dropped.
+  - Independent QA: no leak in 1500 hostile titles x 6 error kinds, no app defect; it failed one test that could miss a new `Failure` field. That test was replaced, and the 10 planted fields are caught (developer's run; no second QA round, because only tests changed).
+  - Not proven: that a release build prints nothing (`kDebugMode` is const; read in the code). Not looked at on a device: the changed "Last error" row.
 - [ ] Debug Developer menu (seed, reset, clock offset not persisted, force recovery, dump JSON) gated by `const kDebugMode`. Verify: unreachable in non-debug configuration.
 
 ### Phase 8 — Quality assurance

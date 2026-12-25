@@ -65,21 +65,39 @@ class ErrorLog {
 
   void clear() => _entries.clear();
 
-  /// Only lines that look like stack frames survive; anything else (which could
-  /// carry message text) is dropped.
-  static final _framePattern = RegExp(
-    r'^#\d+\s+\S+\s+\((package|dart):[^)]*\)$',
+  // A member as the VM and package:stack_trace print it: no spaces but these.
+  static const _member =
+      r'(?:new )?(?:<anonymous closure>|[\w$.&|#<>\[\]=+\-*/%~^])+';
+
+  /// Only lines that look like stack frames of `package:` and `dart:` code
+  /// survive; anything else (which could carry message text or a file path) is
+  /// dropped. The first is the VM's `#0  member (uri:1:2)`, the second
+  /// `package:stack_trace`'s `uri 1:2  member`, which Drift's errors from the
+  /// database isolate come as.
+  static final _framePatterns = RegExp(
+    r'^(?:#\d+ +'
+    '$_member'
+    r' \((?:package|dart):[^\s)]+\)'
+    r'|(?:package|dart):\S+(?: \d+(?::\d+)?)?  +'
+    '$_member'
+    r')$',
   );
 
+  /// Eight frames: the top ones. When the app's own code is not among them
+  /// (a database error starts with that many drift frames), the top four and
+  /// the app's first four.
   static List<String> _frames(StackTrace? stack) {
     if (stack == null) return const [];
-    return stack
+    final all = stack
         .toString()
         .split('\n')
         .map((l) => l.trim())
-        .where(_framePattern.hasMatch)
-        .take(8)
+        .where(_framePatterns.hasMatch)
         .toList(growable: false);
+    bool own(String frame) => frame.contains('package:semester_os/');
+    final top = all.take(8).toList(growable: false);
+    if (top.any(own) || !all.any(own)) return top;
+    return [...all.take(4), ...all.where(own).take(4)];
   }
 }
 

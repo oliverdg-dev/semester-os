@@ -154,7 +154,9 @@ class AboutDiagnosticsScreen extends ConsumerWidget {
             tiles: [
               SettingsTile(
                 title: 'Last error',
-                value: last == null ? 'None' : '${last.code} (${last.type})',
+                value: last == null ? 'None' : null,
+                // Under the title: a long type name does not fit beside it.
+                subtitle: last == null ? null : '${last.code} (${last.type})',
               ),
               SettingsTile(
                 title: 'Copy diagnostics',

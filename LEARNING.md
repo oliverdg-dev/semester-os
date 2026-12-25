@@ -155,3 +155,5 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: iOS turns a semantics node with `toggled` or `checked` (outside a mutually exclusive group) into a switch that reads as disabled unless `enabled: true` is set; buttons read as disabled only with `enabled: false`. Widget tests miss it unless they assert `isEnabled`.
 - 2026-12-25: `dumpsys alarm` also lists removed alarms under "Removal history". Count only the "pending alarms" section.
 - 2026-12-25: A wait loop that ends without a word looks like success. Print whether the condition was met or the time ran out.
+- 2026-12-25: Errors from the database isolate carry a `package:stack_trace` trace (`package:drift/native.dart 434:30  member`), not the VM's `#0` form, and start with about 20 drift frames. Check log output with a file database opened as the app opens it, not only `AppDatabase.memory()`.
+- 2026-12-25: A test that lowers the text scale to make a screen fit is hiding a layout bug. Test the real scale first.

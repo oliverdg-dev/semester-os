@@ -336,6 +336,7 @@ Noted by QA:
 
 ## Phase 7 follow-ups (2026-12-23)
 
+- ARCHITECTURE §10 lists "database size" in Settings > About and "lifecycle events" in the error log; the app has neither. Add them or correct the text.
 - Reminders on Android: an inexact alarm set hours ahead has a delivery window of 1 hour (measured with `dumpsys alarm` on API 35), so a reminder can arrive after its session started. Owner decision: a 10-minute window through our own Android code (check first whether it needs a permission), or copy that says "up to an hour late".
 - Reminders: SEM-NOTIF-002 says "Some reminders couldn't be scheduled." also when cancelling failed, which is untrue there (owner: copy, for example "Reminders couldn't be updated.").
 - Reminders: check on physical devices and a release build (icon, lock screen, doze, Android 12 and older, 50 pending, zone change).
