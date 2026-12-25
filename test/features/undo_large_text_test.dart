@@ -26,7 +26,7 @@ void main() {
       await pumpApp(tester, width: 400, height: 900, database: db);
       await goToTab(tester, 'Tasks');
       await rowAction(tester, name: 'Renew library card', action: 'Delete');
-      tester.view.physicalSize = size;
+      resizeWindow(tester, size);
       tester.platformDispatcher.textScaleFactorTestValue = 3;
       await tester.pumpAndSettle();
       // A landscape phone has no room for the iOS tab bar at this size.
@@ -71,7 +71,7 @@ void main() {
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         final token = await _bar(tester, message, from, scale: 3);
         for (final size in [to, from, to]) {
-          tester.view.physicalSize = size;
+          resizeWindow(tester, size);
           await tester.pumpAndSettle();
           _expectUsable(tester, size);
           expect(token.isActive, isTrue);
@@ -108,7 +108,7 @@ void main() {
     await pausedSession(tester, h, await seedEssay(tester, h));
     await pumpToday(tester, h);
     await pushRoute(tester, Routes.studyTimes(Routes.today));
-    tester.view.physicalSize = const Size(568, 320);
+    resizeWindow(tester, const Size(568, 320));
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     await settleUi(tester);
     expect(barShown(tester), isTrue);

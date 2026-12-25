@@ -20,6 +20,7 @@ import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/keyboard_focus.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
+import '../../../core/widgets/window_controls.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../settings/domain/planning_defaults.dart';
 import '../application/task_providers.dart';
@@ -457,39 +458,45 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
     );
   }
 
-  Widget _ios(BuildContext context) => Scaffold(
-    appBar: CupertinoNavigationBar(
-      automaticallyImplyLeading: false,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      leading: BarTextButton(label: _cancelLabel, onPressed: _cancel),
-      middle: const Text(QuickAddCopy.title),
-      trailing: BarTextButton(
-        label: TaskFormCopy.save,
-        onPressed: _saving ? null : _save,
-      ),
-    ),
-    body: FormPage(
-      children: [
-        ..._sections(),
-        FormSection(
-          children: [
-            InlineActionButton(
-              label: QuickAddCopy.saveAndAddAnother,
-              icon: Icons.add,
-              iosIcon: CupertinoIcons.add_circled,
-              onPressed: _saving ? null : () => _save(another: true),
-            ),
-            InlineActionButton(
-              label: QuickAddCopy.moreOptions,
-              icon: Icons.tune,
-              iosIcon: CupertinoIcons.slider_horizontal_3,
-              onPressed: _moreOptions,
-            ),
-          ],
+  Widget _ios(BuildContext context) {
+    final inset = windowControlsInset(context, sheet: true);
+    return Scaffold(
+      appBar: CupertinoNavigationBar(
+        automaticallyImplyLeading: false,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        leading: Padding(
+          padding: EdgeInsets.only(left: inset),
+          child: BarTextButton(label: _cancelLabel, onPressed: _cancel),
         ),
-      ],
-    ),
-  );
+        middle: barTitle(QuickAddCopy.title, inset: inset),
+        trailing: BarTextButton(
+          label: TaskFormCopy.save,
+          onPressed: _saving ? null : _save,
+        ),
+      ),
+      body: FormPage(
+        children: [
+          ..._sections(),
+          FormSection(
+            children: [
+              InlineActionButton(
+                label: QuickAddCopy.saveAndAddAnother,
+                icon: Icons.add,
+                iosIcon: CupertinoIcons.add_circled,
+                onPressed: _saving ? null : () => _save(another: true),
+              ),
+              InlineActionButton(
+                label: QuickAddCopy.moreOptions,
+                icon: Icons.tune,
+                iosIcon: CupertinoIcons.slider_horizontal_3,
+                onPressed: _moreOptions,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _android(BuildContext context) {
     final theme = Theme.of(context);

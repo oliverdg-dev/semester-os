@@ -61,7 +61,7 @@ Future<void> _resize(
   double width, [
   double height = 2400,
 ]) async {
-  tester.view.physicalSize = Size(width, height);
+  resizeWindow(tester, Size(width, height));
   await tester.pumpAndSettle();
 }
 
@@ -513,7 +513,7 @@ void main() {
       await frames();
       expect(find.byType(SessionTimerScreen), findsOneWidget);
       for (final (w, h) in [(390.0, 844.0), (1024.0, 900.0), (390.0, 844.0)]) {
-        tester.view.physicalSize = Size(w, h);
+        resizeWindow(tester, Size(w, h));
         await frames();
         expect(tester.takeException(), isNull, reason: '$w');
         expect(find.byType(SessionTimerScreen), findsOneWidget);
@@ -521,7 +521,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await frames();
       expect(_titleText(tester), 'Typed');
-      tester.view.physicalSize = const Size(1024, 900);
+      resizeWindow(tester, const Size(1024, 900));
       await frames();
       expect(_titleText(tester), 'Typed');
       expect(_marked(tester, 'Essay'), isTrue);

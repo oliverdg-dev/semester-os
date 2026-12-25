@@ -29,7 +29,7 @@ Future<void> _open(
 }
 
 Future<void> _resize(WidgetTester tester, double width, [double height = 900]) {
-  tester.view.physicalSize = Size(width, height);
+  resizeWindow(tester, Size(width, height));
   return tester.pumpAndSettle();
 }
 

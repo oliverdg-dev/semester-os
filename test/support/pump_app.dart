@@ -18,8 +18,17 @@ import 'package:semester_os/features/onboarding/application/onboarding_providers
 /// Sets the test window to [width] × [height] logical pixels.
 void setWindowSize(WidgetTester tester, double width, [double height = 900]) {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = Size(width, height);
+  tester.view.display.devicePixelRatio = 1;
+  resizeWindow(tester, Size(width, height));
   addTearDown(tester.view.reset);
+}
+
+/// Resizes the window and its screen together, in physical pixels: a view
+/// smaller than its screen reads as an iPad window.
+void resizeWindow(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.display.size = size;
+  addTearDown(tester.view.display.reset);
 }
 
 /// Monday 12 October 2026, 09:00 local: the fixed "now" for widget tests.

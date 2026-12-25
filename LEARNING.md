@@ -164,3 +164,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: A test that reads a table must fail on a line it cannot read. Skipping "malformed" rows lets a wrong row pass.
 - 2026-12-25: A document that says "a test compares this" must name the test; DESIGN_SYSTEM §8 claimed one that did not exist.
 - 2026-12-25: `keytool -printcert -jarfile` cannot read an APK's signature and still exits 0. Use `apksigner verify --print-certs`; `keytool` is fine for an app bundle.
+- 2026-12-25: iPadOS 26 draws its window controls over the app's top left corner, and Flutter reports no inset for them. Look at every new leading control in a resized iPad window, not only at full screen.
+- 2026-12-25: A widget test that changes `view.physicalSize` without `view.display.size` describes an app in a window, not a smaller device. Use `setWindowSize` and `resizeWindow`.
+- 2026-12-25: `FittedBox` hides a lack of room: line and overflow checks pass while the label becomes tiny. Assert the drawn size too.

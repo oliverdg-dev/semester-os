@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_theme.dart';
+import '../../app/theme/tokens.dart';
 import '../time/civil_time.dart';
+import 'window_controls.dart';
 
 /// Opens a date picker. Forms read it from [civilDatePickerProvider], so a
 /// test can script the dates a student would pick (the wheel and the calendar
@@ -60,10 +62,10 @@ Future<CivilDate?> pickCivilDate(
           child: SafeArea(
             top: false,
             child: SizedBox(
-              height: 300,
+              height: _popupHeight,
               child: Column(
                 children: [
-                  const _PickerToolbar(),
+                  _PickerToolbar(top: _popupTop(context)),
                   Expanded(
                     child: CupertinoDatePicker(
                       mode: CupertinoDatePickerMode.date,
@@ -112,10 +114,10 @@ Future<int?> pickMinuteOfDay(
           child: SafeArea(
             top: false,
             child: SizedBox(
-              height: 300,
+              height: _popupHeight,
               child: Column(
                 children: [
-                  const _PickerToolbar(),
+                  _PickerToolbar(top: _popupTop(context)),
                   Expanded(
                     child: CupertinoDatePicker(
                       mode: CupertinoDatePickerMode.time,
@@ -152,27 +154,49 @@ Future<int?> pickMinuteOfDay(
   return picked == null ? null : picked.hour * 60 + picked.minute;
 }
 
+const _popupHeight = 300.0;
+
+/// Where a wheel popup starts, from the top of the window. Read outside the
+/// popup's SafeArea, which takes the bottom inset out of what it wraps.
+double _popupTop(BuildContext context) =>
+    MediaQuery.heightOf(context) -
+    MediaQuery.paddingOf(context).bottom -
+    _popupHeight;
+
 /// Cancel and Done above a Cupertino wheel. The buttons share the width, so
 /// at large text sizes their labels wrap instead of running off the screen.
 class _PickerToolbar extends StatelessWidget {
-  const _PickerToolbar();
+  const _PickerToolbar({required this.top});
+
+  /// Where the popup starts: in a short window it reaches the window controls.
+  final double top;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      Flexible(
-        child: CupertinoButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
+  Widget build(BuildContext context) {
+    var inset = top < Space.windowControlsBottom
+        ? windowControlsInset(context)
+        : 0.0;
+    // The inset is measured from a bar's own 16, which this row has not.
+    if (inset > 0) inset += Space.lg;
+    return Padding(
+      padding: EdgeInsets.only(left: inset),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: CupertinoButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: barTitle('Cancel', inset: inset),
+            ),
+          ),
+          Flexible(
+            child: CupertinoButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: barTitle('Done', inset: inset),
+            ),
+          ),
+        ],
       ),
-      Flexible(
-        child: CupertinoButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Done'),
-        ),
-      ),
-    ],
-  );
+    );
+  }
 }

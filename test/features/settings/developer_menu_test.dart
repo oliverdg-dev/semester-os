@@ -1116,7 +1116,7 @@ void main() {
       final app = _App(tester);
       await app.start(now: SeedSemester.now);
       await app.openMenu();
-      tester.view.physicalSize = const Size(320, 640);
+      resizeWindow(tester, const Size(320, 640));
       tester.platformDispatcher.textScaleFactorTestValue = 3;
       final semantics = tester.ensureSemantics();
       await app.frames();

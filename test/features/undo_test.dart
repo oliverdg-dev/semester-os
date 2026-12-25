@@ -445,7 +445,7 @@ void main() {
         Size(844, 390),
         Size(1024, 768),
       ]) {
-        tester.view.physicalSize = size;
+        resizeWindow(tester, size);
         await tester.pumpAndSettle();
         expect(_undo, findsOneWidget, reason: '$size');
       }

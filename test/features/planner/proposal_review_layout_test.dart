@@ -11,6 +11,7 @@ import 'package:semester_os/features/planner/presentation/proposal_review_screen
 import '../../support/load_fonts.dart';
 import '../../support/plan_harness.dart';
 import '../../support/plan_ui.dart';
+import '../../support/pump_app.dart';
 import '../../support/ui_helpers.dart';
 
 /// The review at every width, at text scale 2.0, in both themes and with the
@@ -99,14 +100,14 @@ void main() {
       final rows = await asyncDb(tester, () => fullDump(h.db));
       expect(find.text(PlanCopy.reviewTitle), findsOneWidget);
 
-      tester.view.physicalSize = const Size(1200, 800);
+      resizeWindow(tester, const Size(1200, 800));
       await tester.pumpAndSettle();
       expect(reviewState(tester).proposal?.id, before);
       expect(find.text(PlanCopy.reviewTitle), findsOneWidget);
       expect(find.byType(ProposalSidePanel), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      tester.view.physicalSize = const Size(400, 900);
+      resizeWindow(tester, const Size(400, 900));
       await tester.pumpAndSettle();
       expect(reviewState(tester).proposal?.id, before);
       expect(find.text(PlanCopy.reviewTitle), findsOneWidget);

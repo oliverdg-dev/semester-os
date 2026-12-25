@@ -6,6 +6,7 @@ import '../../app/router.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import 'reading_width_sliver.dart';
+import 'window_controls.dart';
 
 /// Page frame for a top-level destination (DESIGN_SYSTEM §7 PageHeader):
 /// - iOS: a large title that collapses to an inline title on scroll, with
@@ -294,15 +295,20 @@ class DetailScaffold extends StatelessWidget {
     final pane = PaneScope.of(context);
     final canPop = ModalRoute.of(context)?.canPop ?? false;
     if (isCupertinoPlatform(theme.platform)) {
+      // A pane's page sits beside the list, away from the window's corner.
+      final inset = pane ? 0.0 : windowControlsInset(context);
       return Scaffold(
         appBar: CupertinoNavigationBar(
           automaticallyImplyLeading: false,
           leading: !canPop
               ? null
-              : pane
-              ? const _IosCloseButton()
-              : const _IosBackButton(),
-          middle: Text(title),
+              : Padding(
+                  padding: EdgeInsets.only(left: inset),
+                  child: pane
+                      ? const _IosCloseButton()
+                      : const _IosBackButton(),
+                ),
+          middle: barTitle(title, inset: inset),
           trailing: actions.isEmpty
               ? null
               : Row(mainAxisSize: MainAxisSize.min, children: actions),

@@ -8,6 +8,7 @@ import '../../support/onboarding_ui.dart' show tapText;
 import '../../support/plan_harness.dart';
 import '../../support/plan_layout_ui.dart';
 import '../../support/plan_ui.dart';
+import '../../support/pump_app.dart';
 import '../../support/ui_helpers.dart';
 import 'support.dart';
 
@@ -209,7 +210,7 @@ void main() {
         const Size(390, 800),
         const Size(1024, 768),
       ]) {
-        tester.view.physicalSize = size;
+        resizeWindow(tester, size);
         await tester.pumpAndSettle();
         if (gridFinder.evaluate().isNotEmpty) expect(offset(tester), 0);
       }

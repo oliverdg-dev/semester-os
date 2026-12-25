@@ -16,6 +16,8 @@ The class comes from `WidthClass.ofSize(MediaQuery.sizeOf(context))` of the app 
 
 Content max width is 720 for reading columns; extra space goes to secondary panes, not wider text.
 
+**iPad windows (iPadOS 26).** The system draws its window controls over the top left corner of an app that does not fill the screen, and Flutter reports no inset for them. `lib/core/widgets/window_controls.dart` takes an iOS device whose screen is at least 600 pt wide and whose view is not the screen's size (either orientation, 4 px tolerance) to be in such a window, and moves the leading end of what reaches that corner right by 60 pt: Back and Close in a top bar, a sheet's Cancel, and Cancel above a date or time wheel (there 76 pt, having no bar padding). A sheet starts 8% down the window, so it moves only in windows under 700 pt tall; a wheel popup only when it starts above 56 pt (windows under 356 pt tall, plus the bottom inset); the detail pane beside a list never does. A bar title or a wheel button that has lost room this way stays on one line and is drawn smaller if it has to be. The tab pages have no leading control, and their large titles sit below the controls. Full screen, iPhone and Android are unchanged (`test/core/widgets/window_controls_test.dart`). Known limit, not tested: with iPadOS Display Zoom set away from Default a full-screen app is likely to get the inset too.
+
 ## 2. Screens
 
 | Screen | Compact | Medium | Expanded |

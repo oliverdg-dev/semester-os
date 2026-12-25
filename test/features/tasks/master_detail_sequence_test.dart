@@ -114,7 +114,7 @@ void main() {
         await cover.open(tester, tester.element(find.byType(TaskFormScreen)));
         await tester.pumpAndSettle();
         for (final (width, scale) in _steps(seed)) {
-          tester.view.physicalSize = Size(width, 900);
+          resizeWindow(tester, Size(width, 900));
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           // The first frame still has the list where it was.
           await tester.pump();
@@ -122,7 +122,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: '$width $scale');
         }
-        tester.view.physicalSize = const Size(1024, 900);
+        resizeWindow(tester, const Size(1024, 900));
         tester.platformDispatcher.textScaleFactorTestValue = 1.0;
         await tester.pumpAndSettle();
         await cover.close(tester);

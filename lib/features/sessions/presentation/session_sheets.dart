@@ -11,6 +11,7 @@ import '../../../core/widgets/adaptive_dialogs.dart';
 import '../../../core/widgets/failure_feedback.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/keyboard_focus.dart';
+import '../../../core/widgets/window_controls.dart';
 import 'session_copy.dart';
 
 // The Complete and Skip sheets and the long-session dialog (UX_FLOWS §7). Each
@@ -251,9 +252,14 @@ class _MinutesSheetState extends ConsumerState<_MinutesSheet> {
           appBar: CupertinoNavigationBar(
             automaticallyImplyLeading: false,
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            leading: BarTextButton(
-              label: SessionCopy.cancel,
-              onPressed: _saving ? null : _cancel,
+            leading: Padding(
+              padding: EdgeInsets.only(
+                left: windowControlsInset(context, sheet: true),
+              ),
+              child: BarTextButton(
+                label: SessionCopy.cancel,
+                onPressed: _saving ? null : _cancel,
+              ),
             ),
             trailing: BarTextButton(
               label: widget.saveLabel,

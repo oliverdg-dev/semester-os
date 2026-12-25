@@ -143,7 +143,7 @@ Not yet checked on any build (see [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md))
 - [ ] VoiceOver and TalkBack.
 - [ ] Backup to and restore from Google Drive and iCloud Drive.
 - [ ] Android 12 and older. The build allows Android 7.0 and newer (the Flutter default).
-- [ ] The remaining iOS screen sizes and iPad split screen.
+- [ ] The remaining iOS screen sizes, and two apps side by side on an iPad.
 - [ ] Restore of a phone from a Google or iCloud backup.
 
 ## Store listing notes

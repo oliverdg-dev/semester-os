@@ -168,6 +168,14 @@ abstract final class Space {
   /// Page gutter for compact widths; medium and expanded use [xl].
   static const double gutterCompact = lg;
 
+  /// Added before the leading end of an iOS top bar in an iPad window, so a
+  /// control starts right of the system's window controls, which end about 70
+  /// from the window's left edge. The bar's own 16 comes on top.
+  static const double windowControlsInset = 60;
+
+  /// How far down the window those controls reach, with a gap.
+  static const double windowControlsBottom = 56;
+
   /// Maximum width of a reading column.
   static const double maxContentWidth = 720;
 

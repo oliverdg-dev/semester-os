@@ -15,6 +15,7 @@ import '../../support/load_fonts.dart';
 import '../../support/plan_harness.dart';
 import '../../support/plan_layout_ui.dart';
 import '../../support/plan_ui.dart';
+import '../../support/pump_app.dart';
 import '../../support/ui_helpers.dart';
 
 /// The Plan tab's layouts: the width class and text scale pick one of day
@@ -561,7 +562,7 @@ void main() {
         (700.0, 'Wed 14 Oct to Fri 16 Oct'),
         (360.0, 'Mon 12 Oct to Sun 18 Oct'),
       ]) {
-        tester.view.physicalSize = Size(w, 900);
+        resizeWindow(tester, Size(w, 900));
         await tester.pumpAndSettle();
         expect(find.text(text), findsOneWidget, reason: '$w');
         expect(

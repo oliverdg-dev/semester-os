@@ -86,7 +86,7 @@ void _expectSound(WidgetTester tester, String reason) {
 }
 
 Future<void> _set(WidgetTester tester, double width, double scale) {
-  tester.view.physicalSize = Size(width, 900);
+  resizeWindow(tester, Size(width, 900));
   tester.platformDispatcher.textScaleFactorTestValue = scale;
   return tester.pumpAndSettle();
 }

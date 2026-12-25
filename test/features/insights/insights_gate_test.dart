@@ -28,6 +28,7 @@ import '../../support/insights_ui.dart';
 import '../../support/load_fonts.dart';
 import '../../support/plan_harness.dart';
 import '../../support/plan_ui.dart';
+import '../../support/pump_app.dart';
 import '../../support/review_ui.dart';
 import '../../support/today_ui.dart';
 import '../../support/ui_helpers.dart' hide bothPlatforms;
@@ -1174,7 +1175,7 @@ void main() {
           .jumpTo(lead(tester).constraints.precedingScrollExtent + height + 40);
       await tester.pumpAndSettle();
       final at = position(tester).pixels;
-      tester.view.physicalSize = const Size(320, 500);
+      resizeWindow(tester, const Size(320, 500));
       await tester.pumpAndSettle();
       // The section really did change height.
       expect(lead(tester).geometry!.scrollExtent, isNot(height));

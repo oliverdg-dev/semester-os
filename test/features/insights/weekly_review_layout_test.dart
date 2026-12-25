@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/load_fonts.dart';
 import '../../support/plan_harness.dart';
 import '../../support/plan_ui.dart';
+import '../../support/pump_app.dart';
 import '../../support/review_ui.dart';
 import '../../support/today_ui.dart';
 import '../../support/ui_helpers.dart';
@@ -144,7 +145,7 @@ void main() {
     );
     expect(tester.getTopLeft(find.text('Open review')).dy, lessThan(400));
     for (final width in [390.0, 700.0, 840.0]) {
-      tester.view.physicalSize = Size(width, 2000);
+      resizeWindow(tester, Size(width, 2000));
       await tester.pumpAndSettle();
       expect(
         tester.getTopLeft(find.text('Open review')).dy,

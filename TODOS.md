@@ -380,3 +380,8 @@ Noted by QA:
 
 - Before a store upload: a privacy policy web address, the iOS privacy report and the export compliance answer (docs/RELEASE.md).
 - `docs/screenshots/` holds old images that no document links any more. Replace them with the new screenshots.
+
+## iPad windows (2026-12-25)
+
+- With iPadOS Display Zoom set away from Default, a full-screen app is likely to get the window-controls inset too: a small needless gap before Back. Flutter reports nothing exact; UIKit's corner-adapted layout region would need native code. Not tested.
+- Not checked on a device: Cancel above the date and time wheels in a window under 356 pt tall.

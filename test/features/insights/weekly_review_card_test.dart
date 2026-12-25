@@ -15,6 +15,7 @@ import '../../support/fake_zones.dart';
 import '../../support/insights_ui.dart';
 import '../../support/plan_harness.dart';
 import '../../support/plan_ui.dart';
+import '../../support/pump_app.dart';
 import '../../support/review_ui.dart';
 import '../../support/today_ui.dart';
 import '../../support/ui_helpers.dart';
@@ -339,7 +340,7 @@ void main() {
     await tester.tap(find.text('Dismiss'));
     await tester.pumpAndSettle();
     for (final width in [1366.0, 700.0, 400.0]) {
-      tester.view.physicalSize = Size(width, 2000);
+      resizeWindow(tester, Size(width, 2000));
       await tester.pumpAndSettle();
       expect(
         find.textContaining('hidden for this week'),

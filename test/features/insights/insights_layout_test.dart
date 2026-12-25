@@ -9,6 +9,7 @@ import 'package:semester_os/features/insights/presentation/widgets/insight_parts
 import '../../support/insights_ui.dart';
 import '../../support/load_fonts.dart';
 import '../../support/plan_harness.dart';
+import '../../support/pump_app.dart';
 
 final _both = TargetPlatformVariant({
   TargetPlatform.android,
@@ -222,7 +223,7 @@ void main() {
       }
 
       for (final width in [1366.0, 1024.0, 700.0, 390.0, 1366.0]) {
-        tester.view.physicalSize = Size(width, 3000);
+        resizeWindow(tester, Size(width, 3000));
         await tester.pumpAndSettle();
         expectOpen(width);
       }

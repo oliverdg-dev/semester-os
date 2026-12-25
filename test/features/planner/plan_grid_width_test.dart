@@ -13,6 +13,7 @@ import '../../support/load_fonts.dart';
 import '../../support/plan_harness.dart';
 import '../../support/plan_layout_ui.dart';
 import '../../support/plan_ui.dart';
+import '../../support/pump_app.dart';
 import '../../support/ui_helpers.dart';
 
 /// The time grids use the whole window; only reading layouts are capped at
@@ -183,7 +184,7 @@ void main() {
       (820.0, 3, 'Mon 19 Oct to Wed 21 Oct'),
       (1024.0, 7, 'Mon 19 Oct to Sun 25 Oct'),
     ]) {
-      tester.view.physicalSize = Size(width, 1180);
+      resizeWindow(tester, Size(width, 1180));
       await tester.pumpAndSettle();
       expect(find.text(title), findsOneWidget);
       expectGrid(tester, width, days: days);

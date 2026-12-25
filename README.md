@@ -152,7 +152,7 @@ A real device or a store build needs an Apple signing team. The project has none
 - Not checked with VoiceOver or TalkBack.
 - Saving to or picking from Google Drive or iCloud Drive is not checked.
 - Android 12 and older are not tested.
-- Some iOS screen sizes and iPad split screen are not checked.
+- Some iOS screen sizes, and two apps side by side on an iPad, are not checked. Resized iPad windows were checked on one simulator.
 - Reminders can be late. On an Android 15 emulator the delivery window was 1 hour. Android drops them for a force-stopped app until you open it.
 - Updating the plan while a session runs or is paused can plan the same work twice.
 - Restore is not offered during first-run setup. Finish or skip setup first.
