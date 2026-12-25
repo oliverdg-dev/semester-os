@@ -1,6 +1,6 @@
 # SemesterOS Architecture
 
-Status: design document written in Phase 0 (2026-10-12). No application code exists yet. Every section describes the target; implementation phases must keep it accurate.
+Status: written as the design in Phase 0 (2026-10-12) and kept up to date with the app since. When this document and the code disagree, one of them has a bug.
 
 ## 1. Principles
 

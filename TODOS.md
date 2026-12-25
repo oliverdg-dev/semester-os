@@ -376,7 +376,7 @@ Noted by QA:
 **Effort:** S
 **Priority:** P3
 
-## Phase 8 follow-ups (2026-12-25)
+## Phase 9 follow-ups (2026-12-25)
 
-- The README command check rejects `git clone <url>` followed by `cd semester-os`. Allow it when the Phase 9 README needs it.
-- The README is out of date (it says Phase 2 is in progress and backup is still to come). Phase 9 rewrites it.
+- Before a store upload: a privacy policy web address, the iOS privacy report and the export compliance answer (docs/RELEASE.md).
+- `docs/screenshots/` holds old images that no document links any more. Replace them with the new screenshots.

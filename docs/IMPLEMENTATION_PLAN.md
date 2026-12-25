@@ -17,7 +17,9 @@ Companion docs: [ARCHITECTURE](ARCHITECTURE.md) · [SCHEDULING_ALGORITHM](SCHEDU
 | 4. Dashboard, planner, sessions | Done (2026-12-24); device gaps listed in its summary |
 | 5. Rescheduling and insights | Done (2026-12-24); suggestion wording waits for the owner, layout leftovers moved to Phase 6 |
 | 6. Responsive design and polish | In progress: tablet list-and-detail layout done (2026-12-24) |
-| 7-9 | Not started |
+| 7 | Done 2026-12-25 |
+| 8 | In progress: iOS device matrix and CI open |
+| 9 | In progress |
 
 ## 0. Repository audit (2026-10-12)
 
@@ -272,10 +274,14 @@ Phase 7 summary, 2026-12-25. Built: backup export and import, the backup reminde
 ### Phase 9 — Release preparation
 
 - [ ] README complete (features, genuine screenshots from the running app, architecture, database, scheduling, offline behavior, privacy, backup/restore, prerequisites, setup, run, test, Android/iOS build, known limitations, roadmap from TODOS.md); states clearly there is no cloud sync and data lives on the device.
-- [ ] Costs section: development costs $0; publishing costs separate (Google Play one-time developer fee, Apple Developer Program annual fee) and optional for local builds.
+  - 2026-12-25: text done and checked line by line against the code by an independent agent (one false and five loose statements corrected). Open: screenshots, after the wording and icon are decided.
+- [x] Costs section: development costs $0; publishing costs separate (Google Play one-time developer fee, Apple Developer Program annual fee) and optional for local builds. 2026-12-25: in README.md.
 - [ ] App icon and launch assets; Android release config (signing documented, keys never committed); iOS release config verified on this Mac.
+  - 2026-12-25: signing documented in docs/RELEASE.md, the Gradle block tried on a scratch copy with `:app:signingReport` (no key made, not applied here); git ignores keys and passwords (`signing_keys_ignored_test.dart`). Open: icon, launch screen, the upload key and Apple team (owner), an iOS release build.
 - [ ] LICENSE and CONTRIBUTING.md (points to bootstrap/check) decided.
+  - 2026-12-25: CONTRIBUTING.md done. Open: the license (owner).
 - [ ] Store listing notes; /devex-review after release to compare measured setup time with the target.
+  - 2026-12-25: notes drafted in docs/RELEASE.md, for the owner to approve. Open: /devex-review, after a release.
 
 ## Testing summary
 

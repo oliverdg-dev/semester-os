@@ -163,3 +163,4 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: The test font is one em per letter: a label that fits a phone can wrap in a widget test. Give the "one line" case a wide box, or load the real font.
 - 2026-12-25: A test that reads a table must fail on a line it cannot read. Skipping "malformed" rows lets a wrong row pass.
 - 2026-12-25: A document that says "a test compares this" must name the test; DESIGN_SYSTEM §8 claimed one that did not exist.
+- 2026-12-25: `keytool -printcert -jarfile` cannot read an APK's signature and still exits 0. Use `apksigner verify --print-certs`; `keytool` is fine for an app bundle.

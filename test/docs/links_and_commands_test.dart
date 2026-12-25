@@ -2,10 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// README commands and paths exist, and relative links in README.md and
-/// docs/*.md resolve. Nothing is run or fetched.
+/// Commands and paths in README.md, CONTRIBUTING.md and docs/RELEASE.md exist,
+/// and relative links in them and in docs/*.md resolve. Nothing is run or fetched.
 
 const _shells = {'bash', 'sh', 'shell', 'zsh', 'console'};
+
+/// Not part of this repository; `use` is `fvm use <version>`.
+const _otherTools = {'use', 'git', 'keytool', 'mkdir'};
 
 /// Allowed `flutter` / `dart` subcommands.
 const _subcommands = {
@@ -87,7 +90,9 @@ String? commandProblem(String command, [String dir = '']) {
   if (words.isEmpty) return null; // only `NAME=value`
   final program = words.first;
   final args = words.skip(1).toList();
-  if (program == 'use' || program == 'git') return null; // `fvm use <version>`
+  if (_otherTools.contains(program)) return null;
+  // A tool of the Android SDK, such as "$ANDROID_HOME/.../apksigner".
+  if (program.contains(r'$')) return null;
   if (program == 'cd') {
     final target = args.firstOrNull ?? '';
     if (target.contains('<') || Directory('$dir$target').existsSync()) {
@@ -130,7 +135,14 @@ String? commandProblem(String command, [String dir = '']) {
 List<String> blockProblems(List<String> commands) {
   final problems = <String>[];
   var dir = '';
-  for (final command in commands) {
+  for (final (i, command) in commands.indexed) {
+    // The one `cd` into a folder that does not exist yet: it is the clone, so
+    // later commands still run at the repository root.
+    if (command == 'cd semester-os' &&
+        i > 0 &&
+        commands[i - 1] == 'git clone <url>') {
+      continue;
+    }
     final problem = commandProblem(command, dir);
     if (problem != null) {
       problems.add(problem);
@@ -211,27 +223,33 @@ String? linkProblem(String from, String target) {
 }
 
 void main() {
-  final readme = File('README.md').readAsStringSync();
+  for (final name in ['README.md', 'CONTRIBUTING.md', 'docs/RELEASE.md']) {
+    final doc = File(name).readAsStringSync();
 
-  test('every command in a README shell block exists', () {
-    final blocks = shellBlocks(readme);
-    expect(
-      blocks.expand((b) => b).length,
-      greaterThanOrEqualTo(4),
-      reason: 'blocks were read',
-    );
-    expect(blocks.expand(blockProblems), isEmpty);
-  });
+    test('every command in a $name shell block exists', () {
+      final blocks = shellBlocks(doc);
+      expect(
+        blocks.expand((b) => b).length,
+        greaterThanOrEqualTo(4),
+        reason: 'blocks were read',
+      );
+      expect(blocks.expand(blockProblems), isEmpty);
+    });
 
-  test('every repository path README names in code exists', () {
-    final paths = inlinePaths(readme);
-    expect(paths.where((p) => p.startsWith('tool/')), isNotEmpty);
-    expect(paths.where((p) => !_exists(p)), isEmpty);
-  });
+    test('every repository path $name names in code exists', () {
+      final paths = inlinePaths(doc);
+      expect(
+        paths.where((p) => p.startsWith('tool/') || p.startsWith('lib/')),
+        isNotEmpty,
+      );
+      expect(paths.where((p) => !_exists(p)), isEmpty);
+    });
+  }
 
-  test('every relative link in README.md and docs/*.md resolves', () {
+  test('every relative link in the documents resolves', () {
     final files = [
       'README.md',
+      'CONTRIBUTING.md',
       for (final f in Directory('docs').listSync())
         if (f is File && f.path.endsWith('.md')) f.path,
     ];
@@ -318,6 +336,25 @@ not/a/shell/block
         blockProblems(['cd packages', 'dart test test/scoring_test.dart']),
         hasLength(1),
       );
+    });
+
+    test('cd into a fresh clone, and nowhere else', () {
+      const clone = 'git clone <url>';
+      expect(
+        blockProblems([clone, 'cd semester-os', './tool/bootstrap.sh']),
+        isEmpty,
+      );
+      for (final bad in [
+        ['cd semester-os'],
+        [clone, 'flutter clean', 'cd semester-os'],
+        ['git pull', 'cd semester-os'],
+        [clone, 'cd semesteros'],
+        [clone, 'cd semester-os/lib'],
+        [clone, 'cd semester-os', 'cd semester-os'],
+        [clone, 'cd semester-os', './tool/nope.sh'],
+      ]) {
+        expect(blockProblems(bad), hasLength(1), reason: '$bad');
+      }
     });
 
     test('links: external skipped; spaces, anchors and code handled', () {
