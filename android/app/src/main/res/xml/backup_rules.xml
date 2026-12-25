@@ -6,17 +6,19 @@
 
   The database: Flutter's getApplicationSupportDirectory() is Context.getFilesDir(),
   which is the "file" domain, path ".". The app opens <filesDir>/semesteros.db
-  (AppDatabase.fileName). Once a domain has an <include>, only the included
-  paths of that domain are saved, so the database, its rollback journal (the
+  (AppDatabase.fileName). Only
+  included paths are saved, so the database, its rollback journal (the
   half of an interrupted commit), WAL and shared-memory sidecars and the semesteros.db.bak copy are listed by name. Moved-aside
   files (semesteros.<UTC stamp>.db...) and the .restoring staging file are
   deliberately NOT included: they hold data the user chose to discard or a
   database that failed its check, and restoring them elsewhere would resurrect
   that.
 
-  The notification plugin keeps every pending reminder, task names included,
-  in these SharedPreferences files. Reminders are re-planned on app open, so
-  they are excluded from backup rather than restored as stale alarms.
+  Once there is any <include>, nothing else is saved, in any domain. That keeps
+  out the notification plugin's SharedPreferences, which hold every pending
+  reminder with its task name (reminders are planned again on app open). Do not
+  add an <exclude> for them: the release build's lint refuses one for a path
+  that is not included.
 -->
 <full-backup-content>
     <include domain="file" path="semesteros.db"/>
@@ -24,6 +26,4 @@
     <include domain="file" path="semesteros.db-shm"/>
     <include domain="file" path="semesteros.db-journal"/>
     <include domain="file" path="semesteros.db.bak"/>
-    <exclude domain="sharedpref" path="scheduled_notifications.xml"/>
-    <exclude domain="sharedpref" path="notification_plugin_cache.xml"/>
 </full-backup-content>

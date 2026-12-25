@@ -39,10 +39,6 @@ void main() {
     '$dbName$journalSuffix',
     '$dbName$bakSuffix',
   };
-  const notificationCaches = {
-    'scheduled_notifications.xml',
-    'notification_plugin_cache.xml',
-  };
 
   group('constants read from the Dart sources', () {
     test('give the five database file names', () {
@@ -135,15 +131,13 @@ void main() {
         final includes = rules.children
             .where((c) => c.name == 'include')
             .toList();
-        final excludes = rules.children
-            .where((c) => c.name == 'exclude')
-            .toList();
 
-        test('only contains include and exclude rules', () {
-          expect(
-            rules.children.map((c) => c.name).toSet(),
-            everyElement(isIn(const {'include', 'exclude'})),
-          );
+        // The include list alone keeps the notification plugin's
+        // SharedPreferences (task names) out; an <exclude> for a path that is
+        // not included fails the release build's lint.
+        test('only contains includes, all in the file domain', () {
+          expect(rules.children.map((c) => c.name).toSet(), {'include'});
+          expect(includes.map((i) => i.attributes['domain']).toSet(), {'file'});
         });
 
         test(
@@ -162,39 +156,6 @@ void main() {
             final path = i.attributes['path']!;
             expect(path, isNot(anyOf('.', '', endsWith('/'))));
             expect(path, isNot(contains('*')));
-          }
-        });
-
-        test('excludes the notification plugin caches (sharedpref)', () {
-          final excluded = {
-            for (final e in excludes)
-              if (e.attributes['domain'] == 'sharedpref') e.attributes['path'],
-          };
-          expect(excluded, notificationCaches);
-        });
-
-        test('keeps exclusions minimal: nothing but those two caches', () {
-          expect(excludes, hasLength(notificationCaches.length));
-        });
-
-        test('no exclude can take the database out of the backup', () {
-          for (final e in excludes) {
-            final domain = e.attributes['domain'];
-            final path = e.attributes['path'] ?? '';
-            if (domain != 'file' && domain != 'root') continue;
-            for (final db in databasePaths) {
-              expect(
-                _covers(path, db),
-                isFalse,
-                reason: 'exclude $domain "$path" covers $db',
-              );
-            }
-          }
-          // A bare exclude without a domain would be invalid, but make sure
-          // none sneaks in as a way around the check above.
-          for (final e in excludes) {
-            expect(e.attributes['domain'], isNotNull);
-            expect(e.attributes['path'], isNotNull);
           }
         });
       });
@@ -268,14 +229,6 @@ void main() {
       expect(() => _parse('<a x=1/>'), throwsFormatException);
       expect(() => _parse(''), throwsFormatException);
     });
-
-    test('_covers sees whole-domain and parent-directory excludes', () {
-      expect(_covers('.', 'semesteros.db'), isTrue);
-      expect(_covers('', 'semesteros.db'), isTrue);
-      expect(_covers('semesteros.db', 'semesteros.db'), isTrue);
-      expect(_covers('semesteros.db-wal', 'semesteros.db'), isFalse);
-      expect(_covers('other/', 'semesteros.db'), isFalse);
-    });
   });
 }
 
@@ -285,17 +238,6 @@ String _constant(String source, String pattern) {
     throw StateError('Pattern not found in source: $pattern');
   }
   return match.group(1)!;
-}
-
-/// True when an exclude `path` in the file domain removes [target] (a path
-/// directly inside that domain): the whole domain (`.` or empty), the file
-/// itself, or a directory prefix.
-bool _covers(String path, String target) {
-  if (path == '.' || path.isEmpty || path == './') return true;
-  final normalized = path.endsWith('/')
-      ? path.substring(0, path.length - 1)
-      : path;
-  return target == normalized || target.startsWith('$normalized/');
 }
 
 class _Node {
