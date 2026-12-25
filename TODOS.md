@@ -132,7 +132,7 @@
 
 **Effort:** M (human) / S (CC)
 **Priority:** P1
-**Depends on:** Term overload and backup reminder triggers (Phase 5 and 7)
+**Depends on:** Term overload trigger (Phase 5); the backup reminder trigger exists (`backupNudgeDue`)
 
 ### Track when the app was last opened
 
@@ -336,6 +336,8 @@ Noted by QA:
 
 ## Phase 7 follow-ups (2026-12-23)
 
+- Today says "Add your first deadline" also when every task is completed; "Add your next deadline" would be true (owner: copy).
+- Backup reminder: a grace period (7 days after the first task) so it does not follow a new student's first plan at once (owner decision).
 - Backup: the title of the replace question cuts long words ("everything", "Replace") from text 2.0 at 320 dp, and at 3.0 on 360 and 390 dp Android phones. A smaller dialog title at large text, or shorter words (owner: copy).
 - Backup: text over 10 MB (about 2,000 tasks with the longest descriptions) cannot be exported and shows SEM-BACKUP-020, which reads like a bug. It needs its own sentence (owner: copy).
 - Backup: a file with tens of thousands of rows is accepted but slow: 8,000 tasks with 8,000 milestones take 4 s to list (no index on `milestones.task_id`), 40,000 missed sessions take 14 s on Today (`unresolvedMissed`). Far beyond real use.
@@ -355,3 +357,14 @@ Noted by QA:
 - The Plan can draw a finished session's block past midnight on a day whose load is 0, because blocks are drawn at their planned length.
 - Edit time counts a running, paused or set-aside session at its planned time; the engine counts the greater of planned and elapsed for running and paused ones, so the two can differ.
 - `/cso` gaps: run the scanners (needs Docker) and a dependency advisory check before release; the default token permission of CI and pinning actions by commit were not checked.
+
+### Screen reader focus after "Later" on the backup reminder
+
+**What:** After "Later", check where TalkBack and VoiceOver land, and put them on what follows the banner if they jump back.
+
+**Why:** The button they were on is removed with the banner.
+
+**Context:** Keyboard focus moves on to the next control. Screen reader focus is moved by the system, was not tried on a device, and a widget test cannot show it.
+
+**Effort:** S
+**Priority:** P3

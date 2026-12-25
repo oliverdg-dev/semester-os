@@ -24,6 +24,11 @@ abstract final class BackupCopy {
   static const title = 'Backup';
   static const never = 'Never backed up';
   static const backUpNow = 'Back up now';
+
+  /// Today's reminder (UX_FLOWS §10); its other button is [backUpNow].
+  static const nudgeTitle = 'Back up your semester';
+  static const nudgeMessage = 'Your data lives only on this device.';
+  static const later = 'Later';
   static const saved = 'Backup saved';
   static const savedDateNotStored =
       "Backup saved. The last backup date couldn't be updated.";

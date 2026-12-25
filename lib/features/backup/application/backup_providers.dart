@@ -7,6 +7,7 @@ import '../../../core/time/clock_provider.dart';
 import '../../../core/time/zone_converter.dart';
 import '../data/backup_file_gateway.dart';
 import '../data/backup_repository.dart';
+import '../domain/backup_nudge.dart';
 import 'backup_service.dart';
 
 final backupFileGatewayProvider = Provider<BackupFileGateway>(
@@ -42,6 +43,12 @@ final backupRepositoryProvider = Provider<BackupRepository>(
 /// When the last backup was saved (UTC milliseconds), or null when never.
 final lastBackupProvider = StreamProvider<int?>(
   (ref) => ref.watch(backupRepositoryProvider).watchLastExport(),
+  retry: databaseReadRetry,
+);
+
+/// What Today's backup reminder reads.
+final backupNudgeFactsProvider = StreamProvider<BackupNudgeFacts>(
+  (ref) => ref.watch(backupRepositoryProvider).watchNudgeFacts(),
   retry: databaseReadRetry,
 );
 

@@ -101,8 +101,7 @@ TodayProgress todayProgress(
 
 /// The attention banners Today can show, in priority order (UX_FLOWS §3):
 /// plan needs attention, term overload, overdue, backup reminder. Term
-/// overload needs a generated plan and the backup reminder arrives with
-/// backups (Phase 7); until then they are never active.
+/// overload is not built yet, so it is never active.
 enum TodayBanner { planAttention, termOverload, overdue, backupReminder }
 
 /// One banner at most: the first of [active] in priority order. The others

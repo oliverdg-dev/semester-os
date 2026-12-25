@@ -7,6 +7,7 @@ import 'package:semester_os/app/app.dart';
 import 'package:semester_os/core/time/civil_time.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/core/widgets/app_button.dart';
+import 'package:semester_os/features/backup/data/backup_repository.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/planner/application/proposal_review.dart';
 import 'package:semester_os/features/planner/application/scheduler_runner.dart';
@@ -18,6 +19,7 @@ import 'package:semester_scheduler/semester_scheduler.dart' show TaskPriority;
 
 import 'plan_harness.dart';
 import 'pump_app.dart';
+import 'today_ui.dart' show noteBackup;
 import 'ui_helpers.dart';
 
 /// Runs the engine on the calling isolate. A widget test cannot wait for
@@ -52,6 +54,12 @@ Future<({String essay, String reading})> seedStudent(
       estimate: 60,
       date: '2026-10-14',
     );
+    // Backed up now, as [pumpPlan] leaves it, so a dump taken before the app
+    // is pumped already holds the date.
+    await BackupRepository(
+      h.db,
+      clock: h.clock,
+    ).markExported(h.now.millisecondsSinceEpoch);
     return (essay: essay.id, reading: reading.id);
   }))!;
 }
@@ -66,8 +74,14 @@ Future<void> pumpPlan(
   List<Override> overrides = const [],
   bool openPlanTab = true,
 }) async {
-  // The fixtures stand for data the last accepted plan already covered.
+  // The fixtures stand for data the last accepted plan already covered, and
+  // that was backed up today (no backup reminder). Without a task there is no
+  // reminder, and nothing is written.
   await tester.runAsync(() => clearAttention(h.db));
+  final tasks = await tester.runAsync(
+    () => h.db.customSelect('SELECT 1 FROM tasks').get(),
+  );
+  if (tasks!.isNotEmpty) await noteBackup(tester, h.db, h.now);
   await pumpApp(
     tester,
     width: width,

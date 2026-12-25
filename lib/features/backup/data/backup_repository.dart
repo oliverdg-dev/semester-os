@@ -16,6 +16,7 @@ import '../../sessions/data/study_session_repository.dart';
 import '../../sessions/domain/session_timing.dart';
 import '../domain/backup_codec.dart';
 import '../domain/backup_document.dart';
+import '../domain/backup_nudge.dart';
 
 /// Turns a document into the file bytes. [BackupRepository] takes one so a
 /// test can swap it; production uses [encodeBackupInIsolate].
@@ -237,13 +238,33 @@ class BackupRepository {
         (rows) => rows.isEmpty ? null : rows.single.lastSuccessfulExportAt,
       );
 
+  /// What the backup reminder on Today reads.
+  Stream<BackupNudgeFacts> watchNudgeFacts() =>
+      (_db.select(_db.settings)..where((s) => s.id.equals(1))).watch().map((
+        rows,
+      ) {
+        final row = rows.isEmpty ? null : rows.single;
+        return (
+          lastExportAt: row?.lastSuccessfulExportAt,
+          dismissedAt: row?.backupNudgeDismissedAt,
+        );
+      });
+
+  /// "Later" on the backup reminder. A fact about this device, like
+  /// [markExported].
+  Future<void> dismissNudge() => _noteOnDevice(
+    SettingsCompanion(backupNudgeDismissedAt: Value(nowMs(_clock))),
+  );
+
   /// Records a saved backup. A fact about this device, not a change to the
   /// semester: `updatedAt` and DataVersion stay.
-  Future<void> markExported(int at) => runWrite(_db, () async {
-    final changed =
-        await (_db.update(_db.settings)..where((s) => s.id.equals(1))).write(
-          SettingsCompanion(lastSuccessfulExportAt: Value(at)),
-        );
+  Future<void> markExported(int at) =>
+      _noteOnDevice(SettingsCompanion(lastSuccessfulExportAt: Value(at)));
+
+  Future<void> _noteOnDevice(SettingsCompanion note) => runWrite(_db, () async {
+    final changed = await (_db.update(
+      _db.settings,
+    )..where((s) => s.id.equals(1))).write(note);
     if (changed == 0) throw const NotFoundFailure();
   });
 

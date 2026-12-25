@@ -149,3 +149,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: After `am force-stop`, the Android system file picker stays on top and `am start` only delivers to it. Press Home or start again, and check which app is in front before trusting a relaunch test.
 - 2026-12-25: sqlite3 `createFunction` needs `directOnly: false` to be callable from a trigger (used to fail a chosen statement in tests).
 - 2026-12-25: To fix a cosmetic line break, do not measure text with copied platform dialog widths; it goes stale silently. A plain rule on the text scale did it.
+- 2026-12-25: A banner chosen by one condition and drawn by another can win the slot and show nothing, hiding the rest. Share one "does it draw" predicate. Test helpers that clear state (`clearAttention`) hid it: test at least one flow without them.
+- 2026-12-25: A stream first watched inside the page body arrives a frame late and moves the page. Watch it where the page waits for its data.
+- 2026-12-25: A test that dumps the database before pumping the app sees any write the pump helper makes; put that write in the seed step.

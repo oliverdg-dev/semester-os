@@ -80,7 +80,8 @@ final class PlanAttention {
 
   final List<AttentionReason> reasons;
 
-  /// True when the banner shows.
+  /// There is something to answer; whether the banner shows is
+  /// [planBannerShows].
   bool get needsAttention => reasons.isNotEmpty;
 
   bool has(AttentionKind kind) => reasons.any((r) => r.kind == kind);
@@ -116,6 +117,22 @@ bool isInPlan(StudySession s, int nowUtcMs) =>
 /// banner and the study-time triggers share.
 bool planExists(Iterable<StudySession> sessions, int nowUtcMs) =>
     sessions.any((s) => isInPlan(s, nowUtcMs));
+
+/// Whether the "Your plan needs attention" banner draws anything: there is a
+/// reason, and either a plan to bring up to date or, where a first one is
+/// offered ([firstPlan]), an open task to put in it. The one definition the
+/// banner and Today's choice of banner share: a reason alone can stay for
+/// months with nothing to show.
+bool planBannerShows(
+  PlanAttention attention, {
+  required Iterable<StudySession> sessions,
+  required Iterable<Task> tasks,
+  required int nowUtcMs,
+  bool firstPlan = true,
+}) =>
+    attention.needsAttention &&
+    (planExists(sessions, nowUtcMs) ||
+        (firstPlan && tasks.any((t) => !t.isCompleted)));
 
 /// Where a service reports a trigger. The notifier behind the banner
 /// implements it; tests pass a recording fake.

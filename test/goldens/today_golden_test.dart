@@ -46,6 +46,8 @@ void main() {
       tester.platformDispatcher.platformBrightnessTestValue = brightness;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       final db = await testDatabase(tester, seed: true);
+      // Backed up, so no reminder (its goldens are below).
+      await noteBackup(tester, db, SeedSemester.now);
       // Manila and the seed's own instant, so the device's zone is not read.
       await pumpApp(
         tester,
@@ -60,6 +62,35 @@ void main() {
         matchesGoldenFile('today_tasks_compact_$name.png'),
       );
     });
+  }
+
+  // The backup reminder: one task, never backed up.
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    for (final (name, brightness) in [
+      ('light', Brightness.light),
+      ('dark', Brightness.dark),
+    ]) {
+      final os = platform == TargetPlatform.iOS ? 'ios_' : '';
+      testWidgets('Today backup reminder, $os$name', (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final h = todayHarness();
+        final task = await seedEssay(tester, h);
+        await seed(tester, () => h.addSession(task, '2026-10-13', 18, 0));
+        await pumpToday(
+          tester,
+          h,
+          width: 360,
+          height: 800,
+          backedUp: false,
+          settle: true,
+        );
+        await expectLater(
+          find.byType(SemesterOsApp),
+          matchesGoldenFile('today_backup_${os}compact_$name.png'),
+        );
+      }, variant: TargetPlatformVariant.only(platform));
+    }
   }
 
   // The next-action states with a plan: Studying, Next and the done state,

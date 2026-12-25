@@ -111,4 +111,8 @@ abstract final class AppLimits {
   /// (under 24 hours of wall clock, 25 across a clock change); plans and
   /// "Study now" stay within [sessionMaxMinutes].
   static const int plannedSessionMaxMinutes = 48 * 60;
+
+  /// Calendar days without a saved backup before Today reminds the student,
+  /// and how long "Later" keeps the reminder away (E11).
+  static const backupNudgeDays = 30;
 }

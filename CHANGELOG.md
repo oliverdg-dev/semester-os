@@ -5,6 +5,7 @@
 ### Phase 7: Backup and reminders (in progress)
 
 - Added: Settings > Backup saves everything to a file you choose the place for, and shows the date of the last backup.
+- Added: Today reminds you to back up when 30 days have passed without a backup. "Later" puts it away for 30 days.
 - Added: "Restore from a backup" replaces everything on the device with a backup file, after asking. A file that is damaged, too large or from a newer app is refused and changes nothing.
 - Changed: screen readers say "Loading" while a button is working, and keyboard focus returns to it afterwards.
 - Fixed: the date pickers could fail on a date outside 2000 to 2100.

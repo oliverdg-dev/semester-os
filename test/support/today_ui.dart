@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/app/app.dart';
+import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/domain/statuses.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/core/widgets/app_button.dart';
+import 'package:semester_os/features/backup/data/backup_repository.dart';
 import 'package:semester_os/features/dashboard/presentation/widgets/next_action_block.dart';
 import 'package:semester_os/features/planner/application/plan_providers.dart';
 import 'package:semester_os/features/planner/application/scheduler_runner.dart';
@@ -67,9 +69,13 @@ Future<void> pumpToday(
   Clock? clock,
   SchedulerRunner? runner,
   List<Override> overrides = const [],
+  bool backedUp = true,
 }) async {
   // The fixtures stand for data the last accepted plan already covered.
   await tester.runAsync(() => clearAttention(h.db));
+  // And that was backed up today, so no backup reminder (its own tests ask
+  // for it with [backedUp] false).
+  if (backedUp) await noteBackup(tester, h.db, (clock ?? h.clock).now());
   await pumpApp(
     tester,
     width: width,
@@ -88,6 +94,15 @@ Future<void> pumpToday(
   // database for ever instead of reporting at once.
   addTearDown(() => tester.pumpWidget(const SizedBox()));
 }
+
+/// Notes on [db] that a backup was saved at [at].
+Future<void> noteBackup(WidgetTester tester, AppDatabase db, DateTime at) =>
+    tester.runAsync(
+      () => BackupRepository(
+        db,
+        clock: Clock.fixed(at),
+      ).markExported(at.toUtc().millisecondsSinceEpoch),
+    );
 
 /// Moves the harness clock by [by] and lets Today catch up with one timer
 /// firing, as a real clock would.

@@ -45,16 +45,21 @@ class PlanAttentionBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(planAttentionProvider).needsAttention) {
-      return const SizedBox.shrink();
-    }
+    final attention = ref.watch(planAttentionProvider);
+    if (!attention.needsAttention) return const SizedBox.shrink();
     final sessions = ref.watch(studySessionsProvider).value;
     final tasks = ref.watch(taskListProvider).value;
     if (sessions == null || tasks == null) return const SizedBox.shrink();
-    final planned = planExists(sessions, nowUtcMs);
-    if (!planned && (!firstPlan || tasks.every((i) => i.task.isCompleted))) {
+    if (!planBannerShows(
+      attention,
+      sessions: sessions,
+      tasks: [for (final i in tasks) i.task],
+      nowUtcMs: nowUtcMs,
+      firstPlan: firstPlan,
+    )) {
       return const SizedBox.shrink();
     }
+    final planned = planExists(sessions, nowUtcMs);
     return Padding(
       padding: EdgeInsets.only(top: topGap),
       child: AttentionBanner(

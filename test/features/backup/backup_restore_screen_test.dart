@@ -262,6 +262,33 @@ void main() {
     expect(find.text(BackupCopy.restored), findsOneWidget);
   }, variant: bothPlatforms);
 
+  for (final (name, saved, later) in [
+    ('never backed up', false, false),
+    ('backed up today', true, false),
+    ('"Later" tapped today', false, true),
+  ]) {
+    testWidgets('the backup reminder right after a restore, $name: this '
+        'device\'s own dates decide', (tester) async {
+      final app = _App(tester);
+      await app.start();
+      final repository = app.container.read(backupRepositoryProvider);
+      await tester.runAsync(() async {
+        if (saved) {
+          await repository.markExported(app.now.millisecondsSinceEpoch);
+        }
+        if (later) await repository.dismissNudge();
+      });
+      await app.openBackup();
+      await app.tapRestore();
+      await app.choose(BackupCopy.replace);
+      expect(find.text(BackupCopy.restored), findsOneWidget);
+      expect(
+        find.text(BackupCopy.nudgeTitle),
+        saved || later ? findsNothing : findsOneWidget,
+      );
+    }, variant: bothPlatforms);
+  }
+
   for (final (name, dismiss) in <(String, Future<void> Function(_App))>[
     ('Cancel', (app) => app.choose('Cancel')),
     ('Escape', (app) => app.tester.sendKeyEvent(LogicalKeyboardKey.escape)),

@@ -277,6 +277,10 @@ One JSON object, `schemaVersion: 1`, at most 10 MB (10,485,760 bytes), named `se
 
 **Versions.** `schemaVersion` counts file formats, not database schemas (now 2). The database can change without the file changing. A new column or field that an older app may safely ignore stays in format 1 with a default; format 2 is for a change an older app would get wrong.
 
+**Reminder** (E11, UX_FLOWS §10). The rule is `backupNudgeDue` (`domain/backup_nudge.dart`): the live task count, the two `settings` columns, "now" and the zone. Today watches the columns (`BackupRepository.watchNudgeFacts`), waits for them with its other streams so the reminder never pushes a drawn page (a failed read shows Today without it), and needs no timer of its own: it already rebuilds at local midnight, on resume and on a task change. "Later" writes `backup_nudge_dismissed_at` (no `updatedAt` or DataVersion change).
+
+Whether the plan banner above it draws anything is `planBannerShows` (`planner/domain/plan_attention.dart`), which the banner and Today share: stored reasons alone do not take the slot.
+
 **Contents.** `exportedAt` (UTC milliseconds, optional, for "this backup from {date}"), the lists `subjects`, `tasks`, `milestones`, `availability`, `availabilityExceptions`, `studySessions` and `estimateCalibration`, and the object `settings`. Keys are the column names in camelCase; instants are UTC milliseconds, civil dates ISO text, enums their names. `planAnsweredAt` (UTC milliseconds, optional) is the one thing taken from `attention_reasons`.
 
 - Exported: every live row and every column except those below. That includes `completedAt`, `isPinned`, `study_sessions.reasons` (an optional string; an unreadable one shows nothing, so its content is not checked) and `settings.onboardingCompletedAt` (without it a restored install would not know first run is over).

@@ -16,12 +16,16 @@ import '../../../core/widgets/attention_banner.dart';
 import '../../../core/widgets/clock_builder.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../backup/application/backup_providers.dart';
+import '../../backup/domain/backup_nudge.dart';
+import '../../backup/presentation/backup_nudge_banner.dart';
 import '../../insights/presentation/widgets/figures_clock.dart';
 import '../../insights/presentation/widgets/weekly_review_card.dart';
 import '../../onboarding/application/onboarding_providers.dart';
 import '../../onboarding/presentation/edit_study_times_link.dart';
 import '../../planner/application/plan_attention.dart';
 import '../../planner/application/plan_providers.dart';
+import '../../planner/domain/plan_attention.dart';
 import '../../planner/presentation/plan_actions.dart';
 import '../../planner/presentation/plan_attention_banner.dart';
 import '../../sessions/application/session_providers.dart';
@@ -43,7 +47,7 @@ import 'widgets/today_sessions.dart';
 /// progress line and the next five deadlines. Wider windows put the first
 /// three in one column and progress and deadlines beside them. The weekly
 /// review card closes the page on the first day of the week (a region of its
-/// own on a very wide window); the backup reminder arrives with its phase.
+/// own on a very wide window).
 ///
 /// Nothing shows until tasks, sessions and study times have loaded: a
 /// half-loaded screen would say "No sessions planned yet" about a plan that
@@ -113,13 +117,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final tasks = ref.watch(taskListProvider);
     final sessions = ref.watch(studySessionsProvider);
     final windows = ref.watch(studyWindowsProvider);
+    // Waited for too, or the reminder would push a page already drawn. When it
+    // cannot be read, Today shows without it.
+    final backup = ref.watch(backupNudgeFactsProvider);
 
     final failed = [
       tasks,
       sessions,
       windows,
     ].where((v) => v.hasError && !v.hasValue);
-    final loaded = tasks.hasValue && sessions.hasValue && windows.hasValue;
+    final loaded =
+        tasks.hasValue &&
+        sessions.hasValue &&
+        windows.hasValue &&
+        (backup.hasValue || backup.hasError);
     final zone = ref.watch(zoneConverterProvider);
     final list = sessions.value ?? const <StudySession>[];
     final items = <String, TaskListItem>{
@@ -159,6 +170,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             tasks: items,
             sessions: list,
             hasStudyTimes: windows.requireValue.any((w) => w.isEnabled),
+            backup: backup.value,
             actions: _actions(items),
           );
         }
@@ -197,6 +209,7 @@ class _TodayBody extends ConsumerWidget {
     required this.sessions,
     required this.hasStudyTimes,
     required this.actions,
+    required this.backup,
   });
 
   final DateTime now;
@@ -205,6 +218,9 @@ class _TodayBody extends ConsumerWidget {
   final List<StudySession> sessions;
   final bool hasStudyTimes;
   final SessionActions actions;
+
+  /// Null when it could not be read.
+  final BackupNudgeFacts? backup;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -242,10 +258,33 @@ class _TodayBody extends ConsumerWidget {
     if (overdue.isEmpty) {
       ref.read(bannerAnnouncementsProvider).forget(BannerSubject.overdue);
     }
+    final facts = backup;
+    final backupDue =
+        facts != null &&
+        backupNudgeDue(
+          tasks: tasks.length,
+          facts: facts,
+          nowUtcMs: nowMs,
+          zone: zone,
+        );
+    if (facts != null && !backupDue) {
+      ref
+          .read(bannerAnnouncementsProvider)
+          .forget(BannerSubject.backupReminder);
+    }
+    final planBanner = planBannerShows(
+      ref.watch(planAttentionProvider),
+      sessions: sessions,
+      tasks: [for (final i in tasks.values) i.task],
+      nowUtcMs: nowMs,
+    );
+    if (!planBanner) {
+      ref.read(bannerAnnouncementsProvider).forget(BannerSubject.planAttention);
+    }
     final banner = chooseBanner({
-      if (ref.watch(planAttentionProvider).needsAttention)
-        TodayBanner.planAttention,
+      if (planBanner) TodayBanner.planAttention,
       if (overdue.isNotEmpty) TodayBanner.overdue,
+      if (backupDue) TodayBanner.backupReminder,
     }).shown;
 
     final block = TodayNextAction(
@@ -274,6 +313,7 @@ class _TodayBody extends ConsumerWidget {
           busy: ref.watch(planGeneratingProvider),
         ),
       ),
+      TodayBanner.backupReminder => const BackupNudgeBanner(),
       _ => const SizedBox.shrink(),
     };
 

@@ -9,8 +9,10 @@ import 'app_button.dart';
 
 /// The single non-modal banner slot of Today and Plan (DESIGN_SYSTEM §7, §8):
 /// an icon, a title, one calm sentence and, when [onAction] is given, one
-/// button. Level "attention": the container and ink come from the attention
-/// tokens and the icon and the words carry the meaning, never color alone.
+/// button, with a quieter second one when [onDismiss] is given. Level
+/// "attention", or the calmer "info": the container and ink come from that
+/// level's tokens and the icon and the words carry the meaning, never color
+/// alone.
 ///
 /// A screen reader hears the title once when the banner appears (or changes to
 /// another one), not on rebuilds: a live region on Android, an announcement on
@@ -27,7 +29,11 @@ class AttentionBanner extends ConsumerStatefulWidget {
     this.icon = Icons.update,
     this.iosIcon = CupertinoIcons.arrow_2_circlepath,
     this.subject,
-  }) : assert((actionLabel == null) == (onAction == null));
+    this.info = false,
+    this.dismissLabel,
+    this.onDismiss,
+  }) : assert((actionLabel == null) == (onAction == null)),
+       assert((dismissLabel == null) == (onDismiss == null));
 
   final String title;
   final String message;
@@ -46,11 +52,17 @@ class AttentionBanner extends ConsumerStatefulWidget {
   /// What the banner is about, when more than this one place can show it.
   final BannerSubject? subject;
 
+  /// Neutral information rather than something to look at (DESIGN_SYSTEM §8).
+  final bool info;
+
+  final String? dismissLabel;
+  final VoidCallback? onDismiss;
+
   @override
   ConsumerState<AttentionBanner> createState() => _AttentionBannerState();
 }
 
-enum BannerSubject { planAttention, overdue, reviewFailure }
+enum BannerSubject { planAttention, overdue, reviewFailure, backupReminder }
 
 /// What a screen reader has been told, app-wide. A banner asks before it
 /// speaks; the owner of a subject [forget]s it when the condition clears.
@@ -118,7 +130,9 @@ class _AttentionBannerState extends ConsumerState<AttentionBanner> {
       container: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: semantic.attentionContainer,
+          color: widget.info
+              ? semantic.infoContainer
+              : semantic.attentionContainer,
           borderRadius: const BorderRadius.all(Radii.block),
         ),
         child: Padding(
@@ -131,7 +145,7 @@ class _AttentionBannerState extends ConsumerState<AttentionBanner> {
                 children: [
                   Icon(
                     ios ? widget.iosIcon : widget.icon,
-                    color: semantic.attention,
+                    color: widget.info ? semantic.info : semantic.attention,
                   ),
                   const SizedBox(width: Space.md),
                   Expanded(
@@ -155,9 +169,20 @@ class _AttentionBannerState extends ConsumerState<AttentionBanner> {
               ),
               if (widget.actionLabel != null) ...[
                 const SizedBox(height: Space.md),
-                AppButton.secondary(
-                  label: widget.actionLabel!,
-                  onPressed: widget.busy ? null : widget.onAction,
+                Wrap(
+                  spacing: Space.sm,
+                  runSpacing: Space.sm,
+                  children: [
+                    AppButton.secondary(
+                      label: widget.actionLabel!,
+                      onPressed: widget.busy ? null : widget.onAction,
+                    ),
+                    if (widget.dismissLabel != null)
+                      AppButton.text(
+                        label: widget.dismissLabel!,
+                        onPressed: widget.onDismiss,
+                      ),
+                  ],
                 ),
               ],
             ],
