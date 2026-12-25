@@ -89,7 +89,7 @@ class _QuickAddBottomSheetRoute extends ModalBottomSheetRoute<QuickAddResult> {
     required super.capturedThemes,
     required super.barrierLabel,
     super.constraints,
-  }) : super(isScrollControlled: true) {
+  }) : super(isScrollControlled: true, useSafeArea: true) {
     session.dragEnabled.addListener(_dragChanged);
   }
 

@@ -54,6 +54,7 @@
 - Fixed: at large text sizes the words beside "Schedule" were squeezed into a few letters a line. The button now goes under them on narrow screens.
 - Fixed: on small Android phones turned sideways the add button could reach into the top bar while a message showed. Where there is no room for the add button and the message, the button now waits until the message has gone.
 - Fixed: with smaller than usual text, long times in the session bar of a short window wrapped early.
+- Fixed: on Android, quick add, Complete, Skip and action menus that fill a short screen now stop below the clock and status icons.
 
 ### Phase 5: Rescheduling and insights
 

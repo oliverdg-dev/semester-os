@@ -42,6 +42,7 @@ Future<bool> _showSheet(BuildContext context, WidgetBuilder builder) async {
           context: context,
           useRootNavigator: true,
           isScrollControlled: true,
+          useSafeArea: true,
           showDragHandle: true,
           constraints: const BoxConstraints(maxWidth: Space.sheetMaxWidth),
           builder: builder,

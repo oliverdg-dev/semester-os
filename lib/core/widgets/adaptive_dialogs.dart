@@ -393,6 +393,7 @@ Future<T?> showActionList<T>(
     // Above the whole shell, so a snackbar still showing never covers it.
     useRootNavigator: true,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (context) => SafeArea(
       child: SingleChildScrollView(
