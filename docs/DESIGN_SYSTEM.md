@@ -161,13 +161,14 @@ Cards are used only for the Today secondary slot, the proposal summary and the I
 | sessionAfterDeadline | attention | event_busy | "After the deadline" | inline on session | Update plan |
 | deadlineAtRisk | capacity | warning_amber | "About 2 h short before Fri 14" | proposal summary + inline | See what doesn't fit |
 | notEnoughTime | capacity | warning_amber | "Doesn't fit before its deadline" | proposal review | Add study time |
+| noAvailability | capacity | warning_amber | "No study times set" | proposal review | Add study time |
 | overloadedDay | capacity | view_day | "About 90 min over your daily limit" | planner day header | Review this day |
 | termOverload | capacity | warning_amber | "About 6 h more than your study time before Fri 14" | Today slot + proposal | Add study time · Review estimates · See what doesn't fit |
 | planNeedsAttention | attention | update | "Your plan needs attention" | Today/Plan banner | Update plan |
 | notificationsOff | attention | notifications off | "Notifications are off" | Settings > Reminders | Open system settings · Allow notifications |
 | backupReminder | info | backup | "Back up your semester" | Today slot | Back up now · Later |
 
-Info = neutral information; attention = something the student should look at; capacity = there is more work than time. Color is always paired with the icon and the text label. A test compares this table with the warning enum in code.
+Info = neutral information; attention = something the student should look at; capacity = there is more work than time. Color is always paired with the icon and the text label. `test/docs/warning_table_test.dart` compares this table with the warning types in code.
 
 ## 9. Forms and buttons
 

@@ -375,3 +375,8 @@ Noted by QA:
 
 **Effort:** S
 **Priority:** P3
+
+## Phase 8 follow-ups (2026-12-25)
+
+- The README command check rejects `git clone <url>` followed by `cd semester-os`. Allow it when the Phase 9 README needs it.
+- The README is out of date (it says Phase 2 is in progress and backup is still to come). Phase 9 rewrites it.

@@ -263,8 +263,11 @@ Phase 7 summary, 2026-12-25. Built: backup export and import, the backup reminde
 ### Phase 8 — Quality assurance
 
 - [ ] `dart format`, `flutter analyze`, unit, widget, integration, migration (schema snapshot), restart persistence, offline (airplane mode manual check), responsive matrix; defects fixed. Results recorded with commands and dates.
-- [ ] Docs-match checks: DESIGN.md colours vs `tokens.dart`, warning types vs DESIGN_SYSTEM §8, ScoringWeights vs SCHEDULING_ALGORITHM §7, README tool commands exist.
-- [ ] Test plan in [reviews/2026-10-12-eng-test-plan.md](reviews/2026-10-12-eng-test-plan.md) walked end to end.
+  - 2026-12-25: `./tool/check.sh` 7680 app + 461 scheduler tests, exit 0; `flutter test --tags golden` 173; `flutter test test/drift test/core/database test/journey test/features/sessions/session_restart_test.dart` 68; `dart test -t benchmark` 200 tasks in 63 ms.
+  - 2026-12-25, Android emulator (API 35, phone), airplane mode on, no route to the network: `tool/test_integration.sh emulator-5554` passed. Then by hand on the debug build with the sample data: Study now, process killed while studying and reopened after about 2 minutes (2 minutes shown), paused, killed for about 2 minutes (not counted), resumed, completed with 3 minutes, killed, history kept. No network permission in the release build.
+  - Open: the iOS part of the responsive matrix (iPhone SE, iPhone 15 Pro Max, iPad mini, iPad Pro 13), offline and process kill on iOS, a physical device, and CI for this branch.
+- [x] Docs-match checks: DESIGN.md colours vs `tokens.dart`, warning types vs DESIGN_SYSTEM §8, ScoringWeights vs SCHEDULING_ALGORITHM §7, README tool commands exist. 2026-12-25: `docs_colors_test.dart`, `warning_table_test.dart`, `links_and_commands_test.dart` and `scheduler_config_test.dart` (now also the whole §5 formula). Drift found and fixed: `noAvailability` had no row in §8. Independent QA: FAIL in round 1 (malformed §8 rows and §5 formula numbers slipped through), PASS after fix cycle 1. Not compared: the level, icon, placement and action columns of §8.
+- [x] Test plan in [reviews/2026-10-12-eng-test-plan.md](reviews/2026-10-12-eng-test-plan.md) walked end to end. 2026-12-25: every edge case and critical path matched, by name and by reading the unclear ones, to an automated test that passes, and the core journey run on an Android emulator. One difference, on purpose: import accepts overlapping sessions, because the app itself writes them (ARCHITECTURE §11). The key interactions were walked on devices in Phases 4 to 7, not again now.
 
 ### Phase 9 — Release preparation
 
