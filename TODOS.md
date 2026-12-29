@@ -352,6 +352,7 @@ Noted by QA:
 - On a 320 wide screen at iOS's largest text size, "notifications", "Assignment" and a few more words are wider than the whole row and still split; with bold text "notifications" does so on Android too. Left so: the only cure is smaller text than the student asked for.
 - Android cuts long page titles at the largest text size: "Planning defaults" and "Session length & breaks" at 320 and 375 wide, "Daily limit & theme" and "About & diagnostics" at 320 (the last one from text 2.0; on iOS it splits at the largest size), and the "Last error" code splits at the largest size. Older than the row fixes.
 - At the largest text size on a 320 wide screen (a few words at 375), long words in the task and subject lists split, because the circle and the "More" button keep their place beside the text. Moving them to a line of their own is a redesign of the row, for the owner to decide. The full list is the allow-list in `test/features/big_text_sweep_test.dart`.
+- Backup on iOS: the line under "Last backup" starts at the page margin, not under the text of the box above it as other captions do (P3).
 - iOS switch rows do not react to a tap on their outer padding, only on the label and the switch.
 
 ## iPad windows (2026-12-25)
