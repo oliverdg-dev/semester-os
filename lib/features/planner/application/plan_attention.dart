@@ -14,6 +14,7 @@ import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/task.dart';
 import '../data/attention_store.dart';
 import '../domain/plan_attention.dart';
+import '../domain/remaining_effort.dart';
 import 'plan_providers.dart';
 
 /// The state behind the "Your plan needs attention" banner (UX_FLOWS §6,
@@ -27,7 +28,9 @@ import 'plan_providers.dart';
 ///   once a plan exists (sessions still ahead);
 /// - sessions: skipped, a significant effort difference and "Study now" over a
 ///   planned session come from `SessionService` through [raise];
-/// - missed: a planned session whose end passed
+/// - missed: a parked or paused session whose end passed with work left
+///   ([lapsedWithWorkLeft]) as the same kind, and a planned session whose end
+///   passed
 ///   ([evaluateMissed], run at start, on every task list emission and on every
 ///   recompute: resume, date or zone change, the midnight timer): every
 ///   unresolved one
@@ -162,28 +165,31 @@ class PlanAttentionNotifier extends Notifier<PlanAttention>
     final epoch = _epoch;
     final now = ref.read(clockProvider).now().toUtc().millisecondsSinceEpoch;
     final List<StudySession> sessions;
-    final Set<String> open;
+    final List<Task> open;
     final int? answered;
     try {
       sessions = await ref.read(studySessionRepositoryProvider).listAll();
-      open = {
+      open = [
         for (final i in await ref.read(taskRepositoryProvider).listAll())
-          if (!i.task.isCompleted) i.task.id,
-      };
+          if (!i.task.isCompleted) i.task,
+      ];
       answered = await readAnswered(ref.read(appDatabaseProvider), now);
     } on Object catch (error, stack) {
       if (ref.mounted) ref.read(errorLogProvider).record(error, stack);
       return;
     }
     if (!ref.mounted || epoch != _epoch) return;
-    for (final s in unresolvedMissed(
-      sessions,
-      openTaskIds: open,
-      nowUtcMs: now,
-    )) {
-      if (answered != null && s.plannedEnd.millisecondsSinceEpoch <= answered) {
-        continue;
-      }
+    for (final (s, since) in [
+      for (final s in unresolvedMissed(
+        sessions,
+        openTaskIds: {for (final t in open) t.id},
+        nowUtcMs: now,
+      ))
+        (s, s.plannedEnd.millisecondsSinceEpoch),
+      for (final s in lapsedWithWorkLeft(open, sessions, nowUtcMs: now))
+        (s, stoppedCoveringAtUtcMs(s, now)),
+    ]) {
+      if (answered != null && since <= answered) continue;
       raise(AttentionKind.sessionMissed, s.id);
     }
   }

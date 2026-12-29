@@ -247,6 +247,7 @@ class SessionService {
       busyTimes: await _availability.busyTimes(),
       dailyLimitMinutes: (await _scheduling.read()).dailyLimitMinutes,
       zone: _zone,
+      nowUtcMs: _nowMs,
     );
   }
 

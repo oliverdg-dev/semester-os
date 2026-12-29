@@ -103,13 +103,8 @@ void main() {
       // The first day: now is 12:00 on it, so check the horizon's last edge only.
     });
 
-    test('only planned sessions count', () {
-      for (final status in [
-        SessionStatus.active,
-        SessionStatus.paused,
-        SessionStatus.completed,
-        SessionStatus.skipped,
-      ]) {
+    test('finished sessions cover nothing', () {
+      for (final status in [SessionStatus.completed, SessionStatus.skipped]) {
         final s = session(
           'x',
           'a',

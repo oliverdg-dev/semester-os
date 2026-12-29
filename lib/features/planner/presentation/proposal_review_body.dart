@@ -33,6 +33,7 @@ import '../application/plan_providers.dart';
 import '../application/proposal_review.dart';
 import '../domain/plan_attention.dart';
 import '../domain/proposal_view.dart';
+import '../domain/stored_reasons.dart';
 import 'plan_copy.dart';
 import 'why_here.dart';
 
@@ -436,6 +437,8 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
       busyTimes: busyTimes,
       dailyLimitMinutes: 0,
       zone: ref.read(zoneConverterProvider),
+      // Only the overlap is read here, which the time does not change.
+      nowUtcMs: 0,
     );
     final other = check.overlapping;
     if (check.insideBusyTime || other == null) return null;
@@ -507,6 +510,7 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
         if (open)
           for (final item in week.items)
             _SessionRow(
+              today: c.today,
               key: ValueKey('${item.kind.name}-${item.taskId}-${item.start}'),
               item: item,
               task: c.tasks[item.taskId],
@@ -817,9 +821,11 @@ class _SessionRow extends StatelessWidget {
     super.key,
     required this.item,
     required this.task,
+    required this.today,
     required this.firstPlan,
   });
 
+  final CivilDate today;
   final ReviewItem item;
   final TaskListItem? task;
 
@@ -900,7 +906,14 @@ class _SessionRow extends StatelessWidget {
             ),
           if (item.kind != ChangeKind.removed)
             WhyHere(
-              reasons: item.reasons,
+              reasons: switch (task) {
+                final t? => dueFromToday(
+                  item.reasons,
+                  task: t.task,
+                  today: today,
+                ),
+                null => item.reasons,
+              },
               subject: '$title, ${spokenDurations(spokenText(when))}',
             ),
         ],

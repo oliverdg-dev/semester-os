@@ -163,7 +163,13 @@ class SessionActions {
   Future<void> _skipSheet(StudySession session) => showSkipSheet(
     context,
     taskTitle: titles(session.taskId),
-    studiedPrefill: defaultActualMinutes(_elapsed(session)),
+    // Complete's rule: a timer left running fills in the planned minutes.
+    studiedPrefill:
+        longRunningGuard(
+          session,
+          ref.read(clockProvider).now().toUtc().millisecondsSinceEpoch,
+        )?.prefillMinutes ??
+        defaultActualMinutes(_elapsed(session)),
     onSave: (minutes) => _service.skip(session.id, studiedMinutes: minutes),
   );
 

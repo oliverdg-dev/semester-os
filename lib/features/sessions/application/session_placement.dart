@@ -5,6 +5,7 @@ import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
 import '../../availability/domain/availability.dart';
 import '../../planner/domain/plan_days.dart';
+import '../domain/session_timing.dart';
 import '../domain/study_session.dart';
 
 /// What is wrong, or worth a warning, about putting a session at a given time
@@ -54,9 +55,10 @@ final class PlacementCheck {
 ///   at midnight and one starting at midnight, count as one) and clear of
 ///   every busy time. An ad-hoc ("Study now") session is exempt from the
 ///   study-times rule only; busy times are never exempt from this check.
-/// - Daily limit: for each touched day, the minutes of completed (studied,
-///   as [dayLoadMinutes]), running or paused, pinned and ad-hoc (planned
-///   interval) sessions plus the new time; more than
+/// - Daily limit: for each touched day, the studied minutes of completed,
+///   skipped and lapsed paused or parked sessions (as [dayLoadMinutes]), the
+///   planned interval of other running, paused, pinned and ad-hoc ones, plus
+///   the new time; more than
 ///   [dailyLimitMinutes] warns. Unpinned planned sessions are left out: the next
 ///   plan replaces them. Days are civil days of [zone], so a daylight-saving
 ///   day counts its real length.
@@ -69,6 +71,7 @@ PlacementCheck checkPlacement({
   required List<BusyTime> busyTimes,
   required int dailyLimitMinutes,
   required ZoneConverter zone,
+  required int nowUtcMs,
 }) {
   final rest = [
     for (final o in others)
@@ -112,10 +115,9 @@ PlacementCheck checkPlacement({
     var ms = _overlap(startUtcMs, endUtcMs, dayStart, dayEnd);
     for (final o in rest) {
       if (!_countsTowardLimit(o)) continue;
-      if (o.status == SessionStatus.completed) {
-        // "now" only matters to unfinished sessions.
+      if (_countsStudiedOnly(o, nowUtcMs)) {
         ms +=
-            dayLoadMinutes([o], day, zone, nowUtcMs: 0) *
+            dayLoadMinutes([o], day, zone, nowUtcMs: nowUtcMs) *
             Duration.millisecondsPerMinute;
       } else {
         final (s, e) = _plannedInterval(o);
@@ -153,12 +155,15 @@ bool _finishedWithRealTimes(StudySession s) =>
 (int, int) blockedInterval(StudySession s) =>
     _finishedWithRealTimes(s) ? _realInterval(s) : _plannedInterval(s);
 
-bool _countsTowardLimit(StudySession s) => switch (s.status) {
-  SessionStatus.completed => true,
-  SessionStatus.active || SessionStatus.paused => true,
-  SessionStatus.planned => !s.planMayReplace,
-  SessionStatus.skipped => false,
+/// Finished ones, and paused or parked ones past their end, count what was
+/// studied, not their planned time.
+bool _countsStudiedOnly(StudySession s, int nowUtcMs) => switch (s.status) {
+  SessionStatus.completed || SessionStatus.skipped => true,
+  _ => (s.isLive || s.isParked) && !stillCovers(s, nowUtcMs),
 };
+
+bool _countsTowardLimit(StudySession s) =>
+    s.status != SessionStatus.planned || !s.planMayReplace;
 
 int _overlap(int s1, int e1, int s2, int e2) =>
     math.max(0, math.min(e1, e2) - math.max(s1, s2));

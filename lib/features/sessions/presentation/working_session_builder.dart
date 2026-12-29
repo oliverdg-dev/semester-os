@@ -21,6 +21,10 @@ final class WorkingView {
 
   String get title => item?.task.title ?? 'a deleted task';
   String? get subject => item?.subject?.name;
+
+  /// A paused session of a completed task is only finished, never resumed
+  /// ([workingSession] already leaves out parked ones).
+  bool get canResume => !(item?.task.isCompleted ?? false);
 }
 
 /// Builds from the session the student is working on ([workingSession]: the

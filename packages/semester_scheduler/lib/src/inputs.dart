@@ -4,6 +4,8 @@ import 'task_kind.dart';
 import 'value_equality.dart';
 import 'zone_converter.dart';
 
+const int _msPerSecond = 1000;
+
 /// Lifecycle state of an existing study session (ARCHITECTURE §7).
 enum SessionStatus { planned, active, paused, completed, skipped }
 
@@ -132,6 +134,18 @@ final class ExistingSession with ValueEquality {
   /// completed session counts these toward its day, not the clock time it was
   /// open (SCHEDULING_ALGORITHM §4).
   final int? studiedMinutes;
+
+  /// Seconds studied at [nowUtcMs]: the finished segments plus the running one.
+  int studiedSecondsAt(int nowUtcMs) {
+    final segment = segmentStartedAtUtcMs;
+    final running = segment != null && nowUtcMs > segment
+        ? (nowUtcMs - segment) ~/ _msPerSecond
+        : 0;
+    return accumulatedSeconds + running;
+  }
+
+  /// Studied in part: a planned one like this was set aside.
+  bool get hasBegun => startedAtUtcMs != null || accumulatedSeconds > 0;
 
   /// Real planned minutes (whole minutes, never negative).
   int get plannedMinutes =>

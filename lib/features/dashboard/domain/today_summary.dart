@@ -93,7 +93,10 @@ TodayProgress todayProgress(
     if (!s.isAdHoc &&
         s.status != SessionStatus.skipped &&
         !isMissed(s, nowUtcMs)) {
-      planned += s.plannedMinutes;
+      // A lapsed paused or parked one counts what was studied, as on the Plan.
+      planned += (s.isLive || s.isParked) && !stillCovers(s, nowUtcMs)
+          ? elapsedSeconds(s, nowUtcMs) ~/ 60
+          : s.plannedMinutes;
     }
   }
   return TodayProgress(studiedMinutes: studied, plannedMinutes: planned);

@@ -4,6 +4,7 @@
 /// `test/purity_test.dart` enforces it. See docs/SCHEDULING_ALGORITHM.md.
 library;
 
+export 'src/begun.dart';
 export 'src/civil_time.dart' show CivilDate, CivilDateTime;
 export 'src/inputs.dart';
 export 'src/outputs.dart';

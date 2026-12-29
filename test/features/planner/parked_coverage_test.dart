@@ -169,7 +169,6 @@ void main() {
         _ => random.nextInt(481) - 240,
       };
       final sessions = <StudySession>[];
-      var liveLeft = 0;
       var hasLive = false;
       for (var i = 0; i < 1 + random.nextInt(5); i++) {
         final minutes = 5 + random.nextInt(120);
@@ -210,7 +209,7 @@ void main() {
                   : SessionStatus.skipped,
               actual: random.nextInt(90),
             );
-          default: // running or paused: the app alone counts what is left
+          default: // running or paused
             hasLive = true;
             final running = random.nextBool();
             final start = _t0.subtract(const Duration(minutes: 30));
@@ -224,7 +223,6 @@ void main() {
               segment: running ? _t0 : null,
               accumulated: studied,
             );
-            liveLeft = max(0, minutes - studied ~/ 60);
         }
         sessions.add(s);
       }
@@ -235,7 +233,7 @@ void main() {
           sessions: sessions,
           nowUtcMs: _now,
         ),
-        max(0, _engine(sessions, estimate, _now) - liveLeft),
+        _engine(sessions, estimate, _now),
         reason:
             'run $run, estimate $estimate: ${[for (final s in sessions) '${s.status.name} ${s.plannedStart} ${s.plannedEnd} ${s.accumulatedSeconds}']}',
       );

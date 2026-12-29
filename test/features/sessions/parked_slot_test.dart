@@ -41,6 +41,7 @@ void main() {
     int fromMinutes = 0,
     int toMinutes = 60,
   }) => checkPlacement(
+    nowUtcMs: 0,
     session: slot('mover', 600, 660),
     startUtcMs: t0.add(Duration(minutes: fromMinutes)).millisecondsSinceEpoch,
     endUtcMs: t0.add(Duration(minutes: toMinutes)).millisecondsSinceEpoch,

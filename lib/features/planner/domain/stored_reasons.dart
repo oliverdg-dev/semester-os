@@ -98,6 +98,37 @@ List<sched.SessionReason> decodeReasons(
   return const [];
 }
 
+/// "Why here?" of a planned session nobody has begun: the [stored] reasons
+/// that still hold, else when its task is due, while that is still ahead.
+List<sched.SessionReason> sessionReasons(
+  String? stored, {
+  required Task task,
+  required CivilDate sessionDate,
+  required CivilDateTime now,
+}) {
+  final kept = decodeReasons(
+    stored,
+    task: task,
+    sessionDate: sessionDate,
+    now: now,
+  );
+  if (kept.isNotEmpty || task.deadline.compareTo(now) < 0) return kept;
+  return [sched.DeadlineSoonReason(_days(now.date, task.deadline.date))];
+}
+
+/// [reasons] with "Due in n days" counted from [today], as session detail
+/// counts it, not from the day the engine placed the session on.
+List<sched.SessionReason> dueFromToday(
+  List<sched.SessionReason> reasons, {
+  required Task task,
+  required CivilDate today,
+}) => [
+  for (final r in reasons)
+    r is sched.DeadlineSoonReason
+        ? sched.DeadlineSoonReason(_days(today, task.deadline.date))
+        : r,
+];
+
 /// Civil days from [from] to [to]; daylight saving never changes the count.
 int _days(CivilDate from, CivilDate to) => DateTime.utc(
   to.year,

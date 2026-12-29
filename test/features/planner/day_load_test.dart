@@ -120,32 +120,30 @@ void main() {
     );
 
     for (final status in [SessionStatus.active, SessionStatus.paused]) {
-      test(
-        'begun on an earlier day (${status.name}): nothing on today',
-        () async {
-          final (h, t) = await harness();
-          await h.addSession(
-            t,
-            '2026-10-10',
-            10,
-            0,
-            status: status,
-            startedAt: h.instant('2026-10-10', 10),
-            segmentStartedAt: status == SessionStatus.active
-                ? h.instant('2026-10-10', 10)
-                : null,
-            accumulatedSeconds: status == SessionStatus.paused ? 600 : 0,
-          );
-          const now = '2026-10-12 09:00';
-          // Running for two days: it all stays on the block's day.
-          expect(
-            await load(h, '2026-10-10', now: now),
-            status == SessionStatus.active ? 47 * 60 : 60,
-          );
-          expect(await load(h, '2026-10-11', now: now), 0);
-          expect(await load(h, '2026-10-12', now: now), 0);
-        },
-      );
+      test('begun on an earlier day (${status.name}): nothing on today, and a '
+          'paused one past its end only what was studied', () async {
+        final (h, t) = await harness();
+        await h.addSession(
+          t,
+          '2026-10-10',
+          10,
+          0,
+          status: status,
+          startedAt: h.instant('2026-10-10', 10),
+          segmentStartedAt: status == SessionStatus.active
+              ? h.instant('2026-10-10', 10)
+              : null,
+          accumulatedSeconds: status == SessionStatus.paused ? 600 : 0,
+        );
+        const now = '2026-10-12 09:00';
+        // Running for two days: it all stays on the block's day.
+        expect(
+          await load(h, '2026-10-10', now: now),
+          status == SessionStatus.active ? 47 * 60 : 10,
+        );
+        expect(await load(h, '2026-10-11', now: now), 0);
+        expect(await load(h, '2026-10-12', now: now), 0);
+      });
     }
 
     test(

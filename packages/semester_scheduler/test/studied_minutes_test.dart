@@ -131,15 +131,17 @@ void main() {
       expect(() => _done(start: ten, open: -1), throwsArgumentError);
     });
 
-    test('skipped counts nothing whatever it says', () {
-      final s = session(
+    test('skipped counts what was studied, nothing when none was recorded', () {
+      ExistingSession skipped(int? studied) => session(
         's',
         'a',
         start: ten,
         status: SessionStatus.skipped,
-        studied: 40,
+        studied: studied,
       );
-      expect(_busy([s]).countedMinutes, isEmpty);
+      expect(_busy([skipped(null)]).countedMinutes, isEmpty);
+      expect(_busy([skipped(0)]).countedMinutes, isEmpty);
+      expect(_busy([skipped(40)]).countedMinutes.values, [40]);
     });
 
     test(

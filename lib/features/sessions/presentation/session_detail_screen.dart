@@ -130,7 +130,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
             // "Due in 2 days" counts from today and goes at the deadline.
             final today = zone.fromInstant(nowMs).date;
             final deadline = item?.task.deadline;
-            final due = found.reasons == null || deadline == null
+            final due = deadline == null
                 ? null
                 : zone.toInstant(deadline) + Duration.millisecondsPerMinute;
             final next = [
@@ -177,7 +177,11 @@ class _DetailBody extends ConsumerWidget {
     final ios = isCupertinoPlatform(Theme.of(context).platform);
     final title = item?.task.title ?? TodaySectionsCopy.unknownTask;
     final when = sessionWhen(session, zone);
-    final allows = SessionAllows.of(session, nowUtcMs);
+    final allows = SessionAllows.of(
+      session,
+      nowUtcMs,
+      taskCompleted: item?.task.isCompleted ?? false,
+    );
     final status = TodaySectionsCopy.status(session, nowUtcMs);
     final actions = SessionActions(context, ref, (_) => title);
     final inProgress = session.isLive || isParkedPastEnd(session, nowUtcMs);
@@ -263,7 +267,7 @@ class _DetailBody extends ConsumerWidget {
             session.status != SessionStatus.planned ||
             session.hasBegun
         ? const <sched.SessionReason>[]
-        : decodeReasons(
+        : sessionReasons(
             session.reasons,
             task: task,
             sessionDate: zone

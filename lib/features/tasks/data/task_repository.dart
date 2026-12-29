@@ -43,9 +43,7 @@ class TaskRepository {
       's.id AS "s.id", s.name AS "s.name", s.course_code AS "s.course_code", '
       's.color_index AS "s.color_index", s.created_at AS "s.created_at", '
       's.updated_at AS "s.updated_at", s.deleted_at AS "s.deleted_at", '
-      '(SELECT COALESCE(SUM(ss.actual_minutes), 0) FROM study_sessions ss '
-      'WHERE ss.task_id = t.id AND ss.deleted_at IS NULL '
-      "AND ss.status IN ('completed', 'skipped')) AS tracked_minutes, "
+      '$_trackedSql AS tracked_minutes, '
       '(SELECT COUNT(*) FROM milestones m '
       'WHERE m.task_id = t.id AND m.deleted_at IS NULL) AS milestones_total, '
       '(SELECT COUNT(*) FROM milestones m '
@@ -103,16 +101,26 @@ class TaskRepository {
     );
   }
 
-  /// Minutes on the task's live completed and skipped sessions.
+  /// Minutes studied on the task `t`: its live completed and skipped sessions,
+  /// and once it is completed its parked and paused ones too, which nothing will finish
+  /// (UX_FLOWS §4). Derived, so reopening the task counts nothing twice.
+  static const _trackedSql =
+      '(SELECT COALESCE(SUM(CASE '
+      "WHEN ss.status IN ('completed', 'skipped') THEN ss.actual_minutes "
+      "WHEN ss.status IN ('planned', 'paused') AND t.status = 'completed' "
+      'THEN ss.accumulated_seconds / 60 END), 0) '
+      'FROM study_sessions ss '
+      'WHERE ss.task_id = t.id AND ss.deleted_at IS NULL)';
+
   Future<int> _trackedMinutes(String taskId) async {
-    final s = _db.studySessions;
-    final minutes = s.actualMinutes.sum(
-      filter: s.status.isIn(['completed', 'skipped']),
-    );
-    final query = _db.selectOnly(s)
-      ..addColumns([minutes])
-      ..where(s.taskId.equals(taskId) & s.deletedAt.isNull());
-    return (await query.getSingle()).read(minutes) ?? 0;
+    final row = await _db
+        .customSelect(
+          'SELECT $_trackedSql AS minutes FROM tasks t '
+          'WHERE t.id = ?1 AND t.deleted_at IS NULL',
+          variables: [Variable.withString(taskId)],
+        )
+        .getSingleOrNull();
+    return row?.read<int>('minutes') ?? 0;
   }
 
   /// Creates one task with its milestones.

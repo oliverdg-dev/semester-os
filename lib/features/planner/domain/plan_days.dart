@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:semester_scheduler/semester_scheduler.dart'
+    show begunDayMinutes;
+
 import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
@@ -97,9 +100,10 @@ CivilDate _lastBlockDay(StudySession session, ZoneConverter zone) =>
 /// completed one really ended when that is earlier.
 CivilDate _lastStudyDay(StudySession session, ZoneConverter zone) {
   final ended = session.endedAt;
-  if (session.status != SessionStatus.completed ||
-      ended == null ||
-      !ended.isBefore(sessionSpan(session).end)) {
+  final finished =
+      session.status == SessionStatus.completed ||
+      session.status == SessionStatus.skipped;
+  if (!finished || ended == null || !ended.isBefore(sessionSpan(session).end)) {
     return _lastBlockDay(session, zone);
   }
   final start = sessionSpan(session).start.millisecondsSinceEpoch;
@@ -111,15 +115,17 @@ CivilDate _lastStudyDay(StudySession session, ZoneConverter zone) {
 /// Minutes of study [date] carries: each session on the days the Plan draws its
 /// block ([sessionSpan]), split at midnight in real minutes.
 ///
-/// A completed session counts what was studied ([StudySession.actualMinutes]),
-/// an unfinished one its planned length, or what it has studied when that is
-/// more. Both run on from the start, so a pause (however long) adds nothing.
-/// They reach the next day only as far as the block does, and a completed one
-/// never past the day it really ended: whatever is left stays on that last day.
-/// Skipped and missed ones count nothing.
+/// A completed or skipped session counts what was studied
+/// ([StudySession.actualMinutes]), an unstarted one its planned length, and a
+/// running, paused or parked one what [begunDayMinutes] says: its planned
+/// length (or more, when more was studied) while it still covers work, only the
+/// studied minutes after. All run on from the start, so a pause (however long)
+/// adds nothing. They reach the next day only as far as the block does, and a
+/// finished one never past the day it really ended: whatever is left stays on
+/// that last day. Missed ones count nothing.
 ///
-/// For completed sessions this is also what a time edit (`checkPlacement`)
-/// counts and, in its own copy, what the scheduler counts
+/// A time edit (`checkPlacement`) counts finished and lapsed ones by this, and
+/// the scheduler, in its own copy, counts the same
 /// (SCHEDULING_ALGORITHM §4).
 int dayLoadMinutes(
   Iterable<StudySession> sessions,
@@ -132,12 +138,19 @@ int dayLoadMinutes(
   final dayEnd = zone.toInstant(CivilDateTime(date.addDays(1), 0));
   var total = 0;
   for (final s in sessions) {
-    if (s.status == SessionStatus.skipped || isMissed(s, nowUtcMs)) continue;
+    if (isMissed(s, nowUtcMs)) continue;
     final last = _lastStudyDay(s, zone);
     if (date.isAfter(last)) continue;
-    final minutes = s.status == SessionStatus.completed
-        ? s.actualMinutes ?? s.plannedMinutes
-        : math.max(s.plannedMinutes, elapsedSeconds(s, nowUtcMs) ~/ 60);
+    final minutes = switch (s.status) {
+      SessionStatus.completed => s.actualMinutes ?? s.plannedMinutes,
+      SessionStatus.skipped => s.actualMinutes ?? 0,
+      SessionStatus.planned when !s.hasBegun => s.plannedMinutes,
+      _ => begunDayMinutes(
+        stillCovers: stillCovers(s, nowUtcMs),
+        plannedMinutes: s.plannedMinutes,
+        studiedSeconds: elapsedSeconds(s, nowUtcMs),
+      ),
+    };
     final start = sessionSpan(s).start.millisecondsSinceEpoch;
     int before(int instant) =>
         ((instant - start) ~/ msPerMinute).clamp(0, minutes);

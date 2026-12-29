@@ -13,6 +13,7 @@ import '../../tasks/domain/task.dart';
 import '../domain/plan_attention.dart';
 import '../domain/plan_snapshot.dart';
 import '../domain/proposal.dart';
+import '../domain/remaining_effort.dart';
 import '../domain/stored_reasons.dart';
 import 'attention_store.dart';
 import 'scheduling_settings_repository.dart';
@@ -168,11 +169,14 @@ class PlanRepository {
     await markAnswered(
       _db,
       now,
-      outstanding: await _stillPastDeadline(
-        proposal.generatedAtUtcMs,
-        now,
-        inserted.toSet(),
-      ),
+      outstanding: [
+        ...await _stillPastDeadline(
+          proposal.generatedAtUtcMs,
+          now,
+          inserted.toSet(),
+        ),
+        ...await _lapsedSince(proposal.generatedAtUtcMs, now),
+      ],
     );
     return PlanAccepted(
       proposalId: proposal.id,
@@ -181,6 +185,29 @@ class PlanRepository {
       replacedSessionIds: replaced,
     );
   });
+
+  /// Paused and parked sessions the proposal counted as covering their work and
+  /// that reached their end before this Accept, with that work still unplanned:
+  /// the Accept does not answer them.
+  Future<List<AttentionReason>> _lapsedSince(
+    int generatedAtUtcMs,
+    int nowUtcMs,
+  ) async {
+    final open = [
+      for (final row in await _db.selectLive(_db.tasks).get())
+        if (taskFromRow(row) case final task when !task.isCompleted) task,
+    ];
+    return [
+      for (final s in lapsedWithWorkLeft(
+        open,
+        await sessions.listAll(),
+        // An end at this very instant has passed too: it covers nothing.
+        nowUtcMs: nowUtcMs + 1,
+      ))
+        if (s.plannedEnd.millisecondsSinceEpoch > generatedAtUtcMs)
+          AttentionReason(AttentionKind.sessionMissed, s.id),
+    ];
+  }
 
   /// Read from the rows: open tasks with an upcoming, unpinned, replaceable
   /// session that ends after the deadline and that this Accept neither removed

@@ -154,7 +154,6 @@ A real device or a store build needs an Apple signing team. The project has none
 - Android 12 and older are not tested.
 - Some iOS screen sizes are not checked. Resized iPad windows, and two apps side by side in portrait, were checked on one simulator.
 - Reminders can be late. On an Android 15 emulator the delivery window was 1 hour. Android drops them for a force-stopped app until you open it.
-- Updating the plan while a session runs or is paused can plan the same work twice.
 - Restore is not offered during first-run setup. Finish or skip setup first.
 - A backup file cannot be larger than 10 MB.
 - English only.

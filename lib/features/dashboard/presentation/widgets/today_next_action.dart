@@ -50,6 +50,8 @@ class TodayNextAction extends ConsumerWidget {
 
   String? _subject(StudySession s) => tasks[s.taskId]?.subject?.name;
 
+  bool _done(StudySession s) => tasks[s.taskId]?.task.isCompleted ?? false;
+
   /// "18:00", "Tomorrow 18:00" or "Wed 14 Oct 18:00". A session that has begun
   /// (parked) says so, with when it did: "Started Mon 12 Oct 19:54".
   String _when(StudySession s) {
@@ -102,9 +104,13 @@ class TodayNextAction extends ConsumerWidget {
           subject: _subject(session),
           paused: true,
         ),
-        primary: button(SessionCopy.resume, () => actions.resume(session)),
+        // A completed task's session is only finished, never resumed.
+        primary: _done(session)
+            ? button(SessionCopy.complete, () => actions.complete(session))
+            : button(SessionCopy.resume, () => actions.resume(session)),
         secondary: [
-          button(SessionCopy.complete, () => actions.complete(session)),
+          if (!_done(session))
+            button(SessionCopy.complete, () => actions.complete(session)),
           // "Open timer" is inside More here: three buttons would wrap on a
           // phone.
           button(

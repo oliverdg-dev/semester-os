@@ -13,6 +13,7 @@ import 'study_session.dart';
 /// - Parked (studied in part, then switched away from): start again (resume),
 ///   complete or skip. Its time and studied minutes stay, so no edit or remove.
 /// - Active: pause, complete, skip. Paused: resume, complete, skip.
+/// - A begun session of a completed task is only finished: no start or resume.
 /// - Completed and skipped: nothing; the screen only reports.
 final class SessionAllows {
   const SessionAllows({
@@ -49,7 +50,11 @@ final class SessionAllows {
           remove);
 
   /// What [session] allows at [nowUtcMs].
-  factory SessionAllows.of(StudySession session, int nowUtcMs) {
+  factory SessionAllows.of(
+    StudySession session,
+    int nowUtcMs, {
+    bool taskCompleted = false,
+  }) {
     switch (session.status) {
       case SessionStatus.completed:
       case SessionStatus.skipped:
@@ -57,10 +62,18 @@ final class SessionAllows {
       case SessionStatus.active:
         return const SessionAllows(pause: true, complete: true, skip: true);
       case SessionStatus.paused:
-        return const SessionAllows(resume: true, complete: true, skip: true);
+        return SessionAllows(
+          resume: !taskCompleted,
+          complete: true,
+          skip: true,
+        );
       case SessionStatus.planned:
         if (session.isParked) {
-          return const SessionAllows(start: true, complete: true, skip: true);
+          return SessionAllows(
+            start: !taskCompleted,
+            complete: true,
+            skip: true,
+          );
         }
         final missed = isMissed(session, nowUtcMs);
         return SessionAllows(

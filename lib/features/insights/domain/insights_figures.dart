@@ -36,15 +36,21 @@ final class LastSevenDays {
   int get studiedMinutes => days.fold(0, (sum, d) => sum + d.studied);
 }
 
-/// Minutes recorded on a finished session (0 while it is not finished).
-int _recordedMinutes(StudySession s) =>
+/// Minutes recorded on a finished session, and on a parked or paused one of a
+/// completed task ([done]): nothing will finish it, and the study happened. 0 otherwise.
+int _recordedMinutes(StudySession s, Set<String> done) =>
     s.status == SessionStatus.completed || s.status == SessionStatus.skipped
     ? s.actualMinutes ?? 0
+    : (s.isParked || s.status == SessionStatus.paused) &&
+          done.contains(s.taskId)
+    ? s.accumulatedSeconds ~/ 60
     : 0;
 
 /// Whether any session ever recorded study time: charts show only then.
-bool hasStudied(Iterable<StudySession> sessions) =>
-    sessions.any((s) => _recordedMinutes(s) > 0);
+bool hasStudied(
+  Iterable<StudySession> sessions, {
+  Set<String> done = const {},
+}) => sessions.any((s) => _recordedMinutes(s, done) > 0);
 
 /// The next instant a figure can change by the passing of time alone: what
 /// wakes Today and the Plan, and the start of a pinned session (one of a
@@ -64,7 +70,8 @@ int nextFiguresChangeUtcMs(
 
 /// Planned and studied minutes for today-6..today.
 ///
-/// Studied: recorded minutes of completed and skipped sessions, on
+/// Studied: recorded minutes of completed and skipped sessions (and of parked
+/// and paused ones of completed tasks), on
 /// [sessionDay] (the day it really started, else the planned one). Planned:
 /// planned minutes on the day of `plannedStart`, whatever became of the
 /// session, except "Study now" sessions and pinned sessions still ahead of a
@@ -84,7 +91,7 @@ LastSevenDays lastSevenDays(
   final studied = <CivilDate, int>{};
   for (final s in sessions) {
     final day = sessionDay(s, zone);
-    studied[day] = (studied[day] ?? 0) + _recordedMinutes(s);
+    studied[day] = (studied[day] ?? 0) + _recordedMinutes(s, done);
     final start = s.plannedStart.millisecondsSinceEpoch;
     if (s.isAdHoc ||
         (s.isPinned && start >= nowUtcMs && done.contains(s.taskId))) {
@@ -317,7 +324,13 @@ InsightsFigures insightsFigures(
 }) {
   final tasks = [for (final i in items) i.task];
   return InsightsFigures(
-    hasStudied: hasStudied(sessions),
+    hasStudied: hasStudied(
+      sessions,
+      done: {
+        for (final i in items)
+          if (i.task.isCompleted) i.task.id,
+      },
+    ),
     lastSevenDays: lastSevenDays(
       tasks,
       sessions,

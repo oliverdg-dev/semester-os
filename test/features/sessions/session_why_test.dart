@@ -84,39 +84,43 @@ void main() {
     expect(find.text(text), findsNothing);
   }, variant: bothPlatforms);
 
-  testWidgets('nothing without reasons, or with damaged ones', (tester) async {
+  testWidgets('only the due date for damaged reasons', (tester) async {
     final h = todayHarness();
     final (_, s) = await withReasons(tester, h, raw: '{"task": 1, "r": "x"}');
     await open(tester, h, s.id);
-    expect(find.text('Essay'), findsWidgets);
-    expect(whyHere, findsNothing);
+    await reveal(tester);
+    expect(find.text('Due in 3 days'), findsOneWidget);
     expect(tester.takeException(), isNull);
   }, variant: bothPlatforms);
 
-  testWidgets('gone after Edit time moves the slot; kept after Pin and Unpin', (
-    tester,
-  ) async {
-    final h = todayHarness();
-    final (_, s) = await withReasons(tester, h);
-    await open(tester, h, s.id);
-    for (final pinned in [true, false]) {
-      await seed(tester, () => h.sessions.setPinned(s.id, pinned));
+  testWidgets(
+    'only the due date after Edit time moves the slot; kept after Pin and '
+    'Unpin',
+    (tester) async {
+      final h = todayHarness();
+      final (_, s) = await withReasons(tester, h);
+      await open(tester, h, s.id);
+      for (final pinned in [true, false]) {
+        await seed(tester, () => h.sessions.setPinned(s.id, pinned));
+        await settleUi(tester);
+        expect(whyHere, findsOneWidget, reason: 'pinned: $pinned');
+      }
+      await seed(
+        tester,
+        () => h.sessions.updateTime(
+          s.id,
+          start: h.instant('2026-10-13', 19),
+          end: h.instant('2026-10-13', 20),
+        ),
+      );
       await settleUi(tester);
-      expect(whyHere, findsOneWidget, reason: 'pinned: $pinned');
-    }
-    await seed(
-      tester,
-      () => h.sessions.updateTime(
-        s.id,
-        start: h.instant('2026-10-13', 19),
-        end: h.instant('2026-10-13', 20),
-      ),
-    );
-    await settleUi(tester);
-    expect(whyHere, findsNothing);
-  }, variant: bothPlatforms);
+      await reveal(tester);
+      expect(find.text('Due in 3 days'), findsOneWidget);
+    },
+    variant: bothPlatforms,
+  );
 
-  testWidgets('gone once the task changes', (tester) async {
+  testWidgets('only the due date once the task changes', (tester) async {
     final h = todayHarness();
     final (task, s) = await withReasons(tester, h);
     await open(tester, h, s.id);
@@ -126,7 +130,8 @@ void main() {
       () => h.tasks.update(task.id, inputFrom(task, estimate: 90)),
     );
     await settleUi(tester);
-    expect(whyHere, findsNothing);
+    await reveal(tester);
+    expect(find.text('Due in 3 days'), findsOneWidget);
   }, variant: bothPlatforms);
 
   testWidgets('not for a session already studied or skipped', (tester) async {

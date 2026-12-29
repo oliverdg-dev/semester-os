@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:semester_scheduler/semester_scheduler.dart'
+    show begunCoverMinutes;
+
 import '../../../core/domain/statuses.dart';
 import '../../sessions/domain/session_timing.dart';
 import '../../sessions/domain/study_session.dart';
@@ -42,28 +45,25 @@ int remainingEffortMinutes({
 }
 
 /// Minutes of one task's [sessions] that still cover its effort at [nowUtcMs]
-/// (UX_FLOWS §3, the overdue banner and the Plan tray): a running or paused
-/// session covers its planned minutes minus the whole minutes already studied
-/// (never below 0); a parked one covers the same while its planned end is after
-/// now, and nothing from that minute on (as `effortToSchedule` in the
-/// scheduler counts it); an unstarted planned one covers its length until it
-/// is missed (strictly after its end); completed and skipped ones cover
-/// nothing.
+/// (UX_FLOWS §3, the overdue banner and the Plan tray): a running, paused or
+/// parked one covers what the scheduler counts ([begunCoverMinutes]); an
+/// unstarted planned one covers its length until it is missed (strictly after
+/// its end); completed and skipped ones cover nothing.
 int plannedCoverMinutes(Iterable<StudySession> sessions, int nowUtcMs) {
   var planned = 0;
   for (final s in sessions) {
-    final left = math.max(
-      0,
-      s.plannedMinutes - elapsedSeconds(s, nowUtcMs) ~/ 60,
-    );
+    final end = s.plannedEnd.millisecondsSinceEpoch;
     switch (s.status) {
-      case SessionStatus.active || SessionStatus.paused:
-        planned += left;
-      case SessionStatus.planned:
-        final end = s.plannedEnd.millisecondsSinceEpoch;
-        if (s.isParked ? end > nowUtcMs : end >= nowUtcMs) {
-          planned += left;
-        }
+      case SessionStatus.planned when !s.isParked:
+        if (end >= nowUtcMs) planned += s.plannedMinutes;
+      case SessionStatus.active ||
+          SessionStatus.paused ||
+          SessionStatus.planned:
+        planned += begunCoverMinutes(
+          stillCovers: stillCovers(s, nowUtcMs),
+          plannedMinutes: s.plannedMinutes,
+          studiedSeconds: elapsedSeconds(s, nowUtcMs),
+        );
       case SessionStatus.completed || SessionStatus.skipped:
         break;
     }
@@ -119,5 +119,41 @@ List<UnscheduledWork> unscheduledWork(
             )
             case final m when m > 0)
           UnscheduledWork(t, m),
+  ];
+}
+
+/// When [s], paused or parked past its planned end, stopped covering work: at
+/// that end, or when it was paused if it was still running then. A begun
+/// session's `updatedAt` is when its clock last stopped; one later than
+/// [nowUtcMs] was written with a wrong clock and says nothing.
+int stoppedCoveringAtUtcMs(StudySession s, int nowUtcMs) {
+  final end = s.plannedEnd.millisecondsSinceEpoch;
+  final stopped = s.updatedAt.millisecondsSinceEpoch;
+  return stopped > nowUtcMs ? end : math.max(end, stopped);
+}
+
+/// Parked or paused sessions of [openTasks] whose planned end has passed with
+/// planned minutes unstudied, while their task has work nobody has planned:
+/// each raises "Your plan needs attention" once (ARCHITECTURE §9).
+List<StudySession> lapsedWithWorkLeft(
+  Iterable<Task> openTasks,
+  Iterable<StudySession> sessions, {
+  required int nowUtcMs,
+}) {
+  final lapsed = [
+    for (final s in sessions)
+      if ((s.isParked || s.status == SessionStatus.paused) &&
+          s.plannedEnd.millisecondsSinceEpoch < nowUtcMs &&
+          s.plannedMinutes > elapsedSeconds(s, nowUtcMs) ~/ 60)
+        s,
+  ];
+  if (lapsed.isEmpty) return const [];
+  final uncovered = {
+    for (final w in unscheduledWork(openTasks, sessions, nowUtcMs: nowUtcMs))
+      w.task.id,
+  };
+  return [
+    for (final s in lapsed)
+      if (uncovered.contains(s.taskId)) s,
   ];
 }

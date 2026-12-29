@@ -274,16 +274,18 @@ class _TimerBody extends ConsumerWidget {
                 const SizedBox(height: Space.xl),
                 // Full width, so "Pause" and "Resume" are the same button in
                 // the same place.
-                AppButton.filled(
-                  label: running ? SessionCopy.pause : SessionCopy.resume,
-                  expand: true,
-                  onPressed: busy
-                      ? null
-                      : () => running
-                            ? actions.pause(session.id)
-                            : actions.resume(session),
-                ),
-                const SizedBox(height: Space.sm),
+                if (running || working.canResume) ...[
+                  AppButton.filled(
+                    label: running ? SessionCopy.pause : SessionCopy.resume,
+                    expand: true,
+                    onPressed: busy
+                        ? null
+                        : () => running
+                              ? actions.pause(session.id)
+                              : actions.resume(session),
+                  ),
+                  const SizedBox(height: Space.sm),
+                ],
                 Wrap(
                   spacing: Space.lg,
                   runSpacing: Space.sm,

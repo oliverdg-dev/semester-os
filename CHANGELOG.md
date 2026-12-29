@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Planning rules
+
+- Fixed: updating the plan while a session runs or is paused no longer plans the same work twice.
+- Changed: a paused session whose planned time has passed no longer covers its work, the same as a set-aside one. When work is left over, "Your plan needs attention" shows once.
+- Fixed: the time studied in a set-aside or paused session is kept when its task is completed.
+- Changed: a paused or set-aside session of a completed task can be finished but not resumed.
+- Changed: time studied in a skipped or set-aside session counts toward the day's limit.
+- Fixed: Skip after a long-running timer fills in the planned minutes, as Complete does.
+- Changed: "Why here?" says when the task is due when there is no other reason, and "Due in N days" counts from today.
+
 ### Phase 7: Backup and reminders (in progress)
 
 - Optional reminders 10 minutes before each study session (Settings > Reminders). Permission is asked only when they are switched on. Task names can be left out. At most 50 are pending, up to 30 days ahead, and they follow every plan change. Android may deliver them late.

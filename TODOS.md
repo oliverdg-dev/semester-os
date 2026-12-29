@@ -192,7 +192,6 @@
 ## Follow-ups from the begun-session data-loss fix (2026-12-22)
 
 - Resizing from expanded to compact (rotation, folding) while Details is open from the plan review pushes the review over Details; Back then drops the proposal (`plan_screen.dart`).
-- A parked session that began before now and ends ahead does not count toward today's daily limit in the scheduler (`busy.dart`), so a day can be planned over the limit.
 - `review_remove_test.dart`: a failing test hangs instead of reporting; add the unmount teardown.
 
 ## Security review (2026-12-22)
@@ -214,7 +213,6 @@
 
 ## Follow-ups from critique batch A (2026-12-23)
 
-- Owner decision: a skipped session with some studied time counts 0 toward the day's limit, on the Plan and in the scheduler.
 - A timer left running for days shows its whole time on the day of its block ("47 h planned"). The long-session dialog asks about it, but not once the session is paused. Consider a cap.
 - "Planned" in a day's figure also covers studied time; find a truer word.
 - The scheduler ignores a pinned session whose start has passed but which was not begun, so an accepted plan can leave today over the limit (280 of 240 minutes in QA's case).
@@ -222,8 +220,6 @@
 
 ## Follow-ups from schema version 2 (2026-12-23)
 
-- Owner decision: about 4 in 10 accepted sessions of the seed semester (13 of 30 with 16:00-20:00 study times) have no "Why here?" after Accept, because reasons about other sessions are not stored. Proposed: fall back to the task's due date.
-- Owner decision: "Due in N days" counts from the session's day in the review and from today in session detail.
 - A foreign or damaged `-journal` beside a healthy database could overwrite it when DbGuard opens read-write to recover. No realistic way to reach it was found; a copy kept aside would need recovery-screen work.
 - A permanently full disk keeps the student on the SEM-DB-006 screen, because no upgrade runs without a backup. Data is safe, but there is no way to view or export it.
 - The marker of the last answered plan can hide later misses if it was set with the clock ahead (ARCHITECTURE §7).
@@ -239,7 +235,9 @@
 
 ## Follow-ups from the parked-session rules (2026-12-23)
 
-- Owner decision: should a parked session's end passing raise "Your plan needs attention"? It does not today; its remaining work only moves to "Not planned yet".
+- A lapsed paused or set-aside session raises the banner only on a task change, resume, or date or zone change, like a missed one (no timer).
+- A backup made while a session ran past its planned end restores it as paused without the banner, when that plan was accepted after the end.
+
 - After a parked session's work is planned again, the day's planned figure counts both the old slot and the replacement.
 - The plan review says "During a busy time" when two pinned sessions that were never set aside overlap (engine conflict kind, older than this change).
 - A session set aside and finished days later blocks Edit time for the whole span between.
@@ -248,7 +246,6 @@
 ## Device check of `ded0bcb` (iPhone 15, light, 2026-12-23)
 
 - Version 1 demo data upgraded to version 2 with every table identical; attention banner, its clearing by Accept, and "Why here?" on session detail work after a restart.
-- Owner decision: a paused session past its end still covers its work in the app but not in the scheduler, so the review said "1 h 9 m short" and the Plan then said "20 m not planned". Proposed: treat it like a set-aside session.
 - Not checked: the overlap error on a device, Android and iPad, dark mode for these screens.
 
 ## Follow-ups from critique batch B (2026-12-23)
@@ -304,7 +301,6 @@
 - One frame of overlap between a snackbar and a page's FAB, with a screen reader on or right after a window resize. Accepted: a fix means measuring the bar during layout.
 - Insights says "Your open work fits in your study time." on the same screen as "1 task has 7 h 35 m of work not planned yet." The owner is asked whether to hide the first.
 - A set-aside session planned for tomorrow is listed today as "Planned · Pinned", with no sign of the minutes already studied.
-- The Android launch screen still shows the Flutter logo (Phase 9).
 
 ## Design audit (2026-12-25)
 
@@ -319,10 +315,7 @@ Waiting for the owner (copy or a documented choice):
 ## Repo audit (2026-12-25)
 
 Waiting for the owner:
-- Updating the plan while a session runs or is paused books the same work twice (`effortToSchedule`, SCHEDULING_ALGORITHM §2). Recommended: count the running session as covering its remaining minutes. Decide together with "treat a paused session whose time has passed like a set-aside one".
-- Completing a task that has a set-aside session leaves its studied minutes out of the task and Insights (UX_FLOWS §4, §9). Recommended: count them.
 - "Overdue" means past the deadline time in the plan review and from the next day elsewhere. Recommended: "Past its deadline, so it goes first" in the review.
-- Skip fills in all the elapsed time of a timer left running. Recommended: the number Complete uses.
 - After "Study now" inside a planned session, the part before it shows as slipped by on Today, even when it is a few minutes of the same task. The banner did this before; Today now agrees.
 
 - Today can show two buttons that do the same thing: "Re-plan" and, in the banner below, "Update plan". Recommended: leave the button out of the banner while the block above offers "Re-plan".
@@ -340,7 +333,6 @@ Noted by QA:
 - Reminders on Android: an inexact alarm set hours ahead has a delivery window of 1 hour (measured with `dumpsys alarm` on API 35), so a reminder can arrive after its session started. Owner decision: a 10-minute window through our own Android code (check first whether it needs a permission), or copy that says "up to an hour late".
 - Reminders: SEM-NOTIF-002 says "Some reminders couldn't be scheduled." also when cancelling failed, which is untrue there (owner: copy, for example "Reminders couldn't be updated.").
 - Reminders: check on physical devices and a release build (icon, lock screen, doze, Android 12 and older, 50 pending, zone change).
-- Phase 9: the app icon is still the Flutter default.
 - Today says "Add your first deadline" also when every task is completed; "Add your next deadline" would be true (owner: copy).
 - Backup reminder: a grace period (7 days after the first task) so it does not follow a new student's first plan at once (owner decision).
 - Backup: the title of the replace question cuts long words ("everything", "Replace") from text 2.0 at 320 dp, and at 3.0 on 360 and 390 dp Android phones. A smaller dialog title at large text, or shorter words (owner: copy).
@@ -357,7 +349,7 @@ Noted by QA:
 
 - A session that overruns past midnight counts all its study on the day its planned block ends, so the next day still gets its full limit (SCHEDULING_ALGORITHM §4).
 - The Plan can draw a finished session's block past midnight on a day whose load is 0, because blocks are drawn at their planned length.
-- Edit time counts a running, paused or set-aside session at its planned time; the engine counts the greater of planned and elapsed for running and paused ones, so the two can differ.
+- Edit time counts a running session, and a paused or set-aside one before its end, at its planned time; the engine and the Plan count the greater of planned and studied, so they can differ.
 - `/cso` gaps: run the scanners (needs Docker) and a dependency advisory check before release; the default token permission of CI and pinning actions by commit were not checked.
 
 ### Screen reader focus after "Later" on the backup reminder

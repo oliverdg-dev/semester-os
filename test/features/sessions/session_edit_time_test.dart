@@ -406,6 +406,7 @@ void main() {
       final windows = await h.availability.windows();
       PlacementCheck run(List<StudySession> others, List<BusyTime> busy) =>
           checkPlacement(
+            nowUtcMs: 0,
             session: adHoc,
             startUtcMs: at(3).millisecondsSinceEpoch,
             endUtcMs: at(4).millisecondsSinceEpoch,
@@ -432,6 +433,7 @@ void main() {
     test('the same session is never its own overlap', () async {
       final s = await planned(19);
       final check = checkPlacement(
+        nowUtcMs: 0,
         session: s,
         startUtcMs: s.plannedStart.millisecondsSinceEpoch,
         endUtcMs: s.plannedEnd.millisecondsSinceEpoch,

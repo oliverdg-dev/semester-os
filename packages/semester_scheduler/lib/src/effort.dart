@@ -1,8 +1,7 @@
+import 'begun.dart';
 import 'civil_time.dart';
 import 'inputs.dart';
 import 'zone_converter.dart';
-
-const int _secondsPerMinute = 60;
 
 /// Effort the engine still has to place for [task]
 /// (SCHEDULING_ALGORITHM §2):
@@ -10,23 +9,20 @@ const int _secondsPerMinute = 60;
 /// ```
 /// max(0, remainingEffort
 ///        - planned minutes of its pinned sessions with plannedStart >= now
-///        - planned minutes not yet studied of its pinned, begun sessions
-///          with plannedEnd > now
+///        - planned minutes not yet studied of its running, paused and pinned
+///          begun sessions ([begunCoverMinutes])
 ///        - planned minutes of its unpinned planned sessions outside the horizon)
 /// ```
 ///
-/// Only sessions in status `planned` count: effort already done is inside the
-/// app's `remainingEffort`, and an active or paused session's elapsed time is
-/// subtracted there too. A pinned session that started before [nowUtcMs]
-/// (missed) is not subtracted, because that work was not done. The exception is
-/// one with study behind it (`startedAtUtcMs` or `accumulatedSeconds`, "Pause
-/// and switch") whose planned end is still after [nowUtcMs]: it covers the
-/// planned minutes not yet studied. Once it has ended it covers nothing; the
-/// studied minutes are already gone from `remainingEffort`. An unpinned
-/// session is only subtracted when it is still ahead of [nowUtcMs] and its
-/// civil start date lies outside `[horizonStart, horizonEnd]`: sessions inside
-/// the horizon are replaced by the proposal, and an unpinned session in the
-/// past is missed work.
+/// Effort already done, the time studied in a live session included, is inside
+/// the app's `remainingEffort`. A running session covers the rest of its plan;
+/// a paused or set-aside one only while its planned end is after [nowUtcMs]. A
+/// pinned session that started before [nowUtcMs] and was never begun (missed)
+/// is not subtracted, because that work was not done. An unpinned session is
+/// only subtracted when it is still ahead of [nowUtcMs] and its civil start
+/// date lies outside `[horizonStart, horizonEnd]`: sessions inside the horizon
+/// are replaced by the proposal, and an unpinned session in the past is missed
+/// work.
 ///
 /// The result is never negative, however much is already planned.
 int effortToSchedule({
@@ -39,12 +35,20 @@ int effortToSchedule({
 }) {
   var covered = 0;
   for (final s in sessions) {
-    if (s.taskKey != task.key || s.status != SessionStatus.planned) continue;
-    final begun = s.startedAtUtcMs != null || s.accumulatedSeconds > 0;
-    if (s.isPinned && begun) {
-      if (s.plannedEndUtcMs <= nowUtcMs) continue;
-      final left = s.plannedMinutes - s.accumulatedSeconds ~/ _secondsPerMinute;
-      if (left > 0) covered += left;
+    if (s.taskKey != task.key) continue;
+    final live =
+        s.status == SessionStatus.active || s.status == SessionStatus.paused;
+    if (!live && s.status != SessionStatus.planned) continue;
+    if (live || (s.isPinned && s.hasBegun)) {
+      covered += begunCoverMinutes(
+        stillCovers: begunStillCovers(
+          running: s.status == SessionStatus.active,
+          plannedEndUtcMs: s.plannedEndUtcMs,
+          nowUtcMs: nowUtcMs,
+        ),
+        plannedMinutes: s.plannedMinutes,
+        studiedSeconds: s.studiedSecondsAt(nowUtcMs),
+      );
       continue;
     }
     if (s.plannedStartUtcMs < nowUtcMs) continue;

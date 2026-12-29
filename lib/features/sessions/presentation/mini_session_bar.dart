@@ -192,7 +192,7 @@ class MiniSessionBar extends ConsumerWidget {
               child: Row(
                 children: [
                   Expanded(child: SingleChildScrollView(child: info)),
-                  button,
+                  if (running || working.canResume) button,
                   const SizedBox(width: Space.xs),
                 ],
               ),

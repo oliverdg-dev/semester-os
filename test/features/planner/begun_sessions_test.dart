@@ -376,6 +376,7 @@ void main() {
       await _parked(h, essay);
       final other = await h.addSession(essay, '2026-10-13', 18, 30);
       final check = checkPlacement(
+        nowUtcMs: 0,
         session: other,
         startUtcMs: h.ms('2026-10-13', 18, 30),
         endUtcMs: h.ms('2026-10-13', 19, 30),

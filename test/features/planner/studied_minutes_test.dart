@@ -221,6 +221,7 @@ void main() {
       );
       final mover = domainSession('mover', start: at(24, 9), end: at(24, 10));
       return checkPlacement(
+        nowUtcMs: 0,
         session: mover,
         startUtcMs: at(23, 18, 30).millisecondsSinceEpoch,
         endUtcMs: at(23, 19, 30).millisecondsSinceEpoch,
@@ -261,6 +262,7 @@ void main() {
         actual: 0,
       );
       final result = checkPlacement(
+        nowUtcMs: 0,
         session: domainSession('mover', start: at(24, 9), end: at(24, 10)),
         startUtcMs: at(23, 9, 30).millisecondsSinceEpoch,
         endUtcMs: at(23, 10, 30).millisecondsSinceEpoch,

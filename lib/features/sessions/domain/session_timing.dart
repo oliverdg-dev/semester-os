@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:semester_scheduler/semester_scheduler.dart'
+    show begunStillCovers;
+
 import '../../../core/config/app_limits.dart';
 import '../../../core/domain/statuses.dart';
 import 'study_session.dart';
@@ -26,6 +29,14 @@ int segmentSeconds(StudySession session, int nowUtcMs) {
 /// segments plus the running one, never negative.
 int elapsedSeconds(StudySession session, int nowUtcMs) =>
     session.accumulatedSeconds + segmentSeconds(session, nowUtcMs);
+
+/// Whether a running, paused or parked [session] still covers its planned
+/// minutes at [nowUtcMs] ([begunStillCovers], the scheduler's rule).
+bool stillCovers(StudySession session, int nowUtcMs) => begunStillCovers(
+  running: session.status == SessionStatus.active,
+  plannedEndUtcMs: session.plannedEnd.millisecondsSinceEpoch,
+  nowUtcMs: nowUtcMs,
+);
 
 /// The minutes the Complete sheet starts with: elapsed time rounded to the
 /// nearest minute, halves up (89 s is 1, 90 s is 2).
@@ -149,12 +160,13 @@ StudySession? workingSession(
   return null;
 }
 
-/// The first instant after a parked session's planned end (the moment it
-/// starts reading as paused), later than [nowUtcMs], or null when none will.
+/// The first instant after a parked or paused session's planned end (a parked
+/// one then starts reading as paused, and neither covers any work), later than
+/// [nowUtcMs], or null when none will.
 int? nextParkedPastEndUtcMs(Iterable<StudySession> sessions, int nowUtcMs) {
   int? next;
   for (final s in sessions) {
-    if (!s.isParked) continue;
+    if (!s.isParked && s.status != SessionStatus.paused) continue;
     final at = s.plannedEnd.millisecondsSinceEpoch + 1;
     if (at <= nowUtcMs) continue;
     if (next == null || at < next) next = at;

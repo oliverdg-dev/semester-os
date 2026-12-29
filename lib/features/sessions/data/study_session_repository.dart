@@ -10,7 +10,8 @@ import '../../../core/errors/failure.dart';
 import '../../planner/data/attention_store.dart';
 import '../../planner/domain/plan_attention.dart';
 import '../../settings/data/settings_repository.dart';
-import '../../tasks/data/task_repository.dart' show markTaskInProgress;
+import '../../tasks/data/task_repository.dart'
+    show markTaskInProgress, taskFromRow;
 import '../domain/session_state_machine.dart';
 import '../domain/study_now.dart';
 import '../domain/study_session.dart';
@@ -122,16 +123,18 @@ class StudySessionRepository {
   /// [SessionTransitionFailure] (SEM-SESSION-005).
   Future<StudySession> setPinned(String id, bool pinned) =>
       runWrite(_db, () async {
-        if (!pinned && ((await find(id))?.hasBegun ?? false)) {
-          throw const SessionTransitionFailure();
-        }
+        final begun = (await find(id))?.hasBegun ?? false;
+        if (!pinned && begun) throw const SessionTransitionFailure();
         final changed =
             await (_db.update(_db.studySessions)
                   ..where((s) => s.id.equals(id) & s.deletedAt.isNull()))
                 .writeReturning(
                   StudySessionsCompanion(
                     isPinned: Value(pinned),
-                    updatedAt: Value(nowMs(_clock)),
+                    // A begun session's says when its clock stopped.
+                    updatedAt: begun
+                        ? const Value.absent()
+                        : Value(nowMs(_clock)),
                   ),
                 );
         if (changed.isEmpty) throw const NotFoundFailure();
@@ -213,6 +216,7 @@ class StudySessionRepository {
       if (!SessionStateMachine.canApply(target.status, SessionCommand.start)) {
         throw const SessionTransitionFailure();
       }
+      await _refuseBegunOfCompletedTask(target);
       await _leaveLiveSession(
         keeping: id,
         switchMode: switchMode,
@@ -232,10 +236,23 @@ class StudySessionRepository {
   );
 
   /// paused -> active: a new segment starts now.
-  Future<StudySession> resume(String id) => runWrite(
-    _db,
-    () async => _apply(await _requireLive(id), SessionCommand.resume),
-  );
+  Future<StudySession> resume(String id) => runWrite(_db, () async {
+    final target = await _requireLive(id);
+    await _refuseBegunOfCompletedTask(target);
+    return _apply(target, SessionCommand.resume);
+  });
+
+  /// A begun session of a completed task can only be finished: its studied
+  /// time already counts (UX_FLOWS §4).
+  Future<void> _refuseBegunOfCompletedTask(StudySession session) async {
+    if (!session.hasBegun) return;
+    final task = await (_db.selectLive(
+      _db.tasks,
+    )..where((t) => t.id.equals(session.taskId))).getSingleOrNull();
+    if (task != null && taskFromRow(task).isCompleted) {
+      throw const SessionTransitionFailure();
+    }
+  }
 
   /// active or paused -> completed. [actualMinutes] defaults to the elapsed
   /// time rounded to the nearest minute; 0 is allowed ("I didn't really
@@ -533,7 +550,13 @@ class StudySessionRepository {
             isPinned: patch.isPinned == null
                 ? const Value.absent()
                 : Value(patch.isPinned!),
-            updatedAt: Value(nowMs(_clock)),
+            // Parking a paused session does not stop its clock again: it keeps
+            // the time it was paused (stoppedCoveringAtUtcMs).
+            updatedAt:
+                command == SessionCommand.park &&
+                    session.status == SessionStatus.paused
+                ? const Value.absent()
+                : Value(nowMs(_clock)),
           ),
         );
     final stored = sessionFromRow(changed.single);

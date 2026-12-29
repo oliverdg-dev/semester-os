@@ -431,7 +431,8 @@ void main() {
         expect(find.text('Paused'), findsOneWidget);
         expect(find.text('Missed'), findsNothing);
         expect(find.text('A session slipped by'), findsNothing);
-        expect(find.text('10 m of 1 h studied today'), findsOneWidget);
+        // Past its end it counts by what was studied, as on the Plan.
+        expect(find.text('10 m of 10 m studied today'), findsOneWidget);
       }, variant: bothPlatforms);
 
       testWidgets('Resume continues it: active, the studied time kept', (

@@ -99,6 +99,7 @@ SchedulerInput randomInput(int seed) {
   }
 
   final sessions = <ExistingSession>[];
+  var live = false;
   for (var i = rng.nextInt(11); i > 0; i--) {
     final taskKey = tasks.isEmpty || rng.nextInt(8) == 0
         ? 'gone'
@@ -106,7 +107,12 @@ SchedulerInput randomInput(int seed) {
     final start = nowMs + (rng.nextInt(5 * 24 * 12) - 24 * 12) * 5 * 60000;
     final minutes = pick([0, 15, 30, 60, 90, 120]);
     final end = start + minutes * 60000;
-    final kind = rng.nextInt(7);
+    // 7 is set aside, 8 running or paused (one at most).
+    var kind = rng.nextInt(9);
+    if (kind == 8 && live) kind = 7;
+    live = live || kind == 8;
+    final running = kind == 8 && rng.nextBool();
+    final begun = kind == 7 || kind == 8;
     final completed = kind == 3;
     final real = completed && rng.nextBool();
     sessions.add(
@@ -118,12 +124,20 @@ SchedulerInput randomInput(int seed) {
         status: switch (kind) {
           3 => SessionStatus.completed,
           4 => SessionStatus.skipped,
+          8 => running ? SessionStatus.active : SessionStatus.paused,
           _ => SessionStatus.planned,
         },
-        isPinned: kind == 0 || kind == 1 || kind == 5,
+        isPinned: kind == 0 || kind == 1 || kind == 5 || kind == 7,
         isAdHoc: kind == 2 || kind == 5,
-        startedAtUtcMs: real ? start + 5 * 60000 : null,
+        startedAtUtcMs: real
+            ? start + 5 * 60000
+            : begun
+            ? start
+            : null,
         endedAtUtcMs: real ? end + 5 * 60000 : null,
+        accumulatedSeconds: begun ? pick([0, 30, 600, 3600, 9000]) : 0,
+        segmentStartedAtUtcMs: running ? nowMs - rng.nextInt(90) * 60000 : null,
+        studiedMinutes: kind == 4 ? pick([null, 0, 25, 90]) : null,
       ),
     );
   }
