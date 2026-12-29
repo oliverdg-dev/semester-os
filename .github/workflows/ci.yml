@@ -12,8 +12,10 @@ concurrency:
 jobs:
   check:
     name: Format, analyze, test, APKs
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # macOS, as on the development machine: the contrast tests read drawn pixels,
+    # and Linux draws thin text paler. Free only while the repository is public.
+    runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
