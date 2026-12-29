@@ -9,7 +9,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Together these jobs run everything in tool/check.sh, plus the Android builds.
+# Together these jobs run everything in tool/check.sh, plus the golden images and
+# the Android builds.
 # The app tests take too long for one runner, so they are split.
 jobs:
   static:
@@ -37,6 +38,17 @@ jobs:
       - uses: ./.github/actions/setup
       - name: App tests
         run: flutter test --exclude-tags golden --total-shards 4 --shard-index ${{ matrix.shard }}
+
+  goldens:
+    name: Golden images
+    # macOS: the committed images were drawn there.
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Golden images
+        run: flutter test --tags golden
 
   apks:
     name: Android builds

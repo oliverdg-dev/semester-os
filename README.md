@@ -22,7 +22,11 @@ The app is not released yet. It is version 0.1.0 and is in no app store.
 
 ## Screenshots
 
-Screenshots of the current app will follow.
+From the running app on an iPhone SE simulator (2026-12-29), with sample data.
+
+| Today | Plan | Review a plan | Insights |
+|---|---|---|---|
+| <img src="docs/screenshots/iphone-today.png" width="200" alt="Today: a paused session with Resume, Complete and More, a backup reminder and today's sessions"> | <img src="docs/screenshots/iphone-plan.png" width="200" alt="Plan: the week as a strip of days and tomorrow's study sessions"> | <img src="docs/screenshots/iphone-review.png" width="200" alt="Review plan: what the new plan changes, what does not fit, Accept and Reject"> | <img src="docs/screenshots/iphone-insights.png" width="200" alt="Insights: a suggested estimate and the last seven days, planned against studied"> |
 
 ## Architecture
 
