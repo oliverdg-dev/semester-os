@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import 'grouped_list.dart';
 import 'page_scaffold.dart';
+import 'text_widths.dart';
 
 /// One row of a settings-shaped list. Exactly one of [subtitle] and [value]
 /// is usually set: [subtitle] explains, [value] shows the current setting.
@@ -60,22 +63,68 @@ class SettingsSection extends StatelessWidget {
             ),
           ),
         for (final t in tiles)
-          ListTile(
-            contentPadding: EdgeInsets.symmetric(horizontal: gutter),
-            leading: t.icon == null ? null : Icon(t.icon),
-            title: Text(
-              t.title,
-              style: t.isAction
-                  ? TextStyle(color: theme.colorScheme.primary)
-                  : null,
-            ),
-            subtitle: t.subtitle == null ? null : Text(t.subtitle!),
-            trailing: t.value == null
-                ? null
-                : Text(t.value!, style: context.appText.numeric),
-            onTap: t.onTap,
+          LayoutBuilder(
+            builder: (context, constraints) =>
+                _tile(context, t, gutter, constraints.maxWidth),
           ),
       ],
+    );
+  }
+
+  /// One Material row. The value goes under the title where beside it a word
+  /// would be split, and the icon (decorative: the title names the row) goes
+  /// where a word does not fit beside it even then.
+  Widget _tile(
+    BuildContext context,
+    SettingsTile t,
+    double gutter,
+    double width,
+  ) {
+    final theme = Theme.of(context);
+    final valueStyle = context.appText.numeric;
+    var word = textWidths(context, t.title, theme.textTheme.bodyLarge).word;
+    if (t.subtitle != null) {
+      word = math.max(
+        word,
+        textWidths(context, t.subtitle!, theme.textTheme.bodyMedium).word,
+      );
+    }
+    // A list tile puts 16 between its title and either side widget.
+    final room = width - 2 * gutter;
+    final iconRoom = t.icon == null
+        ? 0.0
+        : (IconTheme.of(context).size ?? 24) + 16;
+    var below = false;
+    if (t.value != null) {
+      final beside = textWidths(
+        context,
+        t.value!,
+        theme.textTheme.labelSmall?.merge(valueStyle),
+      );
+      below = word > room - iconRoom - 16 - beside.line;
+      if (below) word = math.max(word, beside.word);
+    }
+    final crowded = (t.value == null || below) && word > room - iconRoom;
+    final value = t.value == null ? null : Text(t.value!, style: valueStyle);
+    Widget? under = t.subtitle == null ? null : Text(t.subtitle!);
+    if (below) {
+      under = under == null
+          ? value
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [under, value!],
+            );
+    }
+    return ListTile(
+      contentPadding: EdgeInsets.symmetric(horizontal: gutter),
+      leading: t.icon == null || crowded ? null : Icon(t.icon),
+      title: Text(
+        t.title,
+        style: t.isAction ? TextStyle(color: theme.colorScheme.primary) : null,
+      ),
+      subtitle: under,
+      trailing: below ? null : value,
+      onTap: t.onTap,
     );
   }
 

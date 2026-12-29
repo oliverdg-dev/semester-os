@@ -18,7 +18,8 @@ import 'text_widths.dart';
 ///   optional 13 pt header above it and footer below it.
 /// - [GroupedRow] is one row: a title that wraps, an optional value on the
 ///   trailing side (under the title rather than split a word of either), an
-///   optional chevron, at least 44 pt tall.
+///   optional leading icon and chevron (left out, in that order, rather than
+///   split a word), at least 44 pt tall.
 
 /// A rounded group of rows on the page background, with an optional [header]
 /// above it and [footer] below it. Both read in the iOS Footnote style
@@ -205,31 +206,50 @@ class GroupedRow extends StatelessWidget {
         builder: (context, constraints) {
           final share = constraints.maxWidth * _valueShare;
           // The value goes under the title where beside it a word would be
-          // split: its own (a time range is one), or one of the title's.
+          // split: its own (a time range is one), or one of the title's. Where
+          // a word still does not fit, the icon goes (decorative: the title
+          // names the row), then the chevron if that is what it takes (the
+          // row stays a button).
           var below = false;
-          if (value != null) {
-            final beside = textWidths(context, value!, valueStyle);
-            var room =
-                constraints.maxWidth - Space.md - math.min(share, beside.line);
-            if (leading != null) {
-              final size = leading!.size ?? IconTheme.of(context).size ?? 24;
-              room -= size + Space.md;
+          var icon = leading;
+          var arrow = chevron;
+          if (value != null || icon != null || arrow) {
+            var word = textWidths(context, title!, titleStyle).word;
+            if (subtitle != null) {
+              word = math.max(
+                word,
+                textWidths(context, subtitle!, text.iosCaption).word,
+              );
             }
-            if (chevron) room -= Space.sm + _chevronSize;
-            below =
-                beside.word > share ||
-                textWidths(context, title!, titleStyle).word > room ||
-                (subtitle != null &&
-                    textWidths(context, subtitle!, text.iosCaption).word >
-                        room);
+            var iconRoom = 0.0;
+            if (icon != null) {
+              final size = icon.size ?? IconTheme.of(context).size ?? 24;
+              iconRoom = size + Space.md;
+            }
+            final arrowRoom = arrow ? Space.sm + _chevronSize : 0.0;
+            final width = constraints.maxWidth;
+            if (value != null) {
+              final beside = textWidths(context, value!, valueStyle);
+              final left =
+                  width -
+                  iconRoom -
+                  arrowRoom -
+                  Space.md -
+                  math.min(share, beside.line);
+              below = beside.word > share || word > left;
+              if (below) word = math.max(word, beside.word);
+            }
+            if ((value == null || below) &&
+                word > width - iconRoom - arrowRoom) {
+              icon = null;
+              // A word wider than the whole row keeps its chevron.
+              if (word > width - arrowRoom && word <= width) arrow = false;
+            }
           }
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (leading != null) ...[
-                leading!,
-                const SizedBox(width: Space.md),
-              ],
+              if (icon != null) ...[icon, const SizedBox(width: Space.md)],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,7 +277,7 @@ class GroupedRow extends StatelessWidget {
                   ),
                 ),
               ],
-              if (chevron) ...[
+              if (arrow) ...[
                 const SizedBox(width: Space.sm),
                 Icon(
                   CupertinoIcons.chevron_forward,

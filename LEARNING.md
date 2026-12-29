@@ -177,3 +177,4 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-29: Two agents that log to the same file overwrite each other's results. Give each its own log folder.
 - 2026-12-29: Text checks at 2.0 miss iOS's largest size (about 3.1). Test bars and rows with a label beside a button there too, and look for words split inside, not only overflow.
 - 2026-12-29: The `context` of a `LayoutBuilder` under `withClampedTextScaling` sees the clamped scale. Read window limits (`maxHeightIn`) from the outer context.
+- 2026-12-29: Tests of single rows missed split words that one look at the largest text on a small simulator showed at once. For text that must not split, sweep whole screens with real fonts and an explicit allow-list (`big_text_sweep_test.dart`). An 8,000 dp tall window builds every row of a lazy list without scrolling.

@@ -156,6 +156,10 @@ Future<int?> pickMinuteOfDay(
 
 const _popupHeight = 300.0;
 
+/// What `CupertinoNavigationBar` caps its own text at (`_kMaxScaleFactor` in
+/// the SDK's nav_bar.dart).
+const _barMaxTextScale = 1.235;
+
 /// Where a wheel popup starts, from the top of the window. Read outside the
 /// popup's SafeArea, which takes the bottom inset out of what it wraps.
 double _popupTop(BuildContext context) =>
@@ -163,8 +167,9 @@ double _popupTop(BuildContext context) =>
     MediaQuery.paddingOf(context).bottom -
     _popupHeight;
 
-/// Cancel and Done above a Cupertino wheel. The buttons share the width, so
-/// at large text sizes their labels wrap instead of running off the screen.
+/// Cancel and Done above a Cupertino wheel. A bar like any other on iOS, so its
+/// text stops growing where a navigation bar's does: the labels stay on one
+/// line and the wheel keeps its height.
 class _PickerToolbar extends StatelessWidget {
   const _PickerToolbar({required this.top});
 
@@ -178,24 +183,27 @@ class _PickerToolbar extends StatelessWidget {
         : 0.0;
     // The inset is measured from a bar's own 16, which this row has not.
     if (inset > 0) inset += Space.lg;
-    return Padding(
-      padding: EdgeInsets.only(left: inset),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Flexible(
-            child: CupertinoButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: barTitle('Cancel', inset: inset),
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: _barMaxTextScale,
+      child: Padding(
+        padding: EdgeInsets.only(left: inset),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: CupertinoButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: barTitle('Cancel', inset: inset),
+              ),
             ),
-          ),
-          Flexible(
-            child: CupertinoButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: barTitle('Done', inset: inset),
+            Flexible(
+              child: CupertinoButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: barTitle('Done', inset: inset),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

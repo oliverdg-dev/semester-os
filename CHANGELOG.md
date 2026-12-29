@@ -6,6 +6,8 @@
 
 - Fixed: at large text the session bar no longer breaks words of the task name. Pause or Resume moves under it, and the name takes one line.
 - Fixed: on iOS a row's title, such as "Status", is no longer broken to make room for its value. The value moves under it.
+- Fixed: the same for switch rows, for values in the Android settings, and for the "Today" and "Tomorrow" buttons on iOS. A row leaves out its icon, then its arrow, where a word needs the room.
+- Changed: Cancel and Done above the iOS date and time wheels stay on one line at large text, no larger than the buttons of a page's bar.
 
 ### Planning rules
 

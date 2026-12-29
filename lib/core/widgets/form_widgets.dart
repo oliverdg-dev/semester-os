@@ -7,6 +7,7 @@ import '../time/civil_format.dart';
 import 'app_button.dart';
 import 'grouped_list.dart';
 import 'page_scaffold.dart';
+import 'text_widths.dart';
 
 /// Form building blocks (DESIGN_SYSTEM §9, §13). One API, two looks (BD6):
 ///
@@ -387,7 +388,8 @@ class _AdaptiveTextFieldState extends State<AdaptiveTextField> {
 }
 
 /// A switch with its label on one row: a Material list tile on Android, a
-/// grouped row with a Cupertino switch on iOS. The whole row toggles.
+/// grouped row with a Cupertino switch on iOS. The whole row toggles. The
+/// switch goes under the label rather than split one of its words.
 class SwitchRow extends StatelessWidget {
   const SwitchRow({
     super.key,
@@ -400,17 +402,57 @@ class SwitchRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
 
+  // What the two switches take across (Material: track 52 and 4 each side).
+  static const _materialSwitchWidth = 60.0;
+  static const _cupertinoSwitchWidth = 59.0;
+
+  /// The gap a list tile leaves between its title and its trailing widget.
+  static const _tileGap = 16.0;
+
   @override
-  Widget build(BuildContext context) {
-    if (!_ios(context)) {
-      return SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(label),
-        value: value,
-        onChanged: onChanged,
+  Widget build(BuildContext context) =>
+      _ios(context) ? _iosRow(context) : _materialRow(context);
+
+  // What SwitchListTile builds, except that the switch can move under the
+  // title. One widget for both places, so the row keeps its keyboard focus.
+  Widget _materialRow(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final below =
+          textWidths(
+            context,
+            label,
+            Theme.of(context).textTheme.bodyLarge,
+          ).word >
+          constraints.maxWidth - _tileGap - _materialSwitchWidth;
+      final control = ExcludeFocus(
+        child: Switch(
+          value: value,
+          onChanged: onChanged,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
       );
-    }
+      return MergeSemantics(
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(label),
+          subtitle: below
+              ? Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: control,
+                )
+              : null,
+          trailing: below ? null : control,
+          onTap: () => onChanged(!value),
+          // As SwitchListTile: the switch names the row's role.
+          internalAddSemanticForOnTap: false,
+        ),
+      );
+    },
+  );
+
+  Widget _iosRow(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final style = context.appText.iosBody.copyWith(color: scheme.onSurface);
     return Semantics(
       container: true,
       label: label,
@@ -429,23 +471,30 @@ class SwitchRow extends StatelessWidget {
             constraints: const BoxConstraints(
               minHeight: Space.iosMinTarget - 2 * Space.sm,
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: context.appText.iosBody.copyWith(
-                      color: scheme.onSurface,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final beside =
+                    constraints.maxWidth - Space.md - _cupertinoSwitchWidth;
+                final below = textWidths(context, label, style).word > beside;
+                // A label as wide as the row sends the switch to the next
+                // line without rebuilding it, so it keeps its focus.
+                return Wrap(
+                  spacing: Space.md,
+                  runAlignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: below ? constraints.maxWidth : beside,
+                      child: Text(label, style: style),
                     ),
-                  ),
-                ),
-                const SizedBox(width: Space.md),
-                CupertinoSwitch(
-                  value: value,
-                  activeTrackColor: scheme.primary,
-                  onChanged: onChanged,
-                ),
-              ],
+                    CupertinoSwitch(
+                      value: value,
+                      activeTrackColor: scheme.primary,
+                      onChanged: onChanged,
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),

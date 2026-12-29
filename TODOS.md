@@ -345,7 +345,14 @@ Noted by QA:
 ## Phase 9 follow-ups (2026-12-25)
 
 - Before a store upload: a privacy policy web address, the iOS privacy report and the export compliance answer (docs/RELEASE.md).
-- `docs/screenshots/` holds old images that no document links any more. Replace them with the new screenshots.
+- `docs/screenshots/` still holds three old images that no document links (`android-foldable-today.png`, `ios-today-dark.png`, `ios-today-light.png`); the README uses the new `iphone-*.png`.
+
+## Large text (2026-12-29)
+
+- On a 320 wide screen at iOS's largest text size, "notifications", "Assignment" and a few more words are wider than the whole row and still split; with bold text "notifications" does so on Android too. Left so: the only cure is smaller text than the student asked for.
+- Android cuts long page titles at the largest text size: "Planning defaults" and "Session length & breaks" at 320 and 375 wide, "Daily limit & theme" and "About & diagnostics" at 320 (the last one from text 2.0; on iOS it splits at the largest size), and the "Last error" code splits at the largest size. Older than the row fixes.
+- At the largest text size on a 320 wide screen (a few words at 375), long words in the task and subject lists split, because the circle and the "More" button keep their place beside the text. Moving them to a line of their own is a redesign of the row, for the owner to decide. The full list is the allow-list in `test/features/big_text_sweep_test.dart`.
+- iOS switch rows do not react to a tap on their outer padding, only on the label and the switch.
 
 ## iPad windows (2026-12-25)
 

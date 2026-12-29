@@ -125,22 +125,13 @@ class _App {
   }
 
   bool isOn(String label) {
-    if (isIos) {
-      return tester
-          .widget<CupertinoSwitch>(
-            find.descendant(
-              of: find.ancestor(
-                of: find.text(label),
-                matching: find.byType(Row),
-              ),
-              matching: find.byType(CupertinoSwitch),
-            ),
-          )
-          .value;
-    }
-    return tester
-        .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, label))
-        .value;
+    Finder inRow(Type type) => find.descendant(
+      of: find.widgetWithText(SwitchRow, label),
+      matching: find.byType(type),
+    );
+    return isIos
+        ? tester.widget<CupertinoSwitch>(inRow(CupertinoSwitch)).value
+        : tester.widget<Switch>(inRow(Switch)).value;
   }
 
   Future<bool> enabled() async =>

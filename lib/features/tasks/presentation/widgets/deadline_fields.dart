@@ -8,6 +8,7 @@ import '../../../../core/time/civil_format.dart';
 import '../../../../core/time/civil_time.dart';
 import '../../../../core/widgets/form_widgets.dart';
 import '../../../../core/widgets/grouped_list.dart';
+import '../../../../core/widgets/text_widths.dart';
 
 /// Copy of the deadline fields (UX_FLOWS §4).
 abstract final class DeadlineCopy {
@@ -233,39 +234,53 @@ class DateChips extends StatelessWidget {
       (DeadlineCopy.tomorrow, today.addDays(1)),
     ];
     if (isCupertinoPlatform(Theme.of(context).platform)) {
+      // What a CupertinoButton draws a label in.
+      final drawn = CupertinoTheme.of(context).textTheme.actionTextStyle
+          .merge(_iosChipStyle(context));
       return GroupedRow.content(
-        child: Row(
-          children: [
-            for (final (i, (label, day)) in options.indexed) ...[
-              if (i > 0) const SizedBox(width: Space.sm),
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: selected == day,
-                  excludeSemantics: true,
-                  label: label,
-                  onTap: () => onChoose(day),
-                  child: selected == day
-                      ? CupertinoButton.filled(
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size.fromHeight(
-                            Space.iosMinTarget,
-                          ),
-                          onPressed: () => onChoose(day),
-                          child: Text(label, style: _iosChipStyle(context)),
-                        )
-                      : CupertinoButton.tinted(
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size.fromHeight(
-                            Space.iosMinTarget,
-                          ),
-                          onPressed: () => onChoose(day),
-                          child: Text(label, style: _iosChipStyle(context)),
-                        ),
-                ),
-              ),
-            ],
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final half = (constraints.maxWidth - Space.sm) / 2;
+            final stacked = options.any(
+              (o) => textWidths(context, o.$1, drawn).word > half,
+            );
+            // One under the other rather than split a word; only the widths
+            // change, so a focused button keeps its focus.
+            return Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                for (final (label, day) in options)
+                  SizedBox(
+                    width: stacked ? constraints.maxWidth : half,
+                    child: Semantics(
+                      button: true,
+                      selected: selected == day,
+                      excludeSemantics: true,
+                      label: label,
+                      onTap: () => onChoose(day),
+                      child: selected == day
+                          ? CupertinoButton.filled(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size.fromHeight(
+                                Space.iosMinTarget,
+                              ),
+                              onPressed: () => onChoose(day),
+                              child: Text(label, style: _iosChipStyle(context)),
+                            )
+                          : CupertinoButton.tinted(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size.fromHeight(
+                                Space.iosMinTarget,
+                              ),
+                              onPressed: () => onChoose(day),
+                              child: Text(label, style: _iosChipStyle(context)),
+                            ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       );
     }
