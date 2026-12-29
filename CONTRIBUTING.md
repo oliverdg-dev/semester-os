@@ -67,4 +67,4 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#3-component-diagram), [docs/DESI
 - Subject in the form `type(area): summary`, for example `fix(ui): room around long button labels`. Common types are `feat`, `fix`, `test` and `docs`.
 - No co-author trailers or "generated with" lines.
 
-The license is still to be decided, see [README.md](README.md#license).
+The project has no open-source license, see [README.md](README.md#license).

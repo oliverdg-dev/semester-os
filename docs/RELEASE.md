@@ -131,7 +131,7 @@ Release configuration:
 - [ ] iOS signing set up and the archive validated.
 - [ ] App icon: **to do** (Flutter default today).
 - [ ] Launch screen: **to do** (Flutter default today).
-- [ ] License: **to be decided**.
+- [x] License: none, all rights reserved (owner, 2026-12-29).
 - [ ] Screenshots: **to do**, from the release build.
 - [ ] Privacy policy web address: **to do**. Both stores ask for one.
 - [ ] Android: with the release build on a device, save and restore a backup and check that logcat (`adb logcat`) shows no line of the app with a file name or document path. Done on the Android 15 emulator on 2026-12-25; Android's own MediaProvider logs the saved file's name once. `android/app/proguard-rules.pro` removes the file dialog plugin's lines.

@@ -189,7 +189,7 @@ Check the current prices with Google and Apple. Without the Apple program, a fre
 
 ## License
 
-The license is still to be decided. Until one is added, the code is not licensed for reuse. The bundled IBM Plex Sans font has its own license in `assets/fonts/OFL.txt`.
+This project has no open-source license: all rights are reserved. You may read the code here, but not reuse it. The bundled IBM Plex Sans font has its own license in `assets/fonts/OFL.txt`.
 
 ## Documentation
 
