@@ -157,7 +157,6 @@ A real device or a store build needs an Apple signing team. The project has none
 - Updating the plan while a session runs or is paused can plan the same work twice.
 - Restore is not offered during first-run setup. Finish or skip setup first.
 - A backup file cannot be larger than 10 MB.
-- The app icon and launch screen are still the Flutter defaults.
 - English only.
 
 Open items are tracked in [TODOS.md](TODOS.md) and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).

@@ -129,8 +129,8 @@ Release configuration:
 
 - [ ] Android upload signing set up and the certificate checked.
 - [ ] iOS signing set up and the archive validated.
-- [ ] App icon: **to do** (Flutter default today).
-- [ ] Launch screen: **to do** (Flutter default today).
+- [x] App icon: drawn by `tool/render_app_icon.swift`; Android 8 and newer use `ic_launcher_foreground.xml`.
+- [x] Launch screen: the app's own background, light and dark.
 - [x] License: none, all rights reserved (owner, 2026-12-29).
 - [ ] Screenshots: **to do**, from the release build.
 - [ ] Privacy policy web address: **to do**. Both stores ask for one.
