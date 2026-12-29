@@ -175,3 +175,5 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-29: Linux draws thin text paler than macOS, so `textContrastGuideline` fails there on correct colors. The app tests run on macOS in CI. Loading real fonts in a widget test does the same to later tests in that file: give such tests their own file.
 - 2026-12-29: Text joined so that it cannot wrap (`formatMinuteRange`) splits inside a word when its box is too narrow. Check every narrow container at text 2.0 with a real font when a label changes from spaces to joined text.
 - 2026-12-29: Two agents that log to the same file overwrite each other's results. Give each its own log folder.
+- 2026-12-29: Text checks at 2.0 miss iOS's largest size (about 3.1). Test bars and rows with a label beside a button there too, and look for words split inside, not only overflow.
+- 2026-12-29: The `context` of a `LayoutBuilder` under `withClampedTextScaling` sees the clamped scale. Read window limits (`maxHeightIn`) from the outer context.

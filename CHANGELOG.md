@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Large text
+
+- Fixed: at large text the session bar no longer breaks words of the task name. Pause or Resume moves under it, and the name takes one line.
+- Fixed: on iOS a row's title, such as "Status", is no longer broken to make room for its value. The value moves under it.
+
 ### Planning rules
 
 - Fixed: updating the plan while a session runs or is paused no longer plans the same work twice.

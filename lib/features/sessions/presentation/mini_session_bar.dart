@@ -9,6 +9,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/time/civil_format.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/text_widths.dart';
 import '../domain/session_timing.dart';
 import 'session_actions.dart';
 import 'session_copy.dart';
@@ -18,8 +19,9 @@ import 'working_session_builder.dart';
 /// while a session is running or paused, or parked past its end (which reads
 /// as paused), on every screen but Today and the timer. One row: a status
 /// icon, the task over its studied minutes, and Pause or Resume; a tap on the
-/// task opens the timer. It shows nothing when no session is in progress, so it
-/// takes no room then.
+/// task opens the timer. Where the text beside the button would split a word,
+/// the button goes under it and the task takes one line. It shows nothing when
+/// no session is in progress, so it takes no room then.
 ///
 /// Where the window is short ([WidthClass.compactMaxHeight]), or large text
 /// leaves it too little height, the task and the minutes share one line and the
@@ -40,6 +42,8 @@ class MiniSessionBar extends ConsumerWidget {
   static const double _oneLineMaxTextScale = 1.6;
 
   static const double _oneLineMinutesWidth = 360;
+
+  static const double _iconSize = 20;
 
   /// The most the bar takes in this window, the system inset not counted. The
   /// bar is held to it, so a snackbar can count on it.
@@ -78,6 +82,38 @@ class MiniSessionBar extends ConsumerWidget {
       height <
       math.max(WidthClass.compactMaxHeight, _heightPerTextScale * textScale);
 
+  /// Whether the button beside the text leaves a word of it less room than it
+  /// needs.
+  static bool _splitsAWord(
+    BuildContext context,
+    double width,
+    String title,
+    String minutes,
+    TextStyle minutesStyle,
+    String button,
+  ) {
+    final theme = Theme.of(context);
+    final ios = isCupertinoPlatform(theme.platform);
+    final label = textWidths(
+      context,
+      button,
+      ios
+          ? CupertinoTheme.of(context).textTheme.actionTextStyle
+                .copyWith(fontFamily: kIosSystemFontFamily)
+          : theme.textTheme.labelLarge,
+    ).line;
+    // The side padding of `AppButton.text`: Material's shrinks as text grows,
+    // so this is its most.
+    final buttonWidth = math.max(
+      Space.iosMinTarget,
+      label + 2 * (ios ? Space.lg : Space.md),
+    );
+    final room =
+        width - buttonWidth - Space.xs - 2 * Space.lg - _iconSize - Space.md;
+    return textWidths(context, title, theme.textTheme.bodyLarge).word > room ||
+        textWidths(context, minutes, minutesStyle).word > room;
+  }
+
   const MiniSessionBar({super.key, required this.onOpen});
 
   /// Opens the timer.
@@ -110,7 +146,16 @@ class MiniSessionBar extends ConsumerWidget {
           color: scheme.onSurfaceVariant,
         );
         final time = Text(line, style: timeStyle);
-        final info = Semantics(
+        final button = AppButton.text(
+          label: running ? SessionCopy.pause : SessionCopy.resume,
+          flush: false,
+          onPressed: busy
+              ? null
+              : () => running
+                    ? actions.pause(session.id)
+                    : actions.resume(session),
+        );
+        Widget info({required bool stacked}) => Semantics(
           container: true,
           button: true,
           label: '$spoken. ${SessionCopy.miniBarOpen}',
@@ -123,9 +168,12 @@ class MiniSessionBar extends ConsumerWidget {
                 minHeight: Space.iosMinTarget + Space.xs * 2,
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.lg,
-                  vertical: Space.sm,
+                // Stacked, the button's own padding is the space below.
+                padding: EdgeInsets.fromLTRB(
+                  Space.lg,
+                  Space.sm,
+                  Space.lg,
+                  stacked ? 0 : Space.sm,
                 ),
                 child: Row(
                   children: [
@@ -137,7 +185,7 @@ class MiniSessionBar extends ConsumerWidget {
                           : (ios
                                 ? CupertinoIcons.pause_circle
                                 : Icons.pause_circle_outline),
-                      size: 20,
+                      size: _iconSize,
                       color: scheme.primary,
                     ),
                     const SizedBox(width: Space.md),
@@ -154,6 +202,10 @@ class MiniSessionBar extends ConsumerWidget {
                               children: [
                                 Text(
                                   working.title,
+                                  maxLines: stacked ? 1 : null,
+                                  overflow: stacked
+                                      ? TextOverflow.ellipsis
+                                      : null,
                                   style: theme.textTheme.bodyLarge,
                                 ),
                                 time,
@@ -166,15 +218,7 @@ class MiniSessionBar extends ConsumerWidget {
             ),
           ),
         );
-        final button = AppButton.text(
-          label: running ? SessionCopy.pause : SessionCopy.resume,
-          flush: false,
-          onPressed: busy
-              ? null
-              : () => running
-                    ? actions.pause(session.id)
-                    : actions.resume(session),
-        );
+        final hasButton = running || working.canResume;
         final bar = Material(
           color: scheme.surfaceContainerHigh,
           shape: Border(
@@ -184,18 +228,53 @@ class MiniSessionBar extends ConsumerWidget {
           // clear of the gesture area and of side insets.
           child: SafeArea(
             top: false,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHeightIn(context)),
-              // A long title (or a large text size) never pushes the page
-              // away: the bar stops at [maxHeightIn] and its task text
-              // scrolls.
-              child: Row(
-                children: [
-                  Expanded(child: SingleChildScrollView(child: info)),
-                  if (running || working.canResume) button,
-                  const SizedBox(width: Space.xs),
-                ],
-              ),
+            child: LayoutBuilder(
+              builder: (inside, constraints) {
+                // The short bar holds the task to one line instead.
+                final stacked =
+                    hasButton &&
+                    !oneLine &&
+                    _splitsAWord(
+                      inside,
+                      constraints.maxWidth,
+                      working.title,
+                      line,
+                      timeStyle,
+                      running ? SessionCopy.pause : SessionCopy.resume,
+                    );
+                return ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxHeightIn(context)),
+                  // A long title (or a large text size) never pushes the page
+                  // away: the bar stops at [maxHeightIn] and its task text
+                  // scrolls. One Flex for both arrangements, so the keyboard
+                  // focus survives the change.
+                  child: Flex(
+                    direction: stacked ? Axis.vertical : Axis.horizontal,
+                    mainAxisSize: stacked ? MainAxisSize.min : MainAxisSize.max,
+                    crossAxisAlignment: stacked
+                        ? CrossAxisAlignment.end
+                        : CrossAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        fit: stacked ? FlexFit.loose : FlexFit.tight,
+                        child: SingleChildScrollView(
+                          child: info(stacked: stacked),
+                        ),
+                      ),
+                      if (hasButton)
+                        Padding(
+                          // Under the text, in line with its margin: at large
+                          // text Material's own side padding is only 4.
+                          padding: EdgeInsetsDirectional.only(
+                            end: stacked && !ios ? Space.md : 0,
+                          ),
+                          child: button,
+                        ),
+                      const SizedBox(width: Space.xs),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         );
@@ -227,21 +306,6 @@ class _ShortText extends StatelessWidget {
   final String minutes;
   final TextStyle minutesStyle;
 
-  double _minutesWidth(BuildContext context) {
-    var style = DefaultTextStyle.of(context).style.merge(minutesStyle);
-    if (MediaQuery.boldTextOf(context)) {
-      style = style.copyWith(fontWeight: FontWeight.bold);
-    }
-    final painter = TextPainter(
-      text: TextSpan(text: minutes, style: style),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
-
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -252,7 +316,8 @@ class _ShortText extends StatelessWidget {
         style: Theme.of(context).textTheme.bodyLarge,
       );
       final time = Text(minutes, style: minutesStyle);
-      if (_minutesWidth(context) <= constraints.maxWidth * _timeShare) {
+      if (textWidths(context, minutes, minutesStyle).line <=
+          constraints.maxWidth * _timeShare) {
         return Row(
           children: [
             Expanded(child: task),

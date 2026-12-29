@@ -294,7 +294,6 @@
 - At large text a long snackbar now scrolls in cases where it was whole before (nothing new at text 1.0; compared with the commit before this change, no keyboard or system insets, six window sizes). With a session bar: up to 31 dp at 1.3 (568x320), 67 dp at 2.0, far more at 3.0. Without one: "Task added", most seen 116 dp shorter (iOS, 568x320, text 3.0), because it is now held to 40% of the window like Undo, so that the page and the button stay usable. On iOS windows 280 dp wide the session bar's own text also scrolls by up to 76 dp where it was whole.
 - Android quick add at 568x320 dp, text 2.0, with the keyboard open: about 105 dp are left, so the buttons cover half of the title field. Closing the keyboard shows it whole.
 - A window with less than about 100 dp above the keyboard (320 dp high with a 300 dp keyboard; no phone known) has no room for a snackbar at all.
-- Session bar, iOS, 280 wide: the bar's row overflows at text 2.0 (480 and 568 high; 22 px at 568) and at 3.0 (768 high), because the button leaves the text no room. Older than this change; the sweep names it.
 
 ## Android device pass (2026-12-24)
 

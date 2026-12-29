@@ -212,9 +212,7 @@ void main() {
             _set(tester, Size(width, height), _insets[1], 0, scale);
             await settleUi(tester);
             final thrown = tester.takeException();
-            // Logged in TODOS.md: iOS, two lines of text in 280.
-            final known = isIos && width == 280 && height == 568 && scale == 2;
-            if (thrown != null && !known) {
+            if (thrown != null) {
               over.add('$width x $height text $scale: $thrown');
             }
             final context = tester.element(miniBar);

@@ -60,9 +60,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// The short layout: the task is held to one line.
+  /// The short layout: the task on one line with the button beside it (under
+  /// it, the button has moved to keep the task's words whole).
   bool short(WidgetTester tester, String title) =>
-      tester.widget<Text>(barText(title)).maxLines == 1;
+      tester.widget<Text>(barText(title)).maxLines == 1 &&
+      tester.getRect(button).top < tester.getRect(barText(title)).bottom;
 
   /// The minutes beside the task, not under it.
   bool beside(WidgetTester tester, String title, String minutes) {

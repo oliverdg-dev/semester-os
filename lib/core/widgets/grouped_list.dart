@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -5,6 +7,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import 'keyboard_focus.dart';
 import 'page_scaffold.dart';
+import 'text_widths.dart';
 
 /// The iOS inset grouped list (BD6, DESIGN_SYSTEM §7): the building block of
 /// Settings and of every form on iOS. Flutter's `CupertinoListSection` is not
@@ -14,7 +17,8 @@ import 'page_scaffold.dart';
 /// - [GroupedSection] draws one rounded group with hairline dividers, an
 ///   optional 13 pt header above it and footer below it.
 /// - [GroupedRow] is one row: a title that wraps, an optional value on the
-///   trailing side, an optional chevron, at least 44 pt tall.
+///   trailing side (under the title rather than split a word of either), an
+///   optional chevron, at least 44 pt tall.
 
 /// A rounded group of rows on the page background, with an optional [header]
 /// above it and [footer] below it. Both read in the iOS Footnote style
@@ -111,7 +115,7 @@ class GroupedSection extends StatelessWidget {
 }
 
 /// One row of a [GroupedSection]. Either a [title] row (with an optional
-/// [subtitle], [value], [leading] and [trailing]) or a [child] row for custom
+/// [subtitle], [value] and [leading]) or a [child] row for custom
 /// content such as a text field. Text wraps at large sizes; nothing is
 /// ellipsized. A row with [onTap] highlights while pressed and is announced as
 /// a button.
@@ -123,7 +127,6 @@ class GroupedRow extends StatelessWidget {
     this.value,
     this.valuePlaceholder = false,
     this.leading,
-    this.trailing,
     this.chevron = false,
     this.tinted = false,
     this.tint,
@@ -145,7 +148,6 @@ class GroupedRow extends StatelessWidget {
        value = null,
        valuePlaceholder = false,
        leading = null,
-       trailing = null,
        chevron = false,
        tinted = false,
        tint = null,
@@ -160,8 +162,9 @@ class GroupedRow extends StatelessWidget {
 
   /// [value] is a prompt ("Choose a date"), shown in the secondary color.
   final bool valuePlaceholder;
-  final Widget? leading;
-  final Widget? trailing;
+
+  /// An icon, so that its width is known before layout.
+  final Icon? leading;
   final bool chevron;
 
   /// An action row ("Add milestone"): the title in the tint color.
@@ -182,25 +185,7 @@ class GroupedRow extends StatelessWidget {
   final String? semanticLabel;
 
   static const _valueShare = 0.6;
-
-  /// The width of the longest part of [value] that cannot break.
-  double _longestPart(BuildContext context, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: DefaultTextStyle.of(context).style.merge(
-          MediaQuery.boldTextOf(context)
-              ? style.copyWith(fontWeight: FontWeight.bold)
-              : style,
-        ),
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = painter.minIntrinsicWidth;
-    painter.dispose();
-    return width;
-  }
+  static const double _chevronSize = 18;
 
   @override
   Widget build(BuildContext context) {
@@ -219,10 +204,25 @@ class GroupedRow extends StatelessWidget {
       body = LayoutBuilder(
         builder: (context, constraints) {
           final share = constraints.maxWidth * _valueShare;
-          // A time range (or a long word) wider than that would be split
-          // inside: it goes under the title instead.
-          final below =
-              value != null && _longestPart(context, valueStyle) > share;
+          // The value goes under the title where beside it a word would be
+          // split: its own (a time range is one), or one of the title's.
+          var below = false;
+          if (value != null) {
+            final beside = textWidths(context, value!, valueStyle);
+            var room =
+                constraints.maxWidth - Space.md - math.min(share, beside.line);
+            if (leading != null) {
+              final size = leading!.size ?? IconTheme.of(context).size ?? 24;
+              room -= size + Space.md;
+            }
+            if (chevron) room -= Space.sm + _chevronSize;
+            below =
+                beside.word > share ||
+                textWidths(context, title!, titleStyle).word > room ||
+                (subtitle != null &&
+                    textWidths(context, subtitle!, text.iosCaption).word >
+                        room);
+          }
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -257,12 +257,11 @@ class GroupedRow extends StatelessWidget {
                   ),
                 ),
               ],
-              ?trailing,
               if (chevron) ...[
                 const SizedBox(width: Space.sm),
                 Icon(
                   CupertinoIcons.chevron_forward,
-                  size: 18,
+                  size: _chevronSize,
                   color: scheme.onSurfaceVariant,
                 ),
               ],
