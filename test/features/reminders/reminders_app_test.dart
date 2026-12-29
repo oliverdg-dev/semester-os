@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -206,7 +207,14 @@ void main() {
       expect(app.fake.requests, 0);
       expect(app.isOn(ReminderCopy.toggle), isFalse);
       expect(app.isOn(ReminderCopy.taskNames), isTrue);
-      expect(find.text(ReminderCopy.late), findsOneWidget);
+      final ios = defaultTargetPlatform == TargetPlatform.iOS;
+      expect(
+        find.text(
+          '${ReminderCopy.when} '
+          '${ios ? ReminderCopy.iosLate : ReminderCopy.androidLate}',
+        ),
+        findsOneWidget,
+      );
       expect(find.text(ReminderCopy.offTitle), findsNothing);
     });
   });
@@ -365,7 +373,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(app.log.entries.map((e) => e.code), contains('SEM-NOTIF-002'));
     await app.openReminders();
-    const line = "Some reminders couldn't be scheduled. (SEM-NOTIF-002)";
+    const line = "Reminders couldn't be updated. (SEM-NOTIF-002)";
     expect(find.text(line), findsOneWidget);
     app.fake.failAtSlot = null;
     await app.resume();
@@ -422,7 +430,7 @@ void main() {
     await app.toggle(ReminderCopy.toggle);
     expect(app.isOn(ReminderCopy.toggle), isFalse);
     expect(app.fake.pending, hasLength(1));
-    const line = "Some reminders couldn't be scheduled. (SEM-NOTIF-002)";
+    const line = "Reminders couldn't be updated. (SEM-NOTIF-002)";
     expect(find.text(line), findsOneWidget);
     app.fake.failCancel = false;
     await app.resume();

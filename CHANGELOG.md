@@ -14,6 +14,10 @@
 
 ### Phase 7: Backup and reminders (in progress)
 
+- Added: "I have a backup" on the first setup page brings an earlier semester back without going through setup.
+- Changed: the backup reminder waits until 7 days after your first task.
+- Changed: clearer wording when deleting a task, in the plan review, on overdue tasks, on the task form, on session details, on the Reminders and Backup screens, on Today and in the estimate question. The app now says "SemesterOS sends your data nowhere."
+- Changed: Skip under "More" no longer looks like a delete. Insights no longer says all open work fits while some is not planned. Today shows one way to re-plan at a time.
 - Optional reminders 10 minutes before each study session (Settings > Reminders). Permission is asked only when they are switched on. Task names can be left out. At most 50 are pending, up to 30 days ahead, and they follow every plan change. Android may deliver them late.
 - The app is called "SemesterOS" on the home screen and in system prompts, not "semester_os".
 - Fixed: iOS switches were announced as disabled to screen readers.

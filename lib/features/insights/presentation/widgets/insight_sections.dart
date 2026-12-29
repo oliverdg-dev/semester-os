@@ -486,6 +486,10 @@ class _UnplannedState extends ConsumerState<UnplannedSection> {
     super.dispose();
   }
 
+  /// "Your open work fits" beside work that is not planned reads as a
+  /// contradiction.
+  bool _hidden(String words) => words == InsightsCopy.fits && widget.tasks > 0;
+
   String _words(AsyncValue<CapacitySummary?> capacity) {
     if (!capacity.hasValue && !capacity.hasError ||
         (_awaiting || _retrying) && capacity.isLoading) {
@@ -513,7 +517,8 @@ class _UnplannedState extends ConsumerState<UnplannedSection> {
       _arrived = true;
     });
     // Android reads the live region; iOS needs telling.
-    if (isCupertinoPlatform(Theme.of(context).platform)) {
+    if (isCupertinoPlatform(Theme.of(context).platform) &&
+        !_hidden(_words(now))) {
       SemanticsService.sendAnnouncement(
         View.of(context),
         spokenDurations(_words(now)),
@@ -536,33 +541,39 @@ class _UnplannedState extends ConsumerState<UnplannedSection> {
           context,
           InsightsCopy.unscheduled(widget.tasks, widget.minutes),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              container: true,
-              liveRegion:
-                  _arrived && !isCupertinoPlatform(Theme.of(context).platform),
-              child: behind ? CapacityLine(short!) : _sentence(context, words),
-            ),
-            // Stays while it retries, ignoring presses: taken away, it would
-            // drop keyboard focus.
-            if (words == InsightsCopy.unknownCapacity || _retrying)
-              AppButton.text(
-                focusNode: _retryFocus,
-                label: InsightsCopy.retry,
-                onPressed: () {
-                  if (_retrying) return;
-                  setState(() {
-                    _retrying = true;
-                    _arrived = false;
-                  });
-                  ref.invalidate(insightsDataVersionProvider);
-                  ref.invalidate(capacityProvider);
-                },
-              ),
-          ],
-        ),
+        // No child at all when hidden: it would leave an empty row.
+        if (!_hidden(words) || _retrying)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!_hidden(words))
+                Semantics(
+                  container: true,
+                  liveRegion:
+                      _arrived &&
+                      !isCupertinoPlatform(Theme.of(context).platform),
+                  child: behind
+                      ? CapacityLine(short!)
+                      : _sentence(context, words),
+                ),
+              // Stays while it retries, ignoring presses: taken away, it would
+              // drop keyboard focus.
+              if (words == InsightsCopy.unknownCapacity || _retrying)
+                AppButton.text(
+                  focusNode: _retryFocus,
+                  label: InsightsCopy.retry,
+                  onPressed: () {
+                    if (_retrying) return;
+                    setState(() {
+                      _retrying = true;
+                      _arrived = false;
+                    });
+                    ref.invalidate(insightsDataVersionProvider);
+                    ref.invalidate(capacityProvider);
+                  },
+                ),
+            ],
+          ),
         Wrap(
           spacing: Space.lg,
           runSpacing: Space.sm,

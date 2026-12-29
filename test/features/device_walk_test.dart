@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:semester_os/app/theme/app_theme.dart';
 import 'package:semester_os/core/time/civil_format.dart';
 import 'package:semester_os/core/widgets/app_button.dart';
+import 'package:semester_os/core/widgets/page_scaffold.dart';
 import 'package:semester_os/features/onboarding/presentation/onboarding_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_copy.dart';
 import 'package:semester_os/features/planner/presentation/plan_extras.dart';
@@ -122,19 +124,20 @@ void main() {
       testWidgets('without Back starts at the content margin, $width', (
         tester,
       ) async {
-        final h = PlanHarness(now: '2026-10-12 01:00');
-        await pumpOnboarding(tester, h, width: width);
-        final title = tester.getTopLeft(
-          find.descendant(
-            of: find.byType(AppBar),
-            matching: find.text(OnboardingCopy.welcomeTitle),
+        tester.view
+          ..devicePixelRatio = 1
+          ..physicalSize = Size(width, 900);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(Brightness.light),
+            home: const DetailScaffold(title: 'Root page', body: SizedBox()),
           ),
         );
-        final headline = tester.getTopLeft(
-          find.text(OnboardingCopy.welcomeHeadline),
+        expect(
+          tester.getTopLeft(find.text('Root page')).dx,
+          width < 600 ? 16 : 24,
         );
-        expect(title.dx, headline.dx);
-        expect(title.dx, width < 600 ? 16 : 24);
       });
     }
   });

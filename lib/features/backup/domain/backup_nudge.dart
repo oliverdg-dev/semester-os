@@ -2,13 +2,19 @@ import '../../../core/config/app_limits.dart';
 import '../../../core/time/civil_time.dart';
 import '../../../core/time/zone_converter.dart';
 
-/// The two facts about this device the backup reminder reads (UTC
-/// milliseconds; null when it never happened).
-typedef BackupNudgeFacts = ({int? lastExportAt, int? dismissedAt});
+/// What the backup reminder reads (UTC milliseconds; null when it never
+/// happened): two facts about this device, and when the first task was created,
+/// deleted ones included.
+typedef BackupNudgeFacts = ({
+  int? lastExportAt,
+  int? dismissedAt,
+  int? firstTaskAt,
+});
 
 /// Whether Today reminds the student to back up (E11, UX_FLOWS §10): there is
-/// at least one task, the last saved backup is 30 or more days old (or there is
-/// none), and "Later" was not tapped in the last 30 days.
+/// at least one task, the first one was created 7 or more days ago, the last
+/// saved backup is 30 or more days old (or there is none), and "Later" was not
+/// tapped in the last 30 days.
 ///
 /// [tasks] counts every task that is not deleted, completed ones too: they are
 /// in a backup and would be lost with the phone.
@@ -27,13 +33,15 @@ bool backupNudgeDue({
 }) {
   if (tasks < 1) return false;
   final today = _day(zone.fromInstant(nowUtcMs).date);
-  bool recent(int? at) {
+  bool recent(int? at, [int days = AppLimits.backupNudgeDays]) {
     if (at == null) return false;
     final age = today.difference(_day(zone.fromInstant(at).date)).inDays;
-    return age >= -1 && age < AppLimits.backupNudgeDays;
+    return age >= -1 && age < days;
   }
 
-  return !recent(facts.lastExportAt) && !recent(facts.dismissedAt);
+  return !recent(facts.firstTaskAt, AppLimits.backupNudgeGraceDays) &&
+      !recent(facts.lastExportAt) &&
+      !recent(facts.dismissedAt);
 }
 
 /// In UTC, where every day is 24 hours.

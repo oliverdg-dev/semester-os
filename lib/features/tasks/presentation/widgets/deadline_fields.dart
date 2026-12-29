@@ -105,11 +105,16 @@ class DeadlineFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chosen = date;
-    final due = chosen == null
+    var due = chosen == null
         ? null
         : formatDue(
             CivilDateTime(chosen, minuteOfDay ?? AppLimits.endOfDayMinute),
           );
+    // The full form's switch and time row say the rest.
+    if (chosen != null && layout == DeadlineLayout.form) {
+      due = formatCivilDate(chosen);
+      if (minuteOfDay case final at?) due = '$due, ${DeadlineCopy.clock(at)}';
+    }
     final dateField = PickerField(
       label: DeadlineCopy.dateLabel,
       value: due,

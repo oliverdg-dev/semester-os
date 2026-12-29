@@ -287,7 +287,12 @@ class _ProposalReviewBodyState extends ConsumerState<ProposalReviewBody> {
     return [
       if (view.doesntFit.isNotEmpty || view.capacityWarnings.isNotEmpty)
         _RowGroup(
-          header: PlanCopy.doesntFitHeader,
+          // A day over its limit alone: all the work fits.
+          header:
+              view.doesntFit.isEmpty &&
+                  !view.capacityWarnings.any((w) => w is sched.TermOverload)
+              ? null
+              : PlanCopy.doesntFitHeader,
           children: [
             for (final item in view.doesntFit)
               _WarningRow(
@@ -914,6 +919,7 @@ class _SessionRow extends StatelessWidget {
                 ),
                 null => item.reasons,
               },
+              dueToday: task != null && !task!.task.isOverdueOn(today),
               subject: '$title, ${spokenDurations(spokenText(when))}',
             ),
         ],

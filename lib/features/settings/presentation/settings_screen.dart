@@ -156,7 +156,7 @@ class AboutDiagnosticsScreen extends ConsumerWidget {
               ),
               const SettingsTile(
                 title: 'Your data',
-                subtitle: 'Everything stays on this device.',
+                subtitle: 'SemesterOS sends your data nowhere.',
               ),
             ],
           ),

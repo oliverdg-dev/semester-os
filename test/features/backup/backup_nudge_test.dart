@@ -30,6 +30,7 @@ bool _due({
     facts: (
       lastExportAt: exported == null ? null : _at(z, exported),
       dismissedAt: dismissed == null ? null : _at(z, dismissed),
+      firstTaskAt: null,
     ),
     nowUtcMs: _at(z, now),
     zone: z,
@@ -72,7 +73,7 @@ void main() {
       final z = manila();
       bool due(int exportedAt, int now) => backupNudgeDue(
         tasks: 1,
-        facts: (lastExportAt: exportedAt, dismissedAt: null),
+        facts: (lastExportAt: exportedAt, dismissedAt: null, firstTaskAt: null),
         nowUtcMs: now,
         zone: z,
       );
@@ -100,6 +101,7 @@ void main() {
             facts: (
               lastExportAt: _at(zone, exported, 23 - hour),
               dismissedAt: null,
+              firstTaskAt: null,
             ),
             nowUtcMs: _at(zone, today, hour),
             zone: zone,
@@ -116,7 +118,7 @@ void main() {
       final now = _at(manila(), '2026-10-13', 12);
       bool due(ZoneConverter zone) => backupNudgeDue(
         tasks: 1,
-        facts: (lastExportAt: exported, dismissedAt: null),
+        facts: (lastExportAt: exported, dismissedAt: null, firstTaskAt: null),
         nowUtcMs: now,
         zone: zone,
       );
@@ -143,7 +145,11 @@ void main() {
       expect(
         backupNudgeDue(
           tasks: 1,
-          facts: (lastExportAt: _at(z, '2026-10-14', 0, 1), dismissedAt: null),
+          facts: (
+            lastExportAt: _at(z, '2026-10-14', 0, 1),
+            dismissedAt: null,
+            firstTaskAt: null,
+          ),
           nowUtcMs: _at(z, '2026-10-13', 23, 59),
           zone: z,
         ),
@@ -169,6 +175,7 @@ void main() {
       expect(await backup.watchNudgeFacts().first, (
         lastExportAt: null,
         dismissedAt: null,
+        firstTaskAt: null,
       ));
       Future<List<Map<String, Object?>>> rows(String table) async => [
         for (final r in await db.customSelect('SELECT * FROM $table').get())
@@ -188,6 +195,7 @@ void main() {
       expect(await backup.watchNudgeFacts().first, (
         lastExportAt: null,
         dismissedAt: stamp,
+        firstTaskAt: null,
       ));
     });
 
@@ -222,6 +230,7 @@ void main() {
       expect(await backup.watchNudgeFacts().first, (
         lastExportAt: 77,
         dismissedAt: stamp,
+        firstTaskAt: null,
       ));
     });
   });

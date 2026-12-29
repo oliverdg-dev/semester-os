@@ -305,7 +305,6 @@ class OverdueRow extends ConsumerWidget {
       label: [
         task.title,
         ?item.subject?.name,
-        formatDue(task.deadline),
         overdueSince(task.deadline.date),
         if (progress.hasTrackedTime) TaskProgressCopy.spoken(progress),
         if (progress.hasMilestones) TaskProgressCopy.milestones(progress),

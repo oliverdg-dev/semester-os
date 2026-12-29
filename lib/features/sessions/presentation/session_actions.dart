@@ -130,8 +130,8 @@ class SessionActions {
   Future<void> skip(StudySession session) =>
       _exclusive(() => _skipSheet(session));
 
-  /// The "More" action of a Today block: "Open timer", and Skip, marked
-  /// destructive, then the Skip sheet. A second tap on More opens nothing.
+  /// The "More" action of a Today block: "Open timer", and Skip, then the Skip
+  /// sheet. A second tap on More opens nothing.
   Future<void> more(StudySession session, {required VoidCallback openTimer}) =>
       _exclusive(() async {
         final skip = await showActionList<bool>(
@@ -146,7 +146,6 @@ class SessionActions {
             const AdaptiveAction(
               label: SessionCopy.skip,
               value: true,
-              isDestructive: true,
               icon: Icons.skip_next_outlined,
             ),
           ],
@@ -184,13 +183,15 @@ class SessionActions {
   Future<bool> remove(StudySession session, {required String when}) async {
     var removed = false;
     await _exclusive(() async {
+      final message = SessionCopy.removeMessage(
+        titles(session.taskId) ?? 'A deleted task',
+        when,
+      );
       final ok = await showConfirmDialog(
         context,
         title: SessionCopy.removeTitle,
-        message: SessionCopy.removeMessage(
-          titles(session.taskId) ?? 'A deleted task',
-          when,
-        ),
+        message: message,
+        spokenMessage: spokenRange(message),
         confirmLabel: SessionCopy.removeSession,
       );
       if (!ok || !context.mounted) return;

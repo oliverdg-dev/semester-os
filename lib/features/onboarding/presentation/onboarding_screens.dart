@@ -11,6 +11,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../availability/presentation/study_times_copy.dart';
 import '../../availability/presentation/study_times_screen.dart';
+import '../../backup/presentation/backup_import_flow.dart';
 import '../../settings/application/settings_providers.dart';
 import '../application/onboarding_providers.dart';
 import '../domain/onboarding.dart';
@@ -47,7 +48,9 @@ mixin _Step<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 }
 
 /// Step 1: the welcome moment. "Get started" records that onboarding began;
-/// "Skip for now" writes the default study times and goes to Today.
+/// "Skip for now" writes the default study times and goes to Today; "I have a
+/// backup" imports one (which finishes setup). It has no bar title: the
+/// headline names the page.
 class OnboardingWelcomeScreen extends ConsumerStatefulWidget {
   const OnboardingWelcomeScreen({super.key});
 
@@ -55,15 +58,31 @@ class OnboardingWelcomeScreen extends ConsumerStatefulWidget {
   ConsumerState<OnboardingWelcomeScreen> createState() => _WelcomeState();
 }
 
-class _WelcomeState extends ConsumerState<OnboardingWelcomeScreen> with _Step {
+class _WelcomeState extends ConsumerState<OnboardingWelcomeScreen>
+    with _Step, BackupImport {
+  /// Apart from [busy]: a picker that never answers must not block setup.
+  bool _importing = false;
+
+  Future<void> _import() async {
+    if (_importing || busy) return;
+    setState(() {
+      _importing = true;
+      failure = null;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    final problem = await importBackup(finishSetup: true);
+    if (mounted) setState(() => _importing = false);
+    await showOutcome(messenger, problem);
+  }
+
   @override
   Widget build(BuildContext context) => OnboardingPage(
-    title: OnboardingCopy.welcomeTitle,
     children: [
       const OnboardingIntro(
         headline: OnboardingCopy.welcomeHeadline,
         step: 1,
         body: OnboardingCopy.welcomeBody,
+        namesRoute: true,
       ),
       OnboardingActions(
         primaryLabel: OnboardingCopy.getStarted,
@@ -82,6 +101,8 @@ class _WelcomeState extends ConsumerState<OnboardingWelcomeScreen> with _Step {
                 await ref.read(onboardingRepositoryProvider).skip();
                 leave();
               }),
+        tertiaryLabel: OnboardingCopy.haveBackup,
+        onTertiary: busy || _importing ? null : _import,
         failure: failure,
       ),
     ],

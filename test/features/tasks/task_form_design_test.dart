@@ -102,17 +102,17 @@ void main() {
       await tester.tap(find.text('Choose a date'));
       await tester.pumpAndSettle();
       await confirmDatePicker(tester);
-      expect(find.text('Due Mon 12 Oct, end of day'), findsOneWidget);
+      expect(find.text('Mon 12 Oct'), findsOneWidget);
 
       await tapSwitch(tester, 'End of day');
       expect(switchValue(tester, 'End of day'), isFalse);
       expect(find.text('Time'), findsOneWidget);
       expect(find.text('09:00'), findsOneWidget);
-      expect(find.text('Due Mon 12 Oct, 09:00'), findsOneWidget);
+      expect(find.text('Mon 12 Oct, 09:00'), findsOneWidget);
 
       await tapSwitch(tester, 'End of day');
       expect(find.text('Time'), findsNothing);
-      expect(find.text('Due Mon 12 Oct, end of day'), findsOneWidget);
+      expect(find.text('Mon 12 Oct'), findsOneWidget);
 
       await tapSwitch(tester, 'End of day');
       await tester.tap(find.text('09:00'));
@@ -163,7 +163,7 @@ void main() {
       await scrollTo(tester, find.text('Ancient'));
       await tester.tap(find.text('Ancient'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Due Fri 5 Jan, end of day'));
+      await tester.tap(find.text('Fri 5 Jan'));
       await tester.pumpAndSettle();
       expect(dates.firsts.single, CivilDate(2024, 1, 5));
       await tester.pageBack();
@@ -174,7 +174,7 @@ void main() {
       await tester.tap(find.text('Recent'));
       await tester.pumpAndSettle();
       expect(find.text('Edit task'), findsOneWidget);
-      await tester.tap(find.text('Due Thu 1 Oct, end of day'));
+      await tester.tap(find.text('Thu 1 Oct'));
       await tester.pumpAndSettle();
       expect(dates.firsts.last, CivilDate(2025, 10, 12));
     }, variant: bothPlatforms);

@@ -62,6 +62,9 @@ String formatMinuteRange(int start, int end) =>
 /// [text] without the joiners of [formatMinuteRange], for a spoken label.
 String spokenText(String text) => text.replaceAll(_joiner, '');
 
+/// [text] with a [formatMinuteRange] read as "18:00 to 19:00".
+String spokenRange(String text) => text.replaceAll('$_joiner–$_joiner', ' to ');
+
 /// A running time as a clock: "4:07", "12:34", "1:02:03" (seconds, never
 /// negative). Shown with tabular figures.
 String formatClock(int seconds) {

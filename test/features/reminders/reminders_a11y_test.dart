@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +56,10 @@ Future<FakeReminderScheduler> _open(
   return fake;
 }
 
+String _lateLine() =>
+    '${ReminderCopy.when} '
+    '${defaultTargetPlatform == TargetPlatform.iOS ? ReminderCopy.iosLate : ReminderCopy.androidLate}';
+
 void main() {
   for (final scale in [1.0, 1.3, 2.0, 3.0]) {
     testWidgets('320 dp at text $scale: everything can be reached', (
@@ -65,11 +70,11 @@ void main() {
       for (final text in [
         ReminderCopy.toggle,
         ReminderCopy.taskNames,
-        ReminderCopy.late,
+        _lateLine(),
         ReminderCopy.offTitle,
         ReminderCopy.openSettings,
         ReminderCopy.allowAgain,
-        "Some reminders couldn't be scheduled. (SEM-NOTIF-002)",
+        "Reminders couldn't be updated. (SEM-NOTIF-002)",
       ]) {
         final found = find.text(text);
         await scrollTo(tester, found);

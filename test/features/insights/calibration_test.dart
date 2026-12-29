@@ -321,6 +321,7 @@ void main() {
         currentMinutes: 90,
         suggestedMinutes: 135,
         qualifyingCount: 4,
+        tookLonger: true,
       ),
     );
     await first.close();

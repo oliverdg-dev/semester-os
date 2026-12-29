@@ -81,7 +81,7 @@ void main() {
       await pumpToday(tester, h, settle: true);
       await tapAndSettle(tester, blockWidget(AppButtonKind.text, 'Details'));
       expect(find.text('Session'), findsOneWidget);
-      expect(find.text('Tue 13 Oct, 18:00 to 19:00'), findsOneWidget);
+      expect(find.text('Tue 13 Oct, 18:00\u2060–\u206019:00'), findsOneWidget);
     }, variant: bothPlatforms);
 
     testWidgets("Today's session rows", (tester) async {
@@ -100,7 +100,7 @@ void main() {
       await goToTab(tester, 'Plan');
       await tapAndSettle(tester, find.textContaining('18:00').first);
       expect(find.text('Session'), findsOneWidget);
-      expect(find.text('Tue 13 Oct, 18:00 to 19:00'), findsOneWidget);
+      expect(find.text('Tue 13 Oct, 18:00\u2060–\u206019:00'), findsOneWidget);
       await systemBack(tester);
       expect(find.text('Session'), findsNothing);
     }, variant: bothPlatforms);
@@ -122,8 +122,12 @@ void main() {
       await open(tester, h, id);
       expect(find.text('Essay'), findsWidgets);
       expect(find.text('Biology'), findsWidgets);
-      expect(find.text('Tue 13 Oct, 18:00 to 19:00'), findsOneWidget);
+      expect(find.text('Tue 13 Oct, 18:00\u2060–\u206019:00'), findsOneWidget);
       expect(find.text('1 h'), findsWidgets);
+      expect(
+        find.bySemanticsLabel('When, Tue 13 Oct, 18:00 to 19:00'),
+        findsOneWidget,
+      );
       expect(find.text('Planned'), findsWidgets);
       expect(actionsShown(), [
         'Start now',
@@ -298,7 +302,7 @@ void main() {
       await tapAndSettle(tester, action('Remove session'));
       expect(find.text('Remove this session?'), findsOneWidget);
       expect(
-        find.textContaining('Essay, Tue 13 Oct, 18:00 to 19:00.'),
+        find.textContaining('Essay, Tue 13 Oct, 18:00\u2060–\u206019:00.'),
         findsOneWidget,
       );
       await tapDialogButton(tester, 'Cancel');

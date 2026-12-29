@@ -113,16 +113,21 @@ void main() {
   }, variant: bothPlatforms);
 
   testWidgets('counts are singular and plural', (tester) async {
-    String task(int n) => TaskDeleteCopy.message(
+    String? task(int n, [int minutes = 0]) => TaskDeleteCopy.message(
       TaskDeletionImpact(
         sessionCount: n,
-        trackedMinutes: 0,
+        trackedMinutes: minutes,
         hasLiveSession: false,
       ),
     );
-    expect(task(0), 'This removes 0 study sessions and 0 m of tracked time.');
-    expect(task(1), 'This removes 1 study session and 0 m of tracked time.');
-    expect(task(2), 'This removes 2 study sessions and 0 m of tracked time.');
+    expect(task(0), isNull);
+    expect(task(1), 'This removes 1 study session.');
+    expect(task(2), 'This removes 2 study sessions.');
+    expect(task(0, 1), 'This removes 1 m of tracked time.');
+    expect(
+      task(1, 50),
+      'This removes 1 study session and 50 m of tracked time.',
+    );
     expect(SubjectDeleteCopy.taskCount(1), 'It has 1 task.');
     expect(SubjectDeleteCopy.taskCount(2), 'It has 2 tasks.');
   });

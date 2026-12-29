@@ -25,6 +25,7 @@ final class CalibrationSuggestion {
     required this.currentMinutes,
     required this.suggestedMinutes,
     required this.qualifyingCount,
+    required this.tookLonger,
   });
 
   final TaskType type;
@@ -33,6 +34,9 @@ final class CalibrationSuggestion {
   final int currentMinutes;
   final int suggestedMinutes;
   final int qualifyingCount;
+
+  /// The tracked total is above the estimates; else below.
+  final bool tookLonger;
 }
 
 /// The suggestion for [type], or null when there is none to make.
@@ -41,7 +45,8 @@ final class CalibrationSuggestion {
 /// least one tracked minute. Ratio = their tracked minutes / their estimates;
 /// suggestion = current default x ratio, to the nearest 5 (halves up), within
 /// the Settings range. Null below [calibrationMinTasks], while a dismissal
-/// holds, and when the result is the current default (nothing would change).
+/// holds, and when rounding leaves the default as it is or moves it the other
+/// way.
 CalibrationSuggestion? calibrationSuggestion(
   TaskType type,
   Iterable<TaskListItem> items, {
@@ -64,7 +69,9 @@ CalibrationSuggestion? calibrationSuggestion(
     estimated += i.task.estimatedMinutes;
   }
   final dismissed = state.dismissedAtCount;
+  // As estimated: nothing to learn, only rounding would change the default.
   if (count < calibrationMinTasks ||
+      tracked == estimated ||
       (dismissed != null && count < dismissed + calibrationMinTasks)) {
     return null;
   }
@@ -76,12 +83,16 @@ CalibrationSuggestion? calibrationSuggestion(
     AppLimits.defaultEstimateMinMinutes,
     AppLimits.defaultEstimateMaxMinutes,
   );
-  if (suggested == current) return null;
+  // Rounding must not turn "took longer" into a shorter default, or back.
+  if (suggested == current || (suggested > current) != (tracked > estimated)) {
+    return null;
+  }
   return CalibrationSuggestion(
     type: type,
     currentMinutes: current,
     suggestedMinutes: suggested,
     qualifyingCount: count,
+    tookLonger: tracked > estimated,
   );
 }
 

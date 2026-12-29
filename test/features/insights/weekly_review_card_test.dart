@@ -506,7 +506,7 @@ void main() {
       });
       // Tall enough that scrolling to the card leaves no button half under
       // the app bar.
-      await pumpHome(tester, h, width: 390, height: 1140);
+      await pumpHome(tester, h, width: 390, height: 1190);
       await tester.ensureVisible(find.text('Dismiss'));
       await tester.pumpAndSettle();
       final ios = debugDefaultTargetPlatformOverride == TargetPlatform.iOS;

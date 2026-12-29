@@ -34,7 +34,11 @@ class TodayNextAction extends ConsumerWidget {
     required this.today,
     required this.zone,
     required this.actions,
+    required this.hadTask,
   });
+
+  /// Whether a task was ever added, deleted ones included.
+  final bool hadTask;
 
   final NextAction action;
 
@@ -168,7 +172,9 @@ class TodayNextAction extends ConsumerWidget {
         ],
       ),
       NoTasksNext() => NextActionBlock(
-        headline: TodayCopy.noTasksHeadline,
+        headline: hadTask
+            ? TodayCopy.noOpenTasksHeadline
+            : TodayCopy.noTasksHeadline,
         supporting: TodayCopy.noTasksSupporting,
         primary: button(TodayCopy.quickAdd, () => showQuickAdd(context)),
       ),

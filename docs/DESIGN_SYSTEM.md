@@ -163,7 +163,7 @@ Cards are used only for the Today secondary slot, the proposal summary and the I
 | notEnoughTime | capacity | warning_amber | "Doesn't fit before its deadline" | proposal review | Add study time |
 | noAvailability | capacity | warning_amber | "No study times set" | proposal review | Add study time |
 | overloadedDay | capacity | view_day | "About 90 min over your daily limit" | planner day header | Review this day |
-| termOverload | capacity | warning_amber | "About 6 h more than your study time before Fri 14" | Today slot + proposal | Add study time · Review estimates · See what doesn't fit |
+| termOverload | capacity | warning_amber | "About 6 h of work is beyond your study time before Fri 14" | Today slot + proposal | Add study time · Review estimates · See what doesn't fit |
 | planNeedsAttention | attention | update | "Your plan needs attention" | Today/Plan banner | Update plan |
 | notificationsOff | attention | notifications off | "Notifications are off" | Settings > Reminders | Open system settings · Allow notifications |
 | backupReminder | info | backup | "Back up your semester" | Today slot | Back up now · Later |

@@ -196,15 +196,13 @@ void main() {
       );
     }, variant: bothPlatforms);
 
-    testWidgets('a task with no sessions says so in the same words', (
+    testWidgets('a task with no sessions has no line about what goes with it', (
       tester,
     ) async {
       await openTasks(tester);
       await rowAction(tester, name: 'Memory quiz', action: 'Delete');
-      expect(
-        find.text('This removes 0 study sessions and 0 m of tracked time.'),
-        findsOneWidget,
-      );
+      expect(find.text('Delete Memory quiz?'), findsOneWidget);
+      expect(find.textContaining('This removes'), findsNothing);
     }, variant: bothPlatforms);
 
     testWidgets('one session reads in the singular', (tester) async {

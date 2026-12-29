@@ -8,6 +8,7 @@ import '../../tasks/presentation/widgets/deadline_fields.dart'
 /// Copy of the Today next-action states (UX_FLOWS §3).
 abstract final class TodayCopy {
   static const noTasksHeadline = 'Add your first deadline';
+  static const noOpenTasksHeadline = 'Add your next deadline';
   static const noTasksSupporting = 'SemesterOS plans the rest.';
   static const quickAdd = 'Quick add';
   static const noSessionsHeadline = 'No sessions planned yet';

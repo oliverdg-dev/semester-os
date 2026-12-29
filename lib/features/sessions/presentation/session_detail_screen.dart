@@ -33,17 +33,17 @@ import '../domain/study_session.dart';
 import 'session_actions.dart';
 import 'session_copy.dart';
 
-/// "Tue 13 Oct, 16:00 to 17:00" in the student's zone (a session that crosses
-/// midnight names both days), by [sessionSpan].
+/// "Tue 13 Oct, 16:00–17:00" in the student's zone (a session that crosses
+/// midnight names both days, joined by "to"), by [sessionSpan].
 String sessionWhen(StudySession s, ZoneConverter zone) {
   final span = sessionSpan(s);
   final start = zone.fromInstant(span.start.millisecondsSinceEpoch);
   final end = zone.fromInstant(span.end.millisecondsSinceEpoch);
-  final endText = end.date == start.date
-      ? formatMinuteOfDay(end.minuteOfDay)
-      : '${formatCivilDate(end.date)} ${formatMinuteOfDay(end.minuteOfDay)}';
-  return '${formatCivilDate(start.date)}, '
-      '${formatMinuteOfDay(start.minuteOfDay)} to $endText';
+  final times = end.date == start.date
+      ? formatMinuteRange(start.minuteOfDay, end.minuteOfDay)
+      : '${formatMinuteOfDay(start.minuteOfDay)} to '
+            '${formatCivilDate(end.date)} ${formatMinuteOfDay(end.minuteOfDay)}';
+  return '${formatCivilDate(start.date)}, $times';
 }
 
 /// The detail of one session (UX_FLOWS §6 "Session detail"): the task, when,
@@ -258,6 +258,7 @@ class _DetailBody extends ConsumerWidget {
         ),
     ];
 
+    final today = zone.fromInstant(nowUtcMs).date;
     // Reasons explain a slot the planner chose and that is still ahead of the
     // student: not one already studied, finished or skipped.
     final task = item?.task;
@@ -326,7 +327,8 @@ class _DetailBody extends ConsumerWidget {
             child: WhyHere(
               key: ValueKey('why-${session.id}'),
               reasons: reasons,
-              subject: '$title, ${spokenText(when)}',
+              subject: '$title, ${spokenRange(when)}',
+              dueToday: task != null && !task.isOverdueOn(today),
             ),
           ),
         if (buttons.isNotEmpty)
@@ -437,7 +439,8 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     // Only the numeric values are the app's own words; a title or a subject
     // is read as typed.
-    final spoken = '$label, ${numeric ? spokenDurations(value) : value}';
+    final spoken =
+        '$label, ${numeric ? spokenDurations(spokenRange(value)) : value}';
     if (ios) {
       return GroupedRow(title: label, value: value, semanticLabel: spoken);
     }

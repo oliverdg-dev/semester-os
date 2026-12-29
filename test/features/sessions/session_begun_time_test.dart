@@ -82,7 +82,7 @@ void main() {
       Routes.sessionDetail(Routes.today),
       params: {'id': id},
     );
-    expect(find.text('Tue 13 Oct, 19:54 to 20:44'), findsOneWidget);
+    expect(find.text('Tue 13 Oct, 19:54\u2060–\u206020:44'), findsOneWidget);
     expect(find.textContaining('Wed 14 Oct'), findsNothing);
   }, variant: bothPlatforms);
 

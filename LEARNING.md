@@ -172,3 +172,6 @@ Lessons from earlier work on SemesterOS. Agents read this before starting and ad
 - 2026-12-25: A Scaffold keeps a removed FAB laid out while it animates out, and its snackbar rests on it meanwhile. To drop it at once, keep the same widget in the slot and let it build empty.
 - 2026-12-29: The property sweep's generator made no running, paused or set-aside sessions, so it held nothing about them. When a rule covers a new session state, add that state to `test/support/generator.dart` and compute it independently in `invariants.dart`.
 - 2026-12-29: `elapse()` in `today_ui.dart` pumps one second. A wake timer further off needs `step:` set to the same span, or the test asserts the screen before the timer fired.
+- 2026-12-29: Linux draws thin text paler than macOS, so `textContrastGuideline` fails there on correct colors. The app tests run on macOS in CI. Loading real fonts in a widget test does the same to later tests in that file: give such tests their own file.
+- 2026-12-29: Text joined so that it cannot wrap (`formatMinuteRange`) splits inside a word when its box is too narrow. Check every narrow container at text 2.0 with a real font when a label changes from spaces to joined text.
+- 2026-12-29: Two agents that log to the same file overwrite each other's results. Give each its own log folder.

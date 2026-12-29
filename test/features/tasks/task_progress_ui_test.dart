@@ -157,7 +157,7 @@ void main() {
         ),
       );
       expect(
-        find.text('Add your first deadline'),
+        find.text('Add your next deadline'),
         findsOneWidget,
         reason: 'only completed tasks left: nothing open',
       );
@@ -177,7 +177,9 @@ void main() {
           updates: {db.tasks},
         ),
       );
-      expect(find.text('Add your first deadline'), findsOneWidget);
+      // A deleted task still was one.
+      expect(find.text('Add your next deadline'), findsOneWidget);
+      expect(find.text('Add your first deadline'), findsNothing);
     }, variant: bothPlatforms);
 
     testWidgets('"Next deadlines" lists the five earliest open tasks, by '

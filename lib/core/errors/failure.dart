@@ -210,7 +210,7 @@ final class ReminderScheduleFailure extends Failure {
   @override
   String get code => 'SEM-NOTIF-002';
   @override
-  String get userMessage => "Some reminders couldn't be scheduled.";
+  String get userMessage => "Reminders couldn't be updated.";
 }
 
 /// The file is over 10 MB.

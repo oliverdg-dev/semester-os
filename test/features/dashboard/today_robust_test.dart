@@ -362,7 +362,7 @@ void main() {
       expect((await stored(tester, h, id)).status, SessionStatus.completed);
       await seed(tester, () => h.tasks.delete(task));
       await settleUi(tester);
-      expect(find.text('Add your first deadline'), findsOneWidget);
+      expect(find.text('Add your next deadline'), findsOneWidget);
       expect(find.text("Today's sessions"), findsNothing);
       expect(tester.takeException(), isNull);
     }, variant: bothPlatforms);
@@ -478,7 +478,7 @@ void main() {
       await seed(tester, () => h.tasks.complete(task));
       await _pump(tester, h);
       expect(find.text('Study now'), findsNothing);
-      expect(find.text('Add your first deadline'), findsOneWidget);
+      expect(find.text('Add your next deadline'), findsOneWidget);
     }, variant: bothPlatforms);
   });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:clock/clock.dart';
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,7 +35,7 @@ import '../../support/ui_helpers.dart' hide rowOf;
 /// The backup reminder on Today (E11, UX_FLOWS §3 and §10). "Now" is Tue 13
 /// Oct 2026, 15:00 in Manila.
 const _title = 'Back up your semester';
-const _message = 'Your data lives only on this device.';
+const _message = 'Keep a copy in case you lose this device.';
 const _backUp = 'Back up now';
 const _later = 'Later';
 const _overdue = '1 task is overdue';
@@ -90,6 +91,13 @@ Future<void> _savedAt(PlanHarness h, int days) => BackupRepository(
   h.db,
   clock: h.clock,
 ).markExported(h.now.subtract(Duration(days: days)).millisecondsSinceEpoch);
+
+/// The tasks were created a week ago.
+Future<void> age(PlanHarness h) => h.db.customUpdate(
+  'UPDATE tasks SET created_at = created_at - ?',
+  variables: [Variable(const Duration(days: 7).inMilliseconds)],
+  updates: {h.db.tasks},
+);
 
 Future<Map<String, Object?>> _settings(
   WidgetTester tester,
@@ -162,6 +170,10 @@ void main() {
 
     final task = await seed(tester, () => h.addTask('First'));
     appContainer(tester).read(planAttentionProvider.notifier).clear();
+    await settleUi(tester);
+    expect(_nudge, findsNothing, reason: 'not in the first week');
+
+    await seed(tester, () => age(h));
     await settleUi(tester);
     expect(_nudge, findsOneWidget);
 
@@ -317,7 +329,8 @@ void main() {
 
   testWidgets('a restore under an open Today updates it', (tester) async {
     final h = todayHarness();
-    final source = todayHarness();
+    // A semester older than the grace week.
+    final source = todayHarness(now: '2026-10-01 07:00');
     await seedEssay(tester, source);
     final document = await tester.runAsync(
       () => BackupRepository(source.db, clock: source.clock).read(),
@@ -486,10 +499,12 @@ void main() {
     final h = todayHarness();
     final db = h.db;
     await seedEssay(tester, h);
-    await tester.runAsync(
-      () =>
-          db.customStatement('UPDATE settings SET onboarding_completed_at = 1'),
-    );
+    await tester.runAsync(() async {
+      await db.customStatement(
+        'UPDATE settings SET onboarding_completed_at = 1',
+      );
+      await age(h);
+    });
     var now = h.now;
     setWindowSize(tester, 400);
     await tester.pumpWidget(
@@ -574,7 +589,7 @@ void main() {
     // Everything else has long been read.
     await settleUi(tester);
     expect(find.byType(NextActionBlock), findsNothing);
-    facts.add((lastExportAt: null, dismissedAt: null));
+    facts.add((lastExportAt: null, dismissedAt: null, firstTaskAt: null));
     var frames = 0;
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 16));

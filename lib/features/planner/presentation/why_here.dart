@@ -7,12 +7,20 @@ import 'plan_copy.dart';
 /// "Why here?" and the reasons it reveals, the same in the proposal review and
 /// in session detail (UX_FLOWS §6).
 class WhyHere extends StatefulWidget {
-  const WhyHere({super.key, required this.reasons, required this.subject});
+  const WhyHere({
+    super.key,
+    required this.reasons,
+    required this.subject,
+    this.dueToday = false,
+  });
 
   final List<sched.SessionReason> reasons;
 
   /// What a screen reader hears after "Why here?": the session asked about.
   final String subject;
+
+  /// See [PlanCopy.why].
+  final bool dueToday;
 
   @override
   State<WhyHere> createState() => _WhyHereState();
@@ -38,7 +46,7 @@ class _WhyHereState extends State<WhyHere> {
           child: AppButton.text(label: PlanCopy.whyHere, onPressed: _toggle),
         ),
       ),
-      if (_open) Text(PlanCopy.why(widget.reasons)),
+      if (_open) Text(PlanCopy.why(widget.reasons, dueToday: widget.dueToday)),
     ],
   );
 }

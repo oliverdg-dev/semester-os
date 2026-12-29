@@ -64,11 +64,11 @@ abstract final class InsightsCopy {
     TaskType.other => 'Other tasks',
   };
 
-  static String suggestion(CalibrationSuggestion s) {
-    final name = s.type == TaskType.other ? 'other tasks' : typePlural(s.type);
-    return 'Your $name usually take about '
-        '${minutes(s.suggestedMinutes)}. Use that for new ones?';
-  }
+  static String suggestion(CalibrationSuggestion s) =>
+      'Your last ${s.qualifyingCount} '
+      '${_typeNoun(s.type, s.qualifyingCount)} took '
+      '${s.tookLonger ? 'longer' : 'less time'} than estimated. '
+      'Start new ones at ${minutes(s.suggestedMinutes)}?';
 
   static String current(CalibrationSuggestion s) =>
       'New ones start at ${minutes(s.currentMinutes)} now. '

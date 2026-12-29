@@ -70,9 +70,12 @@ class _SlowRepository extends BackupRepository {
   final Future<void> Function() gate;
 
   @override
-  Future<void> restore(BackupDocument document) async {
+  Future<void> restore(
+    BackupDocument document, {
+    bool finishSetup = false,
+  }) async {
     await gate();
-    await super.restore(document);
+    await super.restore(document, finishSetup: finishSetup);
   }
 
   @override

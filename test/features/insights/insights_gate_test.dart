@@ -295,7 +295,9 @@ void main() {
       );
       expect(
         tester.getTopLeft(find.text(_sentence(1))).dy,
-        greaterThan(tester.getTopLeft(find.textContaining('usually take')).dy),
+        greaterThan(
+          tester.getTopLeft(find.textContaining('than estimated. Start')).dy,
+        ),
       );
       expect(find.text('All open work is planned.'), findsNothing);
       expect(find.textContaining('not planned yet.'), findsOneWidget);
@@ -510,10 +512,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.bySemanticsLabel(
-          'Lab report, Biology, Due Fri 9 Oct, end of day, '
-          'Overdue since Fri 9 Oct',
-        ),
+        find.bySemanticsLabel('Lab report, Biology, Overdue since Fri 9 Oct'),
         findsOneWidget,
       );
     }
@@ -578,7 +577,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    final question = find.textContaining('usually take');
+    final question = find.textContaining('than estimated. Start');
     expect(tester.getSemantics(question).flagsCollection.isHeader, isTrue);
     expect(
       tester.getTopLeft(find.text('Planned').first).dx,
@@ -1205,7 +1204,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.bySemanticsLabel(
-        'Poster, Due Fri 9 Oct, end of day, Overdue since Fri 9 Oct, '
+        'Poster, Overdue since Fri 9 Oct, '
         'Studied 45 minutes of 2 hours estimated, 1 of 2 done',
       ),
       findsOneWidget,

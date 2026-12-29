@@ -142,10 +142,12 @@ class TaskSummary extends StatelessWidget {
                   ),
                 ],
               ),
-            Text(
-              formatDue(task.deadline),
-              style: context.appText.numericSmall.copyWith(color: muted),
-            ),
+            // "Overdue since" names the date itself.
+            if (task.isCompleted || !overdue)
+              Text(
+                formatDue(task.deadline),
+                style: context.appText.numericSmall.copyWith(color: muted),
+              ),
             if (task.isCompleted)
               Text('Completed', style: theme.textTheme.bodySmall)
             else if (overdue)

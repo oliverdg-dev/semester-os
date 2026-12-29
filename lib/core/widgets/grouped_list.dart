@@ -183,6 +183,25 @@ class GroupedRow extends StatelessWidget {
 
   static const _valueShare = 0.6;
 
+  /// The width of the longest part of [value] that cannot break.
+  double _longestPart(BuildContext context, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: value,
+        style: DefaultTextStyle.of(context).style.merge(
+          MediaQuery.boldTextOf(context)
+              ? style.copyWith(fontWeight: FontWeight.bold)
+              : style,
+        ),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.minIntrinsicWidth;
+    painter.dispose();
+    return width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -194,54 +213,62 @@ class GroupedRow extends StatelessWidget {
       final titleStyle = text.iosBody.copyWith(
         color: tint ?? (tinted ? scheme.primary : scheme.onSurface),
       );
+      final valueStyle = text.iosBody.copyWith(
+        color: valuePlaceholder ? scheme.primary : scheme.onSurfaceVariant,
+      );
       body = LayoutBuilder(
-        builder: (context, constraints) => Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            if (leading != null) ...[leading!, const SizedBox(width: Space.md)],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(title!, style: titleStyle),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: Space.xs),
-                    Text(subtitle!, style: text.iosCaption),
+        builder: (context, constraints) {
+          final share = constraints.maxWidth * _valueShare;
+          // A time range (or a long word) wider than that would be split
+          // inside: it goes under the title instead.
+          final below =
+              value != null && _longestPart(context, valueStyle) > share;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: Space.md),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title!, style: titleStyle),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: Space.xs),
+                      Text(subtitle!, style: text.iosCaption),
+                    ],
+                    if (below) Text(value!, style: valueStyle),
                   ],
-                ],
-              ),
-            ),
-            if (value != null) ...[
-              const SizedBox(width: Space.md),
-              // The value takes the room it needs, up to 60% of the row, then
-              // wraps; the title wraps in what is left. Nothing is cut off.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: constraints.maxWidth * _valueShare,
                 ),
-                child: Text(
-                  value!,
-                  textAlign: TextAlign.end,
-                  style: text.iosBody.copyWith(
-                    color: valuePlaceholder
-                        ? scheme.primary
-                        : scheme.onSurfaceVariant,
+              ),
+              if (value != null && !below) ...[
+                const SizedBox(width: Space.md),
+                // The value takes the room it needs, up to 60% of the row, then
+                // wraps; the title wraps in what is left. Nothing is cut off.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: share),
+                  child: Text(
+                    value!,
+                    textAlign: TextAlign.end,
+                    style: valueStyle,
                   ),
                 ),
-              ),
+              ],
+              ?trailing,
+              if (chevron) ...[
+                const SizedBox(width: Space.sm),
+                Icon(
+                  CupertinoIcons.chevron_forward,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
             ],
-            ?trailing,
-            if (chevron) ...[
-              const SizedBox(width: Space.sm),
-              Icon(
-                CupertinoIcons.chevron_forward,
-                size: 18,
-                color: scheme.onSurfaceVariant,
-              ),
-            ],
-          ],
-        ),
+          );
+        },
       );
     }
     // One announcement for the whole tappable row: "Subject, No subject". The

@@ -116,6 +116,10 @@ abstract final class AppLimits {
   /// and how long "Later" keeps the reminder away (E11).
   static const backupNudgeDays = 30;
 
+  /// Calendar days after the first task was created before the first backup
+  /// reminder.
+  static const backupNudgeGraceDays = 7;
+
   // Reminders (UX_FLOWS §12).
   static const reminderLead = Duration(minutes: 10);
 

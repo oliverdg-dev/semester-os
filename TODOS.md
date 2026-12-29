@@ -299,26 +299,12 @@
 ## Android device pass (2026-12-24)
 
 - One frame of overlap between a snackbar and a page's FAB, with a screen reader on or right after a window resize. Accepted: a fix means measuring the bar during layout.
-- Insights says "Your open work fits in your study time." on the same screen as "1 task has 7 h 35 m of work not planned yet." The owner is asked whether to hide the first.
 - A set-aside session planned for tomorrow is listed today as "Planned · Pinned", with no sign of the minutes already studied.
-
-## Design audit (2026-12-25)
-
-Waiting for the owner (copy or a documented choice):
-- Delete dialog says "0 study sessions and 0 m of tracked time" for a task with none.
-- Review: "About 1 h 30 m more than your study time before Fri 16 Oct" is unclear; a day over the limit is listed under "Doesn't fit" even when everything fits.
-- Overdue rows repeat the date; the form deadline reads "Due Fri 16 Oct, end of day" above an "End of day" switch.
-- Session detail shows "18:00 to 19:00", the lists "18:00–19:00".
-- Setup says "Welcome" above "Welcome to SemesterOS".
-- Skip is red in the "More" menu and plain elsewhere.
 
 ## Repo audit (2026-12-25)
 
 Waiting for the owner:
-- "Overdue" means past the deadline time in the plan review and from the next day elsewhere. Recommended: "Past its deadline, so it goes first" in the review.
 - After "Study now" inside a planned session, the part before it shows as slipped by on Today, even when it is a few minutes of the same task. The banner did this before; Today now agrees.
-
-- Today can show two buttons that do the same thing: "Re-plan" and, in the banner below, "Update plan". Recommended: leave the button out of the banner while the block above offers "Re-plan".
 
 Noted by QA:
 - A clock set back to before the last Accept can raise the banner once, when that plan had no sessions. Closing the review clears it.
@@ -328,13 +314,8 @@ Noted by QA:
 ## Phase 7 follow-ups (2026-12-23)
 
 - `flutter_file_dialog` applies the Kotlin Gradle plugin itself; a future Flutter will refuse to build with it (warning in every Android build).
-- "Everything stays on this device" (first setup page, About) and "Your data lives only on this device" (backup reminder) leave out that the phone's own Google or iCloud backup may copy the database, as the README says (owner: copy, for example "SemesterOS sends your data nowhere." and "Keep a copy in case you lose this device.").
-- Reminders: the screen does not say when they come ("10 minutes before" is only in the permission question). Backup: the screen does not say that the data lives only on this device (owner: copy).
-- Reminders on Android: an inexact alarm set hours ahead has a delivery window of 1 hour (measured with `dumpsys alarm` on API 35), so a reminder can arrive after its session started. Owner decision: a 10-minute window through our own Android code (check first whether it needs a permission), or copy that says "up to an hour late".
-- Reminders: SEM-NOTIF-002 says "Some reminders couldn't be scheduled." also when cancelling failed, which is untrue there (owner: copy, for example "Reminders couldn't be updated.").
+- Reminders on Android: an inexact alarm set hours ahead has a delivery window of 1 hour (measured with `dumpsys alarm` on API 35), so a reminder can arrive after its session started. The screen now says so; a 10-minute window through our own Android code is still possible (check first whether it needs a permission).
 - Reminders: check on physical devices and a release build (icon, lock screen, doze, Android 12 and older, 50 pending, zone change).
-- Today says "Add your first deadline" also when every task is completed; "Add your next deadline" would be true (owner: copy).
-- Backup reminder: a grace period (7 days after the first task) so it does not follow a new student's first plan at once (owner decision).
 - Backup: the title of the replace question cuts long words ("everything", "Replace") from text 2.0 at 320 dp, and at 3.0 on 360 and 390 dp Android phones. A smaller dialog title at large text, or shorter words (owner: copy).
 - Backup: text over 10 MB (about 2,000 tasks with the longest descriptions) cannot be exported and shows SEM-BACKUP-020, which reads like a bug. It needs its own sentence (owner: copy).
 - Backup: a file with tens of thousands of rows is accepted but slow: 8,000 tasks with 8,000 milestones take 4 s to list (no index on `milestones.task_id`), 40,000 missed sessions take 14 s on Today (`unresolvedMissed`). Far beyond real use.
@@ -343,7 +324,6 @@ Noted by QA:
 - Import: an unpinned session more than 55 days ahead and past its deadline keeps the "deadline changed" banner until its date is within 55 days, because no plan reaches that far to replace it. It takes a clock set back or imported data. An import clears the stored reasons, so nothing shows right after it; a later change to that task still does.
 - Decide whether to refresh the database backup regularly. Today it is written only before a database upgrade, so "Restore from a backup" (which shows its date) can be months old.
 - Import: the Android plugin copies the whole picked file to the cache before the app can refuse it as too large. A very large pick takes that space for a moment.
-- Import: there is no way to import from the first setup screens; a new phone has to skip or finish setup first (owner: an "I have a backup" link?).
 
 ## Daily limit and midnight (2026-12-23)
 

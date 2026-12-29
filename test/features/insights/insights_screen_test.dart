@@ -12,9 +12,11 @@ import 'package:semester_os/core/time/clock_provider.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/core/widgets/adaptive_shell.dart';
 import 'package:semester_os/core/widgets/app_button.dart';
+import 'package:semester_os/core/widgets/grouped_list.dart';
 import 'package:semester_os/features/insights/application/insights_providers.dart';
 import 'package:semester_os/features/insights/data/calibration_repository.dart';
 import 'package:semester_os/features/insights/domain/estimate_calibration.dart';
+import 'package:semester_os/features/insights/presentation/widgets/insight_sections.dart';
 import 'package:semester_os/features/subjects/domain/subject.dart';
 import 'package:semester_os/features/tasks/presentation/task_form_screen.dart';
 import 'package:semester_scheduler/semester_scheduler.dart'
@@ -28,8 +30,8 @@ import '../../support/ui_helpers.dart' hide bothPlatforms;
 const emptyHeadline = 'Insights appear after your first studied session';
 // The duration is held together with no-break spaces.
 const question =
-    'Your Assignments usually take about 2\u00a0h\u00a045\u00a0m. '
-    'Use that for new ones?';
+    'Your last 3 assignments took longer than estimated. '
+    'Start new ones at 2\u00a0h\u00a045\u00a0m?';
 
 class _Counting extends CalibrationRepository {
   _Counting(PlanHarness h)
@@ -167,11 +169,9 @@ void main() {
       find.text(nb('1 task has 15 m of work not planned yet.')),
       findsOneWidget,
     );
-    expect(
-      find.text(nb('Your open work fits in your study time.')),
-      findsOneWidget,
-    );
-    expect(find.textContaining('usually take'), findsNothing);
+    // Not beside work that is still unplanned.
+    expect(find.textContaining('fits in your study time'), findsNothing);
+    expect(find.textContaining('than estimated. Start'), findsNothing);
   }, variant: bothPlatforms);
 
   testWidgets('daily values are behind one tap, as text', (tester) async {
@@ -484,11 +484,56 @@ void main() {
       flaky.heal();
       await tester.tap(find.text(nb('Retry')));
       await tester.pumpAndSettle();
-      expect(
-        find.text(nb('Your open work fits in your study time.')),
-        findsOneWidget,
-      );
+      // Recovered; the essay has unplanned work, so "fits" stays hidden.
+      expect(find.textContaining('unknown right now'), findsNothing);
+      expect(find.textContaining('fits in your study time'), findsNothing);
+      expect(find.text(nb('Retry')), findsNothing);
     });
+
+    testWidgets('a hidden line leaves no row, and Retry hands its focus on', (
+      tester,
+    ) async {
+      // Tall enough that the last section is built.
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 2400);
+      addTearDown(tester.view.reset);
+      final flaky = Flaky();
+      await show(
+        tester,
+        () => flaky.future(
+          () async =>
+              const CapacitySummary(availableMinutes: 60, requiredMinutes: 60),
+        ),
+      );
+      // The provider's own second try.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      final section = find.byType(UnplannedSection);
+      int rows() => tester
+          .widgetList(
+            find.descendant(
+              of: section,
+              matching: find.byType(
+                defaultTargetPlatform == TargetPlatform.iOS
+                    ? GroupedRow
+                    : Divider,
+              ),
+            ),
+          )
+          .length;
+      final before = rows();
+      final retry = tester.element(find.text(nb('Retry')));
+      Focus.of(retry).requestFocus();
+      await tester.pump();
+      flaky.heal();
+      await tester.tap(find.text(nb('Retry')));
+      await tester.pumpAndSettle();
+      expect(rows(), before - 1);
+      expect(
+        Focus.of(tester.element(find.text(nb('Open Plan')))).hasPrimaryFocus,
+        isTrue,
+      );
+    }, variant: bothPlatforms);
 
     testWidgets('Open Plan goes to the Plan tab', (tester) async {
       await show(tester, () async => null);
@@ -568,7 +613,7 @@ void main() {
       );
       expect(find.text(nb('Use 2 h 45 m')), findsOneWidget);
       expect(find.text(nb('Not now')), findsOneWidget);
-      expect(find.textContaining('usually take'), findsOneWidget);
+      expect(find.textContaining('than estimated. Start'), findsOneWidget);
 
       tester.takeAnnouncements();
       await tester.tap(find.text(nb('Use 2 h 45 m')));
@@ -577,8 +622,8 @@ void main() {
       expect(find.text(nb(done)), findsOneWidget);
       expect(find.text(nb(question)), findsNothing);
       // The next type takes its turn, still one at a time.
-      expect(find.textContaining('usually take'), findsOneWidget);
-      expect(find.textContaining('Your Readings'), findsOneWidget);
+      expect(find.textContaining('than estimated. Start'), findsOneWidget);
+      expect(find.textContaining('Your last 3 readings'), findsOneWidget);
       expect(await defaultFor(tester, h, TaskType.assignment), 165);
       final tasks = await tester.runAsync(h.tasks.listAll);
       expect(
@@ -641,7 +686,11 @@ void main() {
         tester,
         () => h.db.transaction(() => finishedTasks(h, 1, date: '2026-10-10')),
       );
-      expect(find.text(nb(question)), findsOneWidget);
+      // The count is the real sample size by now.
+      expect(
+        find.text(nb(question.replaceFirst('last 3', 'last 6'))),
+        findsOneWidget,
+      );
       // The old answer goes: it no longer holds.
       expect(find.textContaining('asking again'), findsNothing);
     });
@@ -778,7 +827,7 @@ void main() {
 
     testWidgets('work stops fitting with the clock alone', (tester) async {
       final h = await tonight(tester);
-      expect(find.text(nb(fits)), findsOneWidget);
+      expect(find.textContaining('is beyond your study time'), findsNothing);
       await wait(tester, h, 20); // 20:00, one hour of study time left
       expect(find.text(nb(fits)), findsNothing);
       expect(find.textContaining('is beyond your study time'), findsOneWidget);
@@ -832,10 +881,7 @@ void main() {
         await h.tasks.complete(other.id);
       }, now: later);
       await pumpInsights(tester, h);
-      expect(
-        find.text(nb('Your open work fits in your study time.')),
-        findsOneWidget,
-      );
+      expect(find.textContaining('is beyond your study time'), findsNothing);
       await goToTab(tester, 'Plan');
       h.advance(const Duration(hours: 3));
       await goToTab(tester, 'Insights');

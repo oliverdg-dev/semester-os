@@ -11,6 +11,7 @@ import '../../../core/database/db_guard.dart';
 import '../../../core/database/repository_support.dart';
 import '../../../core/domain/statuses.dart';
 import '../../../core/errors/failure.dart';
+import '../../onboarding/domain/onboarding.dart';
 import '../../planner/data/attention_store.dart';
 import '../../sessions/data/study_session_repository.dart';
 import '../../sessions/domain/session_timing.dart';
@@ -77,16 +78,21 @@ class BackupRepository {
   /// The two facts about this device in `settings` stay. Any failed write is
   /// [BackupRestoreFailure] (SEM-BACKUP-014); corruption passes through to the
   /// recovery screen.
-  Future<void> restore(BackupDocument document) async {
+  /// [finishSetup], for an import from the first setup page: a file that says
+  /// setup was never finished must not send the student back to it.
+  Future<void> restore(
+    BackupDocument document, {
+    bool finishSetup = false,
+  }) async {
     try {
-      await _db.transaction(() => _replace(document));
+      await _db.transaction(() => _replace(document, finishSetup));
     } on Object catch (error, stack) {
       if (DbGuard.isCorruption(error)) rethrow;
       Error.throwWithStackTrace(const BackupRestoreFailure(), stack);
     }
   }
 
-  Future<void> _replace(BackupDocument d) async {
+  Future<void> _replace(BackupDocument d, bool finishSetup) async {
     // Children first (foreign keys). Soft-deleted rows go too.
     for (final TableInfo<Table, Object?> table in [
       _db.attentionReasons,
@@ -196,6 +202,10 @@ class BackupRepository {
       ]);
     });
     final s = d.settings;
+    final mark = OnboardingMark.decode(s.onboardingCompletedAt);
+    final setupDone =
+        finishSetup &&
+        (mark == OnboardingMark.notStarted || mark == OnboardingMark.started);
     // An upsert, so a missing row is made again; the columns not named here
     // (last export, nudge dismissal) keep this device's values.
     await _db
@@ -219,7 +229,11 @@ class BackupRepository {
             significantDiffPct: Value(s.significantDiffPct),
             significantDiffMinutes: Value(s.significantDiffMinutes),
             examRevisionDays: Value(s.examRevisionDays),
-            onboardingCompletedAt: Value(s.onboardingCompletedAt),
+            onboardingCompletedAt: Value(
+              setupDone
+                  ? OnboardingMark.encode(OnboardingMark.done, nowMs(_clock))
+                  : s.onboardingCompletedAt,
+            ),
             updatedAt: Value(s.updatedAt),
           ),
         );
@@ -238,17 +252,26 @@ class BackupRepository {
         (rows) => rows.isEmpty ? null : rows.single.lastSuccessfulExportAt,
       );
 
-  /// What the backup reminder on Today reads.
-  Stream<BackupNudgeFacts> watchNudgeFacts() =>
-      (_db.select(_db.settings)..where((s) => s.id.equals(1))).watch().map((
-        rows,
-      ) {
-        final row = rows.isEmpty ? null : rows.single;
-        return (
-          lastExportAt: row?.lastSuccessfulExportAt,
-          dismissedAt: row?.backupNudgeDismissedAt,
-        );
-      });
+  /// What the backup reminder on Today reads (and whether there ever was a
+  /// task).
+  Stream<BackupNudgeFacts> watchNudgeFacts() => _db
+      .customSelect(
+        // scan:allow-deleted: a deleted task still says when the student
+        // started.
+        'SELECT '
+        '(SELECT last_successful_export_at FROM settings WHERE id = 1) AS e, '
+        '(SELECT backup_nudge_dismissed_at FROM settings WHERE id = 1) AS d, '
+        '(SELECT MIN(created_at) FROM tasks) AS t',
+        readsFrom: {_db.settings, _db.tasks},
+      )
+      .watchSingle()
+      .map(
+        (row) => (
+          lastExportAt: row.read<int?>('e'),
+          dismissedAt: row.read<int?>('d'),
+          firstTaskAt: row.read<int?>('t'),
+        ),
+      );
 
   /// "Later" on the backup reminder. A fact about this device, like
   /// [markExported].

@@ -278,8 +278,18 @@ abstract final class PlanCopy {
   }
 
   /// "Due in 2 days · High priority": the first two reasons of the engine.
-  static String why(List<sched.SessionReason> reasons) {
-    final lines = [for (final r in reasons.take(2)) _reason(r)];
+  /// [dueToday]: the task's due day is not over yet, so it is not called
+  /// overdue.
+  static String why(
+    List<sched.SessionReason> reasons, {
+    bool dueToday = false,
+  }) {
+    final lines = [
+      for (final r in reasons.take(2))
+        dueToday && r is sched.OverdueReason
+            ? 'Past its deadline, so it goes first'
+            : _reason(r),
+    ];
     return lines.isEmpty ? 'Fits your study times' : lines.join(' · ');
   }
 
@@ -340,7 +350,7 @@ abstract final class PlanCopy {
     CivilDate? termEnd,
   }) => switch (warning) {
     sched.TermOverload(:final minutesShort) =>
-      'About ${formatMinutes(minutesShort)} more than your study time'
+      'About ${formatMinutes(minutesShort)} of work is beyond your study time'
           '${termEnd == null ? '' : ' before ${formatCivilDate(termEnd)}'}',
     sched.OverloadedDay(:final minutesOver) =>
       'About ${formatMinutes(minutesOver)} over your daily limit',

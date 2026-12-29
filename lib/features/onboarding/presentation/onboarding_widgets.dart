@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
@@ -10,6 +11,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../../core/widgets/window_controls.dart';
 import '../domain/onboarding.dart';
 import 'onboarding_copy.dart';
 
@@ -29,8 +31,10 @@ class OnboardingIntro extends StatelessWidget {
     required this.headline,
     this.body,
     required this.step,
+    this.namesRoute = false,
   });
 
+  final bool namesRoute;
   final String headline;
   final String? body;
   final int step;
@@ -45,6 +49,8 @@ class OnboardingIntro extends StatelessWidget {
         children: [
           Semantics(
             header: true,
+            // With no bar title, the headline also names the route.
+            namesRoute: namesRoute ? true : null,
             child: Text(headline, style: theme.textTheme.headlineSmall),
           ),
           if (body != null) ...[
@@ -67,20 +73,38 @@ class OnboardingIntro extends StatelessWidget {
 /// One step's page: the navigation bar (Back on iOS and Android, from the
 /// route) and the scrolling form content.
 class OnboardingPage extends StatelessWidget {
-  const OnboardingPage({
-    super.key,
-    required this.title,
-    required this.children,
-  });
+  const OnboardingPage({super.key, this.title, required this.children});
 
-  final String title;
+  /// Null for the first page, which has no bar.
+  final String? title;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => DetailScaffold(
-    title: title,
-    body: FormPage(children: children),
-  );
+  Widget build(BuildContext context) {
+    if (title case final title?) {
+      return DetailScaffold(
+        title: title,
+        body: FormPage(children: children),
+      );
+    }
+    // What the bar did besides: the status bar's icons, and room under an
+    // iPad's window controls. FormPage keeps clear of the system insets.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: Theme.of(context).brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        body: Padding(
+          padding: EdgeInsets.only(
+            top: windowControlsInset(context) > 0
+                ? Space.windowControlsBottom
+                : 0,
+          ),
+          child: FormPage(children: children),
+        ),
+      ),
+    );
+  }
 }
 
 /// The buttons at the end of a step: the one primary action, an optional text
@@ -95,7 +119,13 @@ class OnboardingActions extends StatelessWidget {
     this.onSecondary,
     this.failure,
     this.step,
+    this.tertiaryLabel,
+    this.onTertiary,
   });
+
+  /// A second text action, under the first.
+  final String? tertiaryLabel;
+  final VoidCallback? onTertiary;
 
   /// Said above the buttons, for a page with no [OnboardingIntro].
   final int? step;
@@ -147,6 +177,13 @@ class OnboardingActions extends StatelessWidget {
                   flush: false,
                 ),
               ],
+              if (tertiaryLabel != null)
+                AppButton.text(
+                  label: tertiaryLabel!,
+                  onPressed: onTertiary,
+                  expand: true,
+                  flush: false,
+                ),
             ],
           ),
         ),

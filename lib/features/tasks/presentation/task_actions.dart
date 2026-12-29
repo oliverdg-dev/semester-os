@@ -14,11 +14,16 @@ import 'task_form_copy.dart';
 /// Copy for deleting a task (docs/UX_FLOWS.md §4).
 abstract final class TaskDeleteCopy {
   static String title(String task) => 'Delete $task?';
-  static String message(TaskDeletionImpact impact) {
+
+  /// Null when nothing goes with the task.
+  static String? message(TaskDeletionImpact impact) {
     final n = impact.sessionCount;
-    final sessions = n == 1 ? '1 study session' : '$n study sessions';
-    return 'This removes $sessions and '
-        '${formatMinutes(impact.trackedMinutes)} of tracked time.';
+    final parts = [
+      if (n > 0) n == 1 ? '1 study session' : '$n study sessions',
+      if (impact.trackedMinutes > 0)
+        '${formatMinutes(impact.trackedMinutes)} of tracked time',
+    ];
+    return parts.isEmpty ? null : 'This removes ${parts.join(' and ')}.';
   }
 
   static const confirm = 'Delete';
@@ -69,11 +74,12 @@ Future<void> deleteTaskFlow(
       await showNoticeDialog(context, message: TaskDeleteCopy.liveSession);
       return;
     }
+    final message = TaskDeleteCopy.message(impact);
     final ok = await showConfirmDialog(
       context,
       title: TaskDeleteCopy.title(task.title),
-      message: TaskDeleteCopy.message(impact),
-      spokenMessage: spokenDurations(TaskDeleteCopy.message(impact)),
+      message: message,
+      spokenMessage: message == null ? null : spokenDurations(message),
       confirmLabel: TaskDeleteCopy.confirm,
     );
     if (!ok || !context.mounted) return;

@@ -40,5 +40,5 @@ Status: initial catalogue from Phase 0 (2026-10-12). Codes are added as features
 | SEM-BACKUP-020 | export | "Backup couldn't be created." | serialized backup failed validation (bug), or the database could not be read | Report with diagnostics |
 | SEM-BACKUP-021 | export | "Couldn't save the file." | save dialog or file write failed | Choose another location |
 | SEM-NOTIF-001 | reminders | "Notifications are off. You can turn them on in system settings." | permission denied or taken away. A state, not a failure: no `Failure` class and nothing logged; Settings > Reminders shows it as a banner titled "Notifications are off" | Allow notifications in system settings |
-| SEM-NOTIF-002 | reminders | "Some reminders couldn't be scheduled." | platform scheduling failure; shown in Settings > Reminders only, never as an interruption | Reopen the app; reminders are re-planned |
+| SEM-NOTIF-002 | reminders | "Reminders couldn't be updated." | platform scheduling failure; shown in Settings > Reminders only, never as an interruption | Reopen the app; reminders are re-planned |
 | SEM-APP-001 | any screen | "Something went wrong on this screen." | unexpected exception (caught by global handler) | Retry or Go to Today; report with diagnostics |

@@ -290,13 +290,19 @@ class _TodayBody extends ConsumerWidget {
     final block = TodayNextAction(
       action: action,
       tasks: tasks,
+      // Deleted tasks count: only a new student adds a "first" deadline.
+      hadTask: tasks.isNotEmpty || backup?.firstTaskAt != null,
       studiedTodayMinutes: progress.studiedMinutes,
       today: today,
       zone: zone,
       actions: actions,
     );
     final bannerView = switch (banner) {
-      TodayBanner.planAttention => PlanAttentionBanner(nowUtcMs: nowMs),
+      // One way to re-plan: not twice on one screen.
+      TodayBanner.planAttention => PlanAttentionBanner(
+        nowUtcMs: nowMs,
+        withAction: action is! WelcomeBackNext && action is! SlippedNext,
+      ),
       TodayBanner.overdue => Padding(
         padding: const EdgeInsets.only(top: Space.lg),
         child: AttentionBanner(

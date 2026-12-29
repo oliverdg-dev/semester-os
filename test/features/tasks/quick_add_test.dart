@@ -312,7 +312,7 @@ void main() {
 
       expect(find.text('New task'), findsOneWidget);
       expect(titleText(tester), 'Group project');
-      expect(find.text('Due Mon 12 Oct, end of day'), findsOneWidget);
+      expect(find.text('Mon 12 Oct'), findsOneWidget);
       expect(find.text('Project'), findsOneWidget);
       expect(find.text('360'), findsOneWidget, reason: 'the Project default');
       expect(await taskCount(tester, db), 0, reason: 'nothing saved yet');

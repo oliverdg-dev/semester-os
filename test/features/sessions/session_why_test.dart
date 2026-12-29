@@ -9,7 +9,12 @@ import 'package:semester_os/features/sessions/domain/study_session.dart';
 import 'package:semester_os/features/sessions/presentation/session_detail_screen.dart';
 import 'package:semester_os/features/tasks/domain/task.dart';
 import 'package:semester_scheduler/semester_scheduler.dart'
-    show DeadlineSoonReason, HighPriorityReason, SessionReason, TaskType;
+    show
+        DeadlineSoonReason,
+        HighPriorityReason,
+        OverdueReason,
+        SessionReason,
+        TaskType;
 
 import '../../support/plan_harness.dart';
 import '../../support/session_ui.dart';
@@ -83,6 +88,42 @@ void main() {
     await tapAndSettle(tester, whyHere);
     expect(find.text(text), findsNothing);
   }, variant: bothPlatforms);
+
+  for (final (days, text) in [
+    (0, 'Past its deadline, so it goes first'),
+    (1, 'Overdue, so it goes first'),
+  ]) {
+    testWidgets('a task past its time, $days days after: "$text"', (
+      tester,
+    ) async {
+      final h = todayHarness();
+      final taskId = await seedEssay(tester, h);
+      final id = await seed(tester, () async {
+        final task = await h.tasks.update(
+          taskId,
+          TaskInput(
+            title: 'Essay',
+            type: TaskType.assignment,
+            deadline: CivilDateTime(CivilDate.parse('2026-10-13'), 9 * 60),
+            estimatedMinutes: 120,
+          ),
+        );
+        final session = await h.sessions.create(
+          NewStudySession(
+            taskId: taskId,
+            plannedStart: h.instant('2026-10-14', 18),
+            plannedEnd: h.instant('2026-10-14', 19),
+            reasons: encodeReasons(const [OverdueReason()], task),
+          ),
+        );
+        return session.id;
+      });
+      h.advance(Duration(days: days));
+      await open(tester, h, id);
+      await reveal(tester);
+      expect(find.text(text), findsOneWidget);
+    }, variant: bothPlatforms);
+  }
 
   testWidgets('only the due date for damaged reasons', (tester) async {
     final h = todayHarness();

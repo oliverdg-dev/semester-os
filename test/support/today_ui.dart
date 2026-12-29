@@ -75,7 +75,17 @@ Future<void> pumpToday(
   await tester.runAsync(() => clearAttention(h.db));
   // And that was backed up today, so no backup reminder (its own tests ask
   // for it with [backedUp] false).
-  if (backedUp) await noteBackup(tester, h.db, (clock ?? h.clock).now());
+  if (backedUp) {
+    await noteBackup(tester, h.db, (clock ?? h.clock).now());
+  } else {
+    // A test of the reminder is past its first week.
+    await tester.runAsync(
+      () => h.db.customStatement(
+        'UPDATE tasks SET created_at = created_at - ?',
+        [const Duration(days: 7).inMilliseconds],
+      ),
+    );
+  }
   await pumpApp(
     tester,
     width: width,

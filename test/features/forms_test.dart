@@ -231,7 +231,7 @@ void main() {
       await tester.tap(find.text('Choose a date'));
       await tester.pumpAndSettle();
       await confirmDatePicker(tester);
-      expect(find.text('Due Mon 12 Oct, end of day'), findsOneWidget);
+      expect(find.text('Mon 12 Oct'), findsOneWidget);
       await tapSave(tester);
 
       expect(find.text('Task added.'), findsOneWidget);
@@ -356,7 +356,7 @@ void main() {
       await tapSave(tester);
       expect(find.text('Use 200 characters or fewer.'), findsOneWidget);
       expect(_text(tester, 0), 't' * 201);
-      expect(find.text('Due Mon 12 Oct, end of day'), findsOneWidget);
+      expect(find.text('Mon 12 Oct'), findsOneWidget);
 
       await typeInto(tester, 0, 't' * 200);
       await tapSave(tester);
@@ -372,7 +372,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Edit task'), findsOneWidget);
       expect(_text(tester, 0), 'Midterm exam');
-      expect(find.text('Due Wed 21 Oct, 09:00'), findsOneWidget);
+      expect(find.text('Wed 21 Oct, 09:00'), findsOneWidget);
       expect(find.text('Exam'), findsOneWidget);
       expect(find.text('Calculus II'), findsOneWidget);
 

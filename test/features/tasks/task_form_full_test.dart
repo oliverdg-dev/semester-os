@@ -921,7 +921,7 @@ void main() {
       expect(fieldText(tester, 0), 'Lab');
       expect(find.text('Calculus II'), findsOneWidget);
       expect(find.text('Exam'), findsOneWidget);
-      expect(find.text('Due Mon 12 Oct, 09:00'), findsOneWidget);
+      expect(find.text('Mon 12 Oct, 09:00'), findsOneWidget);
       expect(fieldText(tester, 1), '95');
       expect(fieldText(tester, 2), '15');
       expect(fieldText(tester, 3), 'Bring a calculator');
@@ -980,7 +980,7 @@ void main() {
       await tester.tap(find.text('More options'));
       await tester.pumpAndSettle();
       expect(fieldText(tester, 0), 'Seminar prep');
-      expect(find.text('Due Mon 12 Oct, 09:00'), findsOneWidget);
+      expect(find.text('Mon 12 Oct, 09:00'), findsOneWidget);
       expect(find.text('Reading'), findsOneWidget);
       expect(fieldText(tester, 1), '60');
     }, variant: bothPlatforms);

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
+import '../../../core/config/app_limits.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/widgets/adaptive_dialogs.dart';
 import '../../../core/widgets/attention_banner.dart';
@@ -21,7 +22,12 @@ abstract final class ReminderCopy {
   static const title = 'Reminders';
   static const toggle = 'Session reminders';
   static const taskNames = 'Show task names in notifications';
-  static const late = 'Reminders may arrive a little late.';
+  static final when =
+      'You get a reminder ${AppLimits.reminderLead.inMinutes} minutes before '
+      'each study session.';
+  static const androidLate =
+      'On Android, reminders can arrive up to an hour late.';
+  static const iosLate = 'Reminders may arrive a little late.';
   static const prePrompt =
       'SemesterOS can remind you 10 minutes before each study session. '
       'Allow notifications?';
@@ -144,7 +150,10 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
               ),
           ] else ...[
             if (ios)
-              GroupedSection(footer: ReminderCopy.late, children: switches)
+              GroupedSection(
+                footer: '${ReminderCopy.when} ${ReminderCopy.iosLate}',
+                children: switches,
+              )
             else
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: gutter),
@@ -152,7 +161,10 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ...switches,
-                    Text(ReminderCopy.late, style: theme.textTheme.bodySmall),
+                    Text(
+                      '${ReminderCopy.when} ${ReminderCopy.androidLate}',
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),

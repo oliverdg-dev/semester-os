@@ -140,7 +140,7 @@ void main() {
       // Top and bottom of each section, in order. This week is behind, so
       // the unplanned section leads.
       for (final mark in [
-        'usually take',
+        'than estimated. Start',
         'Not now',
         'Not planned yet',
         'beyond your study time',

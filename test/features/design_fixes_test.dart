@@ -555,13 +555,15 @@ void main() {
                     find.widgetWithText(CupertinoActionSheetAction, 'Skip'),
                   )
                   .isDestructiveAction,
-              isTrue,
+              isFalse,
             );
           } else {
             final text = tester.widget<Text>(find.text('Skip'));
             expect(
-              text.style!.color,
-              Theme.of(tester.element(find.text('Skip'))).colorScheme.error,
+              text.style?.color,
+              isNot(
+                Theme.of(tester.element(find.text('Skip'))).colorScheme.error,
+              ),
             );
           }
           await tapAndSettle(tester, find.text('Skip'));

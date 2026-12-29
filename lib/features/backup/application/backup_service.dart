@@ -34,8 +34,8 @@ class BackupService {
   Future<BackupDocument?> pick() => _gateway.pick(_decode);
 
   /// Replaces all data with [document] ([BackupRepository.restore]).
-  Future<void> restore(BackupDocument document) =>
-      _repository.restore(document);
+  Future<void> restore(BackupDocument document, {bool finishSetup = false}) =>
+      _repository.restore(document, finishSetup: finishSetup);
 
   /// Throws the export's or the dialog's failure. [stillWanted] is asked before
   /// the dialog opens: it must not open for a page the student already left.

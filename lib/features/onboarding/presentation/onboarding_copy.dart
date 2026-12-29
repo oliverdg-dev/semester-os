@@ -4,13 +4,13 @@ import '../../../core/time/civil_format.dart';
 /// Copy of first-run onboarding (UX_FLOWS §2).
 abstract final class OnboardingCopy {
   // Welcome.
-  static const welcomeTitle = 'Welcome';
   static const welcomeHeadline = 'Welcome to SemesterOS';
   static const welcomeBody =
-      'SemesterOS plans your study time around your deadlines. Everything '
-      'stays on this device.';
+      'SemesterOS plans your study time around your deadlines. SemesterOS '
+      'sends your data nowhere.';
   static const getStarted = 'Get started';
   static const skip = 'Skip for now';
+  static const haveBackup = 'I have a backup';
 
   /// The number of pages of the flow (custom study times is part of step 2).
   static const steps = 4;
