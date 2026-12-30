@@ -327,25 +327,49 @@ void main() {
     }, variant: bothPlatforms);
   }
 
-  testWidgets('a restore under an open Today updates it', (tester) async {
+  testWidgets('a restore under an open Today puts the reminder away for 30 '
+      'days, though the restored tasks are old', (tester) async {
     final h = todayHarness();
-    // A semester older than the grace week.
+    // Older than the grace week, and due far off: no overdue banner later.
     final source = todayHarness(now: '2026-10-01 07:00');
-    await seedEssay(tester, source);
+    await tester.runAsync(() async {
+      await source.addDailyWindow(16 * 60, 21 * 60);
+      await source.addTask('Thesis', date: '2027-06-01');
+    });
     final document = await tester.runAsync(
       () => BackupRepository(source.db, clock: source.clock).read(),
     );
+    await seedEssay(tester, h);
     await pumpToday(tester, h, backedUp: false);
     await settleUi(tester);
-    expect(_nudge, findsNothing);
+    expect(_nudge, findsOneWidget);
+
     await seed(
       tester,
       () => BackupRepository(h.db, clock: h.clock).restore(document!),
     );
-    appContainer(tester).read(planAttentionProvider.notifier).clear();
-    await settleUi(tester);
+    Future<void> settle() async {
+      await settleUi(tester);
+      appContainer(tester).read(planAttentionProvider.notifier).clear();
+      await settleUi(tester);
+    }
+
+    await settle();
+    expect(find.textContaining('Thesis'), findsWidgets);
+    expect(_nudge, findsNothing);
+
+    Future<void> later(int days) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      h.advance(Duration(days: days));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle();
+    }
+
+    await later(29);
+    expect(_nudge, findsNothing);
+    await later(1);
     expect(_nudge, findsOneWidget);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('the plan banner outranks it; it shows once that is gone', (
     tester,

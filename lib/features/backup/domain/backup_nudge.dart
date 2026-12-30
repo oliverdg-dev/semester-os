@@ -14,7 +14,7 @@ typedef BackupNudgeFacts = ({
 /// Whether Today reminds the student to back up (E11, UX_FLOWS §10): there is
 /// at least one task, the first one was created 7 or more days ago, the last
 /// saved backup is 30 or more days old (or there is none), and "Later" was not
-/// tapped in the last 30 days.
+/// tapped in the last 30 days. A restore counts as "Later".
 ///
 /// [tasks] counts every task that is not deleted, completed ones too: they are
 /// in a backup and would be lost with the phone.

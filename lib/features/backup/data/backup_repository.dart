@@ -75,7 +75,8 @@ class BackupRepository {
   }
 
   /// Replaces everything with [document], all or nothing (ARCHITECTURE §11).
-  /// The two facts about this device in `settings` stay. Any failed write is
+  /// The last export date of this device stays; the reminder's "Later" date
+  /// becomes now, so it waits after a restore. Any failed write is
   /// [BackupRestoreFailure] (SEM-BACKUP-014); corruption passes through to the
   /// recovery screen.
   /// [finishSetup], for an import from the first setup page: a file that says
@@ -206,8 +207,8 @@ class BackupRepository {
     final setupDone =
         finishSetup &&
         (mark == OnboardingMark.notStarted || mark == OnboardingMark.started);
-    // An upsert, so a missing row is made again; the columns not named here
-    // (last export, nudge dismissal) keep this device's values.
+    // An upsert, so a missing row is made again; the column not named here
+    // (last export) keeps this device's value.
     await _db
         .into(_db.settings)
         .insertOnConflictUpdate(
@@ -235,6 +236,8 @@ class BackupRepository {
                   : s.onboardingCompletedAt,
             ),
             updatedAt: Value(s.updatedAt),
+            // Imported tasks keep their old dates: the reminder waits anew.
+            backupNudgeDismissedAt: Value(nowMs(_clock)),
           ),
         );
     if (d.planAnsweredAt case final at?) await markAnswered(_db, at);

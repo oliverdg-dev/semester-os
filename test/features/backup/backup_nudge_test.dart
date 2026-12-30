@@ -7,8 +7,11 @@ import 'package:semester_os/core/errors/failure.dart';
 import 'package:semester_os/core/time/civil_time.dart';
 import 'package:semester_os/core/time/zone_converter.dart';
 import 'package:semester_os/features/backup/data/backup_repository.dart';
+import 'package:semester_os/features/backup/domain/backup_codec.dart';
+import 'package:semester_os/features/backup/domain/backup_document.dart';
 import 'package:semester_os/features/backup/domain/backup_nudge.dart';
 
+import '../../support/backup_support.dart';
 import '../../support/fake_zones.dart';
 import '../../support/repo_harness.dart' show dumpData;
 
@@ -36,6 +39,19 @@ bool _due({
     zone: z,
   );
 }
+
+final _longAgo = DateTime.utc(2025).millisecondsSinceEpoch;
+
+/// The version 1 fixture with every task created long before the restore.
+BackupDocument _oldSemester() => decodeBackup(
+  jsonBytes(
+    changed((json) {
+      for (var i = 0; i < (json['tasks'] as List).length; i++) {
+        rowOf(json, 'tasks', i)['createdAt'] = _longAgo;
+      }
+    }),
+  ),
+);
 
 void main() {
   group('the rule', () {
@@ -220,18 +236,85 @@ void main() {
       );
     });
 
-    test('a restore keeps both facts of this device', () async {
-      final db = AppDatabase.memory();
-      addTearDown(db.close);
-      final backup = BackupRepository(db, clock: clock);
-      await backup.dismissNudge();
-      await backup.markExported(77);
-      await backup.restore(await backup.read());
-      expect(await backup.watchNudgeFacts().first, (
-        lastExportAt: 77,
-        dismissedAt: stamp,
-        firstTaskAt: null,
-      ));
-    });
+    for (final (name, later) in [
+      ('none', null),
+      ('an old', DateTime.utc(2025)),
+      ('a future', DateTime.utc(2099)),
+    ]) {
+      test('a restore puts its own time over $name "Later" date and keeps the '
+          'export date, also after a restart', () async {
+        final dir = Directory.systemTemp.createTempSync('semesteros_nudge');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final file = File('${dir.path}/app.sqlite');
+        var db = AppDatabase.file(file);
+        var backup = BackupRepository(db, clock: clock);
+        if (later != null) {
+          await BackupRepository(db, clock: Clock.fixed(later)).dismissNudge();
+        }
+        await backup.markExported(77);
+        await backup.restore(_oldSemester());
+        await db.close();
+
+        db = AppDatabase.file(file);
+        addTearDown(db.close);
+        backup = BackupRepository(db, clock: clock);
+        expect(await backup.watchNudgeFacts().first, (
+          lastExportAt: 77,
+          dismissedAt: stamp,
+          firstTaskAt: _longAgo,
+        ));
+      });
+    }
+
+    for (final (name, zone, date, hour, day29, day30) in [
+      // 13 Oct 01:00 in Manila is still 12 Oct in UTC.
+      (
+        'local date ahead of UTC',
+        manila(),
+        '2026-10-13',
+        1,
+        '2026-11-11',
+        '2026-11-12',
+      ),
+      // 23:00 in New York is already the next day in UTC.
+      (
+        'local date behind UTC',
+        newYork(),
+        '2026-06-10',
+        23,
+        '2026-07-09',
+        '2026-07-10',
+      ),
+      (
+        'spring forward',
+        newYork(),
+        '2026-02-20',
+        23,
+        '2026-03-21',
+        '2026-03-22',
+      ),
+      ('fall back', newYork(), '2026-10-10', 0, '2026-11-08', '2026-11-09'),
+    ]) {
+      test('after a restore of an old semester, $name: quiet until local '
+          'midnight starting day 30', () async {
+        final db = AppDatabase.memory();
+        addTearDown(db.close);
+        final restoredAt = _at(zone, date, hour);
+        final backup = BackupRepository(
+          db,
+          clock: Clock.fixed(
+            DateTime.fromMillisecondsSinceEpoch(restoredAt, isUtc: true),
+          ),
+        );
+        await backup.restore(_oldSemester());
+        final facts = await backup.watchNudgeFacts().first;
+        bool due(int now) =>
+            backupNudgeDue(tasks: 1, facts: facts, nowUtcMs: now, zone: zone);
+        expect(due(restoredAt), isFalse);
+        expect(due(_at(zone, day29, 0)), isFalse);
+        expect(due(_at(zone, day29, 23, 59)), isFalse);
+        expect(due(_at(zone, day30, 0)), isTrue);
+      });
+    }
   });
 }

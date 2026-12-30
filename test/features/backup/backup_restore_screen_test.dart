@@ -267,28 +267,39 @@ void main() {
 
   for (final (name, saved, later) in [
     ('never backed up', false, false),
-    ('backed up today', true, false),
-    ('"Later" tapped today', false, true),
+    ('backed up 40 days ago', true, false),
+    ('"Later" tapped 40 days ago', false, true),
   ]) {
-    testWidgets('the backup reminder right after a restore, $name: this '
-        'device\'s own dates decide', (tester) async {
+    testWidgets('right after a restore there is no backup reminder, $name; '
+        'the Backup page says the same as before', (tester) async {
       final app = _App(tester);
       await app.start();
       final repository = app.container.read(backupRepositoryProvider);
+      final now = app.now;
       await tester.runAsync(() async {
         if (saved) {
-          await repository.markExported(app.now.millisecondsSinceEpoch);
+          await repository.markExported(
+            now.subtract(const Duration(days: 40)).millisecondsSinceEpoch,
+          );
         }
-        if (later) await repository.dismissNudge();
+        if (later) {
+          app.now = now.subtract(const Duration(days: 40));
+          await repository.dismissNudge();
+          app.now = now;
+        }
       });
+      final line = find.textContaining(
+        saved ? 'Last backup:' : BackupCopy.never,
+      );
+      String shown() => tester.widget<Text>(line).data!;
       await app.openBackup();
+      final before = shown();
       await app.tapRestore();
       await app.choose(BackupCopy.replace);
       expect(find.text(BackupCopy.restored), findsOneWidget);
-      expect(
-        find.text(BackupCopy.nudgeTitle),
-        saved || later ? findsNothing : findsOneWidget,
-      );
+      expect(find.text(BackupCopy.nudgeTitle), findsNothing);
+      await app.openBackup();
+      expect(shown(), before);
     }, variant: bothPlatforms);
   }
 

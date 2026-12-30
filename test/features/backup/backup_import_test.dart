@@ -69,7 +69,7 @@ void main() {
 
   group('what is restored', () {
     test('an own export: every row back, a subject deleted with "keep tasks" '
-        'left as none, and the device keeps its own facts', () async {
+        'left as none, and the device keeps its own export date', () async {
       final source = _memory();
       await _fill(source);
       final h = PlanHarness(database: source);
@@ -97,7 +97,11 @@ void main() {
       expect(got, read);
       final settings = await device.select(device.settings).getSingle();
       expect(settings.lastSuccessfulExportAt, 999);
-      expect(settings.backupNudgeDismissedAt, 888);
+      // The restore time, not the 888 that was here: the reminder waits anew.
+      expect(
+        settings.backupNudgeDismissedAt,
+        _clock.now().millisecondsSinceEpoch,
+      );
       expect(settings.themeMode, ThemePreference.dark);
       // No tombstone of the old data survives.
       final dump = await fullDump(device);
@@ -153,7 +157,10 @@ void main() {
       final db = _memory();
       await db.customStatement('DELETE FROM settings');
       await _backup(db).restore(_incoming());
-      expect((await db.select(db.settings).getSingle()).id, 1);
+      final row = await db.select(db.settings).getSingle();
+      expect(row.id, 1);
+      expect(row.backupNudgeDismissedAt, _clock.now().millisecondsSinceEpoch);
+      expect(row.lastSuccessfulExportAt, isNull);
     });
 
     test('a running session here ends with the old data; the file\'s paused '
@@ -252,7 +259,39 @@ void main() {
           throwsA(isA<BackupRestoreFailure>()),
         );
         expect(await fullDump(db), before);
+        final settings = await db.select(db.settings).getSingle();
+        expect(settings.backupNudgeDismissedAt, 222);
       });
+    }
+
+    // The "Later" date is written with the rest: it moves only if all does.
+    for (final (name, event) in const [
+      ('an earlier write', 'DELETE ON tasks'),
+      ('a later write', 'UPDATE ON data_version'),
+      ('its own write', 'UPDATE OF backup_nudge_dismissed_at ON settings'),
+    ]) {
+      for (final preset in const [null, 222]) {
+        test('$name fails: the reminder date stays $preset', () async {
+          final db = _memory();
+          await _fill(db);
+          await db.customStatement(
+            'UPDATE settings SET backup_nudge_dismissed_at = ?',
+            [preset],
+          );
+          await db.customStatement(
+            'CREATE TRIGGER boom BEFORE $event '
+            "BEGIN SELECT RAISE(ABORT, 'full'); END",
+          );
+          final before = await fullDump(db);
+          await expectLater(
+            _backup(db).restore(_incoming()),
+            throwsA(isA<BackupRestoreFailure>()),
+          );
+          final settings = await db.select(db.settings).getSingle();
+          expect(settings.backupNudgeDismissedAt, preset);
+          expect(await fullDump(db), before);
+        });
+      }
     }
 
     test('a row the database refuses, though the document says it', () async {

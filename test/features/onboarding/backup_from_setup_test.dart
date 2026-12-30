@@ -164,6 +164,39 @@ void main() {
     }, variant: bothPlatforms);
   }
 
+  testWidgets('an old semester restored from setup brings no backup reminder, '
+      'also after a restart', (tester) async {
+    final app = _App(tester)
+      ..gateway.picked = jsonBytes(
+        changed((json) {
+          for (var i = 0; i < (json['tasks'] as List).length; i++) {
+            rowOf(json, 'tasks', i)['createdAt'] = DateTime.utc(2025)
+                .millisecondsSinceEpoch;
+          }
+        }),
+      );
+    await app.start();
+    await app.tap(OnboardingCopy.haveBackup);
+    await app.tap(BackupCopy.replace);
+    expect(_today, findsWidgets);
+    expect(find.text(BackupCopy.nudgeTitle), findsNothing);
+    final row = await tester.runAsync(
+      () => app.db
+          .customSelect(
+            'SELECT backup_nudge_dismissed_at AS d, '
+            'last_successful_export_at AS e FROM settings',
+          )
+          .getSingle(),
+    );
+    expect(row!.data, {
+      'd': DateTime.utc(2026, 10, 12, 1).millisecondsSinceEpoch,
+      'e': null,
+    });
+    await app.restart();
+    expect(_today, findsWidgets);
+    expect(find.text(BackupCopy.nudgeTitle), findsNothing);
+  }, variant: bothPlatforms);
+
   testWidgets('an empty backup that was never set up does not loop back', (
     tester,
   ) async {
