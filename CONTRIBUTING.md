@@ -26,7 +26,7 @@ A schema change also needs a new version, a migration and a saved snapshot. Foll
 
 ## Golden images
 
-Goldens run on macOS only and are not part of the check.
+Goldens run on macOS only and are not part of the check. On your machine the comparison is exact. CI runs them too and, because GitHub's Mac rasterises slightly differently, accepts up to 0.05% differing pixels there; a failed CI run uploads the differences as the `golden-failures` artifact.
 
 ```bash
 flutter test --tags golden

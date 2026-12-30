@@ -56,3 +56,6 @@ key.properties
 
 # Agent worktrees
 .claude/worktrees/
+
+# Images a failed golden comparison leaves behind
+test/goldens/failures/

@@ -44,14 +44,26 @@ jobs:
 
   goldens:
     name: Golden images
-    # macOS: the committed images were drawn there.
+    # macOS: the committed images were drawn there. GitHub's Mac rasterises a few
+    # pixels differently, so only this job accepts that
+    # (test/support/golden_comparator.dart).
     runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - name: Golden images
+        env:
+          SEMESTEROS_GOLDEN_TOLERANCE: '1'
         run: flutter test --tags golden
+      # Not failure(): a timeout cancels the job instead.
+      - name: Upload golden differences
+        if: ${{ !success() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failures
+          path: test/goldens/failures
+          if-no-files-found: ignore
 
   apks:
     name: Android builds

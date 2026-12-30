@@ -71,6 +71,13 @@ Future<ErrorLog> pumpApp(
   final log = ErrorLog();
   final db = database ?? AppDatabase.memory();
   addTearDown(db.close);
+  // A failed golden leaves the app mounted, and closing under live streams never
+  // returns. Runs before the close above; the pump fires drift's zero timers.
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(const Duration(milliseconds: 1));
+  });
   await tester.pumpWidget(
     ProviderScope(
       retry: noRetry,
