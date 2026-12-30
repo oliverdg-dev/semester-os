@@ -5,13 +5,68 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Together these jobs run everything in tool/check.sh, plus the golden images and
+# the Android builds.
+# The app tests take too long for one runner, so they are split.
 jobs:
-  check:
-    name: Format, analyze, test, debug APK
+  static:
+    name: Format, analyze, scheduler tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Format, analyze, scheduler tests
+        run: ./tool/check.sh --no-app-tests
+
+  app-tests:
+    name: App tests (${{ matrix.shard }})
+    # macOS, as on the development machine: the contrast tests read drawn pixels,
+    # and Linux draws thin text paler. Free only while the repository is public.
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: App tests
+        run: flutter test --exclude-tags golden --total-shards 4 --shard-index ${{ matrix.shard }}
+
+  goldens:
+    name: Golden images
+    # macOS: the committed images were drawn there. GitHub's Mac rasterises a few
+    # pixels differently, so only this job accepts that
+    # (test/support/golden_comparator.dart).
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Golden images
+        env:
+          SEMESTEROS_GOLDEN_TOLERANCE: '1'
+        run: flutter test --tags golden
+      # Not failure(): a timeout cancels the job instead.
+      - name: Upload golden differences
+        if: ${{ !success() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failures
+          path: test/goldens/failures
+          if-no-files-found: ignore
+
+  apks:
+    name: Android builds
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -22,22 +77,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # Reads the exact Flutter version pinned in pubspec.yaml (environment.flutter).
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: pubspec.yaml
-          cache: true
-
-      - name: Packages
-        run: |
-          flutter pub get
-          (cd packages/semester_scheduler && dart pub get)
-
-      - name: Generate Drift code
-        run: dart run build_runner build
-
-      - name: Format, analyze, tests
-        run: ./tool/check.sh
+      - uses: ./.github/actions/setup
 
       - name: Debug APK
         run: flutter build apk --debug
+
+      # Lint and code shrinking run only here. It is signed with the debug key
+      # and not kept.
+      - name: Release APK
+        run: flutter build apk --release --target-platform android-arm64

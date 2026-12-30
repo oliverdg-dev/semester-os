@@ -1,9 +1,10 @@
 import 'package:drift/drift.dart';
-import 'package:semester_scheduler/semester_scheduler.dart';
+import 'package:semester_scheduler/semester_scheduler.dart'
+    show TaskPriority, TaskType;
 
 import '../domain/statuses.dart';
 
-// Schema v1 (ARCHITECTURE §5). Ids are UUID v4 text. Instants (createdAt,
+// Schema v2 (ARCHITECTURE §5). Ids are UUID v4 text. Instants (createdAt,
 // updatedAt, deletedAt, session times) are UTC epoch milliseconds. Civil
 // values (deadlines, study times, busy times) are ISO date text plus
 // minutes-of-day so they keep their local meaning across time-zone changes.
@@ -13,14 +14,15 @@ import '../domain/statuses.dart';
 // AppLimits and the enums.
 
 /// Columns every soft-deletable, sync-ready row carries (ARCHITECTURE §8, §13).
-mixin _Tracked on Table {
+mixin Tracked on Table {
   TextColumn get id => text()();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
   IntColumn get deletedAt => integer().nullable()();
 }
 
-class Subjects extends Table with _Tracked {
+@DataClassName('SubjectRow')
+class Subjects extends Table with Tracked {
   TextColumn get name => text()();
   TextColumn get courseCode => text().nullable()();
   IntColumn get colorIndex => integer()();
@@ -37,7 +39,7 @@ class Subjects extends Table with _Tracked {
 }
 
 @DataClassName('TaskRow')
-class Tasks extends Table with _Tracked {
+class Tasks extends Table with Tracked {
   TextColumn get subjectId => text().nullable().references(
     Subjects,
     #id,
@@ -76,7 +78,8 @@ class Tasks extends Table with _Tracked {
   ];
 }
 
-class Milestones extends Table with _Tracked {
+@DataClassName('MilestoneRow')
+class Milestones extends Table with Tracked {
   TextColumn get taskId =>
       text().references(Tasks, #id, onDelete: KeyAction.restrict)();
   TextColumn get title => text()();
@@ -94,7 +97,7 @@ class Milestones extends Table with _Tracked {
 
 /// Weekly study times.
 @DataClassName('AvailabilityRow')
-class Availability extends Table with _Tracked {
+class Availability extends Table with Tracked {
   /// ISO weekday: 1 = Monday ... 7 = Sunday.
   IntColumn get dayOfWeek => integer()();
   IntColumn get startMinute => integer()();
@@ -114,7 +117,7 @@ class Availability extends Table with _Tracked {
 
 /// One-off busy times that remove study time on a date.
 @DataClassName('AvailabilityExceptionRow')
-class AvailabilityExceptions extends Table with _Tracked {
+class AvailabilityExceptions extends Table with Tracked {
   TextColumn get date => text()();
   IntColumn get startMinute => integer()();
   IntColumn get endMinute => integer()();
@@ -133,7 +136,7 @@ class AvailabilityExceptions extends Table with _Tracked {
 }
 
 @DataClassName('StudySessionRow')
-class StudySessions extends Table with _Tracked {
+class StudySessions extends Table with Tracked {
   TextColumn get taskId =>
       text().references(Tasks, #id, onDelete: KeyAction.restrict)();
   IntColumn get plannedStart => integer()();
@@ -149,6 +152,11 @@ class StudySessions extends Table with _Tracked {
   IntColumn get accumulatedSeconds =>
       integer().withDefault(const Constant(0))();
   IntColumn get actualMinutes => integer().nullable()();
+
+  /// Why the accepted plan chose this slot, as codes (schema v2; format in
+  /// `features/planner/domain/stored_reasons.dart`). Kept last: the migration
+  /// appends it, and a fresh file must have the same column order.
+  TextColumn get reasons => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -255,4 +263,16 @@ class DataVersion extends Table {
 
   @override
   List<String> get customConstraints => ['CHECK (id = 1)'];
+}
+
+/// The "Your plan needs attention" reasons still outstanding (schema v2). The
+/// key stores each one once; Accept empties the table. No trigger watches it,
+/// so it never bumps DataVersion. [subjectId] is '' for a reason about no row.
+@DataClassName('AttentionReasonRow')
+class AttentionReasons extends Table {
+  TextColumn get kind => text()();
+  TextColumn get subjectId => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {kind, subjectId};
 }

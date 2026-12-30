@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Auto Backup rules for Android 11 and lower (android:fullBackupContent).
+  Android 12+ reads data_extraction_rules.xml instead; keep the two in step
+  (test/platform/os_backup_config_test.dart checks both).
+
+  The database: Flutter's getApplicationSupportDirectory() is Context.getFilesDir(),
+  which is the "file" domain, path ".". The app opens <filesDir>/semesteros.db
+  (AppDatabase.fileName). Only included paths are saved, so the database, its
+  rollback journal (the half of an interrupted commit), WAL and shared-memory
+  sidecars and the semesteros.db.bak copy are listed by name. Moved-aside
+  files (semesteros.<UTC stamp>.db...) and the .restoring staging file are
+  deliberately NOT included: they hold data the user chose to discard or a
+  database that failed its check, and restoring them elsewhere would resurrect
+  that.
+
+  Once there is any <include>, nothing else is saved, in any domain. That keeps
+  out the notification plugin's SharedPreferences, which hold every pending
+  reminder with its task name (reminders are planned again on app open). Do not
+  add an <exclude> for them: the release build's lint refuses one for a path
+  that is not included.
+-->
+<full-backup-content>
+    <include domain="file" path="semesteros.db"/>
+    <include domain="file" path="semesteros.db-wal"/>
+    <include domain="file" path="semesteros.db-shm"/>
+    <include domain="file" path="semesteros.db-journal"/>
+    <include domain="file" path="semesteros.db.bak"/>
+</full-backup-content>

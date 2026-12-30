@@ -48,3 +48,14 @@ app.*.map.json
 
 # graphify knowledge graph (local, rebuilt with: graphify update .)
 graphify-out/
+
+# Android signing: never commit the upload key or its passwords (docs/RELEASE.md)
+key.properties
+*.jks
+*.keystore
+
+# Agent worktrees
+.claude/worktrees/
+
+# Images a failed golden comparison leaves behind
+test/goldens/failures/

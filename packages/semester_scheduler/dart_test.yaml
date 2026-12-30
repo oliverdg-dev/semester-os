@@ -1,0 +1,3 @@
+tags:
+  benchmark:
+    description: Timing checks; still part of the default run, selectable with -t benchmark.

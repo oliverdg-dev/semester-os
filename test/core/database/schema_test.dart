@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:semester_os/core/config/app_limits.dart';
 import 'package:semester_os/core/database/app_database.dart';
 import 'package:semester_os/core/domain/statuses.dart';
-import 'package:semester_scheduler/semester_scheduler.dart';
+import 'package:semester_scheduler/semester_scheduler.dart'
+    show TaskPriority, TaskType;
 
 /// Schema v1 (ARCHITECTURE §5): columns, singleton rows, DataVersion
 /// triggers, the one-live-session index and CHECK constraints.
@@ -91,7 +92,7 @@ void main() {
         'id', 'created_at', 'updated_at', 'deleted_at', 'task_id', //
         'planned_start', 'planned_end', 'status', 'is_pinned', 'is_ad_hoc',
         'started_at', 'ended_at', 'segment_started_at', 'accumulated_seconds',
-        'actual_minutes',
+        'actual_minutes', 'reasons',
       ],
       'settings': [
         'id', 'preferred_session_minutes', 'break_minutes', //
@@ -110,6 +111,7 @@ void main() {
         'dismissed_at_qualifying_count',
       ],
       'data_version': ['id', 'value'],
+      'attention_reasons': ['kind', 'subject_id'],
     };
     final tables = await rows(
       "SELECT name FROM sqlite_master WHERE type = 'table' "

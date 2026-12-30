@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "subjects": [
+    {"id": "s1", "name": "Calculus II", "colorIndex": 0, "createdAt": 1790000000000, "updatedAt": 1790000000000}
+  ],
+  "tasks": [
+    {"id": "t1", "subjectId": "s1", "title": "Problem set 5", "type": "assignment", "deadlineDate": "2026-10-14", "deadlineMinute": 1439, "estimatedMinutes": 120, "createdAt": 1790000000000, "updatedAt": 1790000000000},
+    {"id": "t2", "title": "Renew library card", "type": "other", "deadlineDate": "2026-10-13", "deadlineMinute": 540, "estimatedMinutes": 15, "createdAt": 1790000000000, "updatedAt": 1790000000000}
+  ],
+  "milestones": [
+    {"id": "m1", "taskId": "t1", "title": "Outline", "createdAt": 1790000000000, "updatedAt": 1790000000000}
+  ],
+  "availability": [
+    {"id": "w1", "dayOfWeek": 1, "startMinute": 1080, "endMinute": 1260, "createdAt": 1790000000000, "updatedAt": 1790000000000}
+  ],
+  "availabilityExceptions": [
+    {"id": "b1", "date": "2026-10-20", "startMinute": 840, "endMinute": 930, "createdAt": 1790000000000, "updatedAt": 1790000000000}
+  ],
+  "studySessions": [
+    {"id": "x1", "taskId": "t1", "plannedStart": 1791885600000, "plannedEnd": 1791889200000, "createdAt": 1790000000000, "updatedAt": 1790000000000}
+  ]
+}

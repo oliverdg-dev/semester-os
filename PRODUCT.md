@@ -19,7 +19,7 @@ SemesterOS is an offline-first study planner for Android and iOS phones and tabl
 All four are core promises, owner-confirmed 2026-10-12:
 
 1. **Explained, never silent.** Every plan is a proposal the student accepts; nothing moves on its own, and every session can say why it is there.
-2. **Private, no account.** Everything stays on the device: no sign-up, no network requests for features, no data sent anywhere.
+2. **Private, no account.** SemesterOS sends your data nowhere: no sign-up, no network requests for features.
 3. **Learns your real pace.** Estimates adapt to how long the student's tasks actually take.
 4. **Honest about capacity.** When the work does not fit the available time, the app says so early and plainly, and offers concrete ways out.
 

@@ -14,30 +14,43 @@ class AsyncValueView<T> extends StatelessWidget {
     required this.value,
     required this.data,
     this.onRetry,
+    this.goToToday = false,
+    this.gutter = true,
   });
 
   final AsyncValue<T> value;
   final Widget Function(T value) data;
   final VoidCallback? onRetry;
+  final bool goToToday;
+  final bool gutter;
 
   @override
   Widget build(BuildContext context) {
     return value.when(
       data: data,
-      error: (error, _) => ErrorState(error: error, onRetry: onRetry),
-      loading: () => const _DelayedProgress(),
+      error: (error, _) => ErrorState(
+        error: error,
+        onRetry: onRetry,
+        goToToday: goToToday,
+        gutter: gutter,
+      ),
+      loading: () => const DelayedProgress(),
     );
   }
 }
 
-class _DelayedProgress extends StatefulWidget {
-  const _DelayedProgress();
+/// A progress indicator that stays invisible for the first 150 ms, so quick
+/// local reads never flash a spinner. It holds its own size from the first
+/// frame, so nothing moves when it appears, and it is one live region: a
+/// screen reader says "Loading" once, when the spinner shows.
+class DelayedProgress extends StatefulWidget {
+  const DelayedProgress({super.key});
 
   @override
-  State<_DelayedProgress> createState() => _DelayedProgressState();
+  State<DelayedProgress> createState() => _DelayedProgressState();
 }
 
-class _DelayedProgressState extends State<_DelayedProgress> {
+class _DelayedProgressState extends State<DelayedProgress> {
   static const _delay = Duration(milliseconds: 150);
   bool _visible = false;
   Timer? _timer;
@@ -57,9 +70,17 @@ class _DelayedProgressState extends State<_DelayedProgress> {
   }
 
   @override
-  Widget build(BuildContext context) => _visible
-      ? const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Loading'),
-        )
-      : const SizedBox.shrink();
+  Widget build(BuildContext context) => Center(
+    child: SizedBox.square(
+      dimension: 48,
+      child: _visible
+          ? Semantics(
+              liveRegion: true,
+              child: const Center(
+                child: CircularProgressIndicator(semanticsLabel: 'Loading'),
+              ),
+            )
+          : null,
+    ),
+  );
 }

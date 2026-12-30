@@ -4,7 +4,7 @@
 //
 import 'package:drift/drift.dart';
 
-class Subjects extends Table with TableInfo {
+class Subjects extends Table with TableInfo<Subjects, SubjectsData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -83,8 +83,38 @@ class Subjects extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  SubjectsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SubjectsData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      courseCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}course_code'],
+      ),
+      colorIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color_index'],
+      )!,
+    );
   }
 
   @override
@@ -103,7 +133,279 @@ class Subjects extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class Tasks extends Table with TableInfo {
+class SubjectsData extends DataClass implements Insertable<SubjectsData> {
+  final String id;
+  final int createdAt;
+  final int updatedAt;
+  final int? deletedAt;
+  final String name;
+  final String? courseCode;
+  final int colorIndex;
+  const SubjectsData({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    this.courseCode,
+    required this.colorIndex,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || courseCode != null) {
+      map['course_code'] = Variable<String>(courseCode);
+    }
+    map['color_index'] = Variable<int>(colorIndex);
+    return map;
+  }
+
+  SubjectsCompanion toCompanion(bool nullToAbsent) {
+    return SubjectsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      courseCode: courseCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(courseCode),
+      colorIndex: Value(colorIndex),
+    );
+  }
+
+  factory SubjectsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SubjectsData(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      courseCode: serializer.fromJson<String?>(json['courseCode']),
+      colorIndex: serializer.fromJson<int>(json['colorIndex']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'courseCode': serializer.toJson<String?>(courseCode),
+      'colorIndex': serializer.toJson<int>(colorIndex),
+    };
+  }
+
+  SubjectsData copyWith({
+    String? id,
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    String? name,
+    Value<String?> courseCode = const Value.absent(),
+    int? colorIndex,
+  }) => SubjectsData(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    courseCode: courseCode.present ? courseCode.value : this.courseCode,
+    colorIndex: colorIndex ?? this.colorIndex,
+  );
+  SubjectsData copyWithCompanion(SubjectsCompanion data) {
+    return SubjectsData(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      courseCode: data.courseCode.present
+          ? data.courseCode.value
+          : this.courseCode,
+      colorIndex: data.colorIndex.present
+          ? data.colorIndex.value
+          : this.colorIndex,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubjectsData(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('courseCode: $courseCode, ')
+          ..write('colorIndex: $colorIndex')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    courseCode,
+    colorIndex,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SubjectsData &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.courseCode == this.courseCode &&
+          other.colorIndex == this.colorIndex);
+}
+
+class SubjectsCompanion extends UpdateCompanion<SubjectsData> {
+  final Value<String> id;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<String> name;
+  final Value<String?> courseCode;
+  final Value<int> colorIndex;
+  final Value<int> rowid;
+  const SubjectsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.courseCode = const Value.absent(),
+    this.colorIndex = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SubjectsCompanion.insert({
+    required String id,
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    this.courseCode = const Value.absent(),
+    required int colorIndex,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
+       colorIndex = Value(colorIndex);
+  static Insertable<SubjectsData> custom({
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? name,
+    Expression<String>? courseCode,
+    Expression<int>? colorIndex,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (courseCode != null) 'course_code': courseCode,
+      if (colorIndex != null) 'color_index': colorIndex,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SubjectsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<String>? name,
+    Value<String?>? courseCode,
+    Value<int>? colorIndex,
+    Value<int>? rowid,
+  }) {
+    return SubjectsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      courseCode: courseCode ?? this.courseCode,
+      colorIndex: colorIndex ?? this.colorIndex,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (courseCode.present) {
+      map['course_code'] = Variable<String>(courseCode.value);
+    }
+    if (colorIndex.present) {
+      map['color_index'] = Variable<int>(colorIndex.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubjectsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('courseCode: $courseCode, ')
+          ..write('colorIndex: $colorIndex, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Tasks extends Table with TableInfo<Tasks, TasksData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -256,8 +558,70 @@ class Tasks extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  TasksData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TasksData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      subjectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subject_id'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      deadlineDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deadline_date'],
+      )!,
+      deadlineMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deadline_minute'],
+      )!,
+      estimatedMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}estimated_minutes'],
+      )!,
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}priority'],
+      )!,
+      gradeWeightPct: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}grade_weight_pct'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}completed_at'],
+      ),
+    );
   }
 
   @override
@@ -283,7 +647,489 @@ class Tasks extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class StudySessions extends Table with TableInfo {
+class TasksData extends DataClass implements Insertable<TasksData> {
+  final String id;
+  final int createdAt;
+  final int updatedAt;
+  final int? deletedAt;
+  final String? subjectId;
+  final String title;
+  final String? description;
+  final String type;
+  final String deadlineDate;
+  final int deadlineMinute;
+  final int estimatedMinutes;
+  final String priority;
+  final int? gradeWeightPct;
+  final String status;
+  final int? completedAt;
+  const TasksData({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.subjectId,
+    required this.title,
+    this.description,
+    required this.type,
+    required this.deadlineDate,
+    required this.deadlineMinute,
+    required this.estimatedMinutes,
+    required this.priority,
+    this.gradeWeightPct,
+    required this.status,
+    this.completedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    if (!nullToAbsent || subjectId != null) {
+      map['subject_id'] = Variable<String>(subjectId);
+    }
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    map['type'] = Variable<String>(type);
+    map['deadline_date'] = Variable<String>(deadlineDate);
+    map['deadline_minute'] = Variable<int>(deadlineMinute);
+    map['estimated_minutes'] = Variable<int>(estimatedMinutes);
+    map['priority'] = Variable<String>(priority);
+    if (!nullToAbsent || gradeWeightPct != null) {
+      map['grade_weight_pct'] = Variable<int>(gradeWeightPct);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<int>(completedAt);
+    }
+    return map;
+  }
+
+  TasksCompanion toCompanion(bool nullToAbsent) {
+    return TasksCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      subjectId: subjectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subjectId),
+      title: Value(title),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      type: Value(type),
+      deadlineDate: Value(deadlineDate),
+      deadlineMinute: Value(deadlineMinute),
+      estimatedMinutes: Value(estimatedMinutes),
+      priority: Value(priority),
+      gradeWeightPct: gradeWeightPct == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gradeWeightPct),
+      status: Value(status),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
+    );
+  }
+
+  factory TasksData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TasksData(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      subjectId: serializer.fromJson<String?>(json['subjectId']),
+      title: serializer.fromJson<String>(json['title']),
+      description: serializer.fromJson<String?>(json['description']),
+      type: serializer.fromJson<String>(json['type']),
+      deadlineDate: serializer.fromJson<String>(json['deadlineDate']),
+      deadlineMinute: serializer.fromJson<int>(json['deadlineMinute']),
+      estimatedMinutes: serializer.fromJson<int>(json['estimatedMinutes']),
+      priority: serializer.fromJson<String>(json['priority']),
+      gradeWeightPct: serializer.fromJson<int?>(json['gradeWeightPct']),
+      status: serializer.fromJson<String>(json['status']),
+      completedAt: serializer.fromJson<int?>(json['completedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'subjectId': serializer.toJson<String?>(subjectId),
+      'title': serializer.toJson<String>(title),
+      'description': serializer.toJson<String?>(description),
+      'type': serializer.toJson<String>(type),
+      'deadlineDate': serializer.toJson<String>(deadlineDate),
+      'deadlineMinute': serializer.toJson<int>(deadlineMinute),
+      'estimatedMinutes': serializer.toJson<int>(estimatedMinutes),
+      'priority': serializer.toJson<String>(priority),
+      'gradeWeightPct': serializer.toJson<int?>(gradeWeightPct),
+      'status': serializer.toJson<String>(status),
+      'completedAt': serializer.toJson<int?>(completedAt),
+    };
+  }
+
+  TasksData copyWith({
+    String? id,
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    Value<String?> subjectId = const Value.absent(),
+    String? title,
+    Value<String?> description = const Value.absent(),
+    String? type,
+    String? deadlineDate,
+    int? deadlineMinute,
+    int? estimatedMinutes,
+    String? priority,
+    Value<int?> gradeWeightPct = const Value.absent(),
+    String? status,
+    Value<int?> completedAt = const Value.absent(),
+  }) => TasksData(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    subjectId: subjectId.present ? subjectId.value : this.subjectId,
+    title: title ?? this.title,
+    description: description.present ? description.value : this.description,
+    type: type ?? this.type,
+    deadlineDate: deadlineDate ?? this.deadlineDate,
+    deadlineMinute: deadlineMinute ?? this.deadlineMinute,
+    estimatedMinutes: estimatedMinutes ?? this.estimatedMinutes,
+    priority: priority ?? this.priority,
+    gradeWeightPct: gradeWeightPct.present
+        ? gradeWeightPct.value
+        : this.gradeWeightPct,
+    status: status ?? this.status,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
+  );
+  TasksData copyWithCompanion(TasksCompanion data) {
+    return TasksData(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      title: data.title.present ? data.title.value : this.title,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      type: data.type.present ? data.type.value : this.type,
+      deadlineDate: data.deadlineDate.present
+          ? data.deadlineDate.value
+          : this.deadlineDate,
+      deadlineMinute: data.deadlineMinute.present
+          ? data.deadlineMinute.value
+          : this.deadlineMinute,
+      estimatedMinutes: data.estimatedMinutes.present
+          ? data.estimatedMinutes.value
+          : this.estimatedMinutes,
+      priority: data.priority.present ? data.priority.value : this.priority,
+      gradeWeightPct: data.gradeWeightPct.present
+          ? data.gradeWeightPct.value
+          : this.gradeWeightPct,
+      status: data.status.present ? data.status.value : this.status,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TasksData(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('type: $type, ')
+          ..write('deadlineDate: $deadlineDate, ')
+          ..write('deadlineMinute: $deadlineMinute, ')
+          ..write('estimatedMinutes: $estimatedMinutes, ')
+          ..write('priority: $priority, ')
+          ..write('gradeWeightPct: $gradeWeightPct, ')
+          ..write('status: $status, ')
+          ..write('completedAt: $completedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    subjectId,
+    title,
+    description,
+    type,
+    deadlineDate,
+    deadlineMinute,
+    estimatedMinutes,
+    priority,
+    gradeWeightPct,
+    status,
+    completedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TasksData &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.subjectId == this.subjectId &&
+          other.title == this.title &&
+          other.description == this.description &&
+          other.type == this.type &&
+          other.deadlineDate == this.deadlineDate &&
+          other.deadlineMinute == this.deadlineMinute &&
+          other.estimatedMinutes == this.estimatedMinutes &&
+          other.priority == this.priority &&
+          other.gradeWeightPct == this.gradeWeightPct &&
+          other.status == this.status &&
+          other.completedAt == this.completedAt);
+}
+
+class TasksCompanion extends UpdateCompanion<TasksData> {
+  final Value<String> id;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<String?> subjectId;
+  final Value<String> title;
+  final Value<String?> description;
+  final Value<String> type;
+  final Value<String> deadlineDate;
+  final Value<int> deadlineMinute;
+  final Value<int> estimatedMinutes;
+  final Value<String> priority;
+  final Value<int?> gradeWeightPct;
+  final Value<String> status;
+  final Value<int?> completedAt;
+  final Value<int> rowid;
+  const TasksCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.type = const Value.absent(),
+    this.deadlineDate = const Value.absent(),
+    this.deadlineMinute = const Value.absent(),
+    this.estimatedMinutes = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.gradeWeightPct = const Value.absent(),
+    this.status = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TasksCompanion.insert({
+    required String id,
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    required String title,
+    this.description = const Value.absent(),
+    required String type,
+    required String deadlineDate,
+    required int deadlineMinute,
+    required int estimatedMinutes,
+    this.priority = const Value.absent(),
+    this.gradeWeightPct = const Value.absent(),
+    this.status = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       title = Value(title),
+       type = Value(type),
+       deadlineDate = Value(deadlineDate),
+       deadlineMinute = Value(deadlineMinute),
+       estimatedMinutes = Value(estimatedMinutes);
+  static Insertable<TasksData> custom({
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? subjectId,
+    Expression<String>? title,
+    Expression<String>? description,
+    Expression<String>? type,
+    Expression<String>? deadlineDate,
+    Expression<int>? deadlineMinute,
+    Expression<int>? estimatedMinutes,
+    Expression<String>? priority,
+    Expression<int>? gradeWeightPct,
+    Expression<String>? status,
+    Expression<int>? completedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (title != null) 'title': title,
+      if (description != null) 'description': description,
+      if (type != null) 'type': type,
+      if (deadlineDate != null) 'deadline_date': deadlineDate,
+      if (deadlineMinute != null) 'deadline_minute': deadlineMinute,
+      if (estimatedMinutes != null) 'estimated_minutes': estimatedMinutes,
+      if (priority != null) 'priority': priority,
+      if (gradeWeightPct != null) 'grade_weight_pct': gradeWeightPct,
+      if (status != null) 'status': status,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TasksCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<String?>? subjectId,
+    Value<String>? title,
+    Value<String?>? description,
+    Value<String>? type,
+    Value<String>? deadlineDate,
+    Value<int>? deadlineMinute,
+    Value<int>? estimatedMinutes,
+    Value<String>? priority,
+    Value<int?>? gradeWeightPct,
+    Value<String>? status,
+    Value<int?>? completedAt,
+    Value<int>? rowid,
+  }) {
+    return TasksCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      subjectId: subjectId ?? this.subjectId,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      type: type ?? this.type,
+      deadlineDate: deadlineDate ?? this.deadlineDate,
+      deadlineMinute: deadlineMinute ?? this.deadlineMinute,
+      estimatedMinutes: estimatedMinutes ?? this.estimatedMinutes,
+      priority: priority ?? this.priority,
+      gradeWeightPct: gradeWeightPct ?? this.gradeWeightPct,
+      status: status ?? this.status,
+      completedAt: completedAt ?? this.completedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (deadlineDate.present) {
+      map['deadline_date'] = Variable<String>(deadlineDate.value);
+    }
+    if (deadlineMinute.present) {
+      map['deadline_minute'] = Variable<int>(deadlineMinute.value);
+    }
+    if (estimatedMinutes.present) {
+      map['estimated_minutes'] = Variable<int>(estimatedMinutes.value);
+    }
+    if (priority.present) {
+      map['priority'] = Variable<String>(priority.value);
+    }
+    if (gradeWeightPct.present) {
+      map['grade_weight_pct'] = Variable<int>(gradeWeightPct.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<int>(completedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TasksCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('type: $type, ')
+          ..write('deadlineDate: $deadlineDate, ')
+          ..write('deadlineMinute: $deadlineMinute, ')
+          ..write('estimatedMinutes: $estimatedMinutes, ')
+          ..write('priority: $priority, ')
+          ..write('gradeWeightPct: $gradeWeightPct, ')
+          ..write('status: $status, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class StudySessions extends Table
+    with TableInfo<StudySessions, StudySessionsData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -438,8 +1284,70 @@ class StudySessions extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  StudySessionsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StudySessionsData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      )!,
+      plannedStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}planned_start'],
+      )!,
+      plannedEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}planned_end'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      isPinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}is_pinned'],
+      )!,
+      isAdHoc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}is_ad_hoc'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}started_at'],
+      ),
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ended_at'],
+      ),
+      segmentStartedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}segment_started_at'],
+      ),
+      accumulatedSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}accumulated_seconds'],
+      )!,
+      actualMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}actual_minutes'],
+      ),
+    );
   }
 
   @override
@@ -460,7 +1368,487 @@ class StudySessions extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class DataVersion extends Table with TableInfo {
+class StudySessionsData extends DataClass
+    implements Insertable<StudySessionsData> {
+  final String id;
+  final int createdAt;
+  final int updatedAt;
+  final int? deletedAt;
+  final String taskId;
+  final int plannedStart;
+  final int plannedEnd;
+  final String status;
+  final int isPinned;
+  final int isAdHoc;
+  final int? startedAt;
+  final int? endedAt;
+  final int? segmentStartedAt;
+  final int accumulatedSeconds;
+  final int? actualMinutes;
+  const StudySessionsData({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.taskId,
+    required this.plannedStart,
+    required this.plannedEnd,
+    required this.status,
+    required this.isPinned,
+    required this.isAdHoc,
+    this.startedAt,
+    this.endedAt,
+    this.segmentStartedAt,
+    required this.accumulatedSeconds,
+    this.actualMinutes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['task_id'] = Variable<String>(taskId);
+    map['planned_start'] = Variable<int>(plannedStart);
+    map['planned_end'] = Variable<int>(plannedEnd);
+    map['status'] = Variable<String>(status);
+    map['is_pinned'] = Variable<int>(isPinned);
+    map['is_ad_hoc'] = Variable<int>(isAdHoc);
+    if (!nullToAbsent || startedAt != null) {
+      map['started_at'] = Variable<int>(startedAt);
+    }
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<int>(endedAt);
+    }
+    if (!nullToAbsent || segmentStartedAt != null) {
+      map['segment_started_at'] = Variable<int>(segmentStartedAt);
+    }
+    map['accumulated_seconds'] = Variable<int>(accumulatedSeconds);
+    if (!nullToAbsent || actualMinutes != null) {
+      map['actual_minutes'] = Variable<int>(actualMinutes);
+    }
+    return map;
+  }
+
+  StudySessionsCompanion toCompanion(bool nullToAbsent) {
+    return StudySessionsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      taskId: Value(taskId),
+      plannedStart: Value(plannedStart),
+      plannedEnd: Value(plannedEnd),
+      status: Value(status),
+      isPinned: Value(isPinned),
+      isAdHoc: Value(isAdHoc),
+      startedAt: startedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+      segmentStartedAt: segmentStartedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(segmentStartedAt),
+      accumulatedSeconds: Value(accumulatedSeconds),
+      actualMinutes: actualMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actualMinutes),
+    );
+  }
+
+  factory StudySessionsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StudySessionsData(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      taskId: serializer.fromJson<String>(json['taskId']),
+      plannedStart: serializer.fromJson<int>(json['plannedStart']),
+      plannedEnd: serializer.fromJson<int>(json['plannedEnd']),
+      status: serializer.fromJson<String>(json['status']),
+      isPinned: serializer.fromJson<int>(json['isPinned']),
+      isAdHoc: serializer.fromJson<int>(json['isAdHoc']),
+      startedAt: serializer.fromJson<int?>(json['startedAt']),
+      endedAt: serializer.fromJson<int?>(json['endedAt']),
+      segmentStartedAt: serializer.fromJson<int?>(json['segmentStartedAt']),
+      accumulatedSeconds: serializer.fromJson<int>(json['accumulatedSeconds']),
+      actualMinutes: serializer.fromJson<int?>(json['actualMinutes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'taskId': serializer.toJson<String>(taskId),
+      'plannedStart': serializer.toJson<int>(plannedStart),
+      'plannedEnd': serializer.toJson<int>(plannedEnd),
+      'status': serializer.toJson<String>(status),
+      'isPinned': serializer.toJson<int>(isPinned),
+      'isAdHoc': serializer.toJson<int>(isAdHoc),
+      'startedAt': serializer.toJson<int?>(startedAt),
+      'endedAt': serializer.toJson<int?>(endedAt),
+      'segmentStartedAt': serializer.toJson<int?>(segmentStartedAt),
+      'accumulatedSeconds': serializer.toJson<int>(accumulatedSeconds),
+      'actualMinutes': serializer.toJson<int?>(actualMinutes),
+    };
+  }
+
+  StudySessionsData copyWith({
+    String? id,
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    String? taskId,
+    int? plannedStart,
+    int? plannedEnd,
+    String? status,
+    int? isPinned,
+    int? isAdHoc,
+    Value<int?> startedAt = const Value.absent(),
+    Value<int?> endedAt = const Value.absent(),
+    Value<int?> segmentStartedAt = const Value.absent(),
+    int? accumulatedSeconds,
+    Value<int?> actualMinutes = const Value.absent(),
+  }) => StudySessionsData(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    taskId: taskId ?? this.taskId,
+    plannedStart: plannedStart ?? this.plannedStart,
+    plannedEnd: plannedEnd ?? this.plannedEnd,
+    status: status ?? this.status,
+    isPinned: isPinned ?? this.isPinned,
+    isAdHoc: isAdHoc ?? this.isAdHoc,
+    startedAt: startedAt.present ? startedAt.value : this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+    segmentStartedAt: segmentStartedAt.present
+        ? segmentStartedAt.value
+        : this.segmentStartedAt,
+    accumulatedSeconds: accumulatedSeconds ?? this.accumulatedSeconds,
+    actualMinutes: actualMinutes.present
+        ? actualMinutes.value
+        : this.actualMinutes,
+  );
+  StudySessionsData copyWithCompanion(StudySessionsCompanion data) {
+    return StudySessionsData(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      plannedStart: data.plannedStart.present
+          ? data.plannedStart.value
+          : this.plannedStart,
+      plannedEnd: data.plannedEnd.present
+          ? data.plannedEnd.value
+          : this.plannedEnd,
+      status: data.status.present ? data.status.value : this.status,
+      isPinned: data.isPinned.present ? data.isPinned.value : this.isPinned,
+      isAdHoc: data.isAdHoc.present ? data.isAdHoc.value : this.isAdHoc,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      segmentStartedAt: data.segmentStartedAt.present
+          ? data.segmentStartedAt.value
+          : this.segmentStartedAt,
+      accumulatedSeconds: data.accumulatedSeconds.present
+          ? data.accumulatedSeconds.value
+          : this.accumulatedSeconds,
+      actualMinutes: data.actualMinutes.present
+          ? data.actualMinutes.value
+          : this.actualMinutes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StudySessionsData(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('taskId: $taskId, ')
+          ..write('plannedStart: $plannedStart, ')
+          ..write('plannedEnd: $plannedEnd, ')
+          ..write('status: $status, ')
+          ..write('isPinned: $isPinned, ')
+          ..write('isAdHoc: $isAdHoc, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('segmentStartedAt: $segmentStartedAt, ')
+          ..write('accumulatedSeconds: $accumulatedSeconds, ')
+          ..write('actualMinutes: $actualMinutes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    taskId,
+    plannedStart,
+    plannedEnd,
+    status,
+    isPinned,
+    isAdHoc,
+    startedAt,
+    endedAt,
+    segmentStartedAt,
+    accumulatedSeconds,
+    actualMinutes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StudySessionsData &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.taskId == this.taskId &&
+          other.plannedStart == this.plannedStart &&
+          other.plannedEnd == this.plannedEnd &&
+          other.status == this.status &&
+          other.isPinned == this.isPinned &&
+          other.isAdHoc == this.isAdHoc &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.segmentStartedAt == this.segmentStartedAt &&
+          other.accumulatedSeconds == this.accumulatedSeconds &&
+          other.actualMinutes == this.actualMinutes);
+}
+
+class StudySessionsCompanion extends UpdateCompanion<StudySessionsData> {
+  final Value<String> id;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<String> taskId;
+  final Value<int> plannedStart;
+  final Value<int> plannedEnd;
+  final Value<String> status;
+  final Value<int> isPinned;
+  final Value<int> isAdHoc;
+  final Value<int?> startedAt;
+  final Value<int?> endedAt;
+  final Value<int?> segmentStartedAt;
+  final Value<int> accumulatedSeconds;
+  final Value<int?> actualMinutes;
+  final Value<int> rowid;
+  const StudySessionsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.plannedStart = const Value.absent(),
+    this.plannedEnd = const Value.absent(),
+    this.status = const Value.absent(),
+    this.isPinned = const Value.absent(),
+    this.isAdHoc = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.segmentStartedAt = const Value.absent(),
+    this.accumulatedSeconds = const Value.absent(),
+    this.actualMinutes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StudySessionsCompanion.insert({
+    required String id,
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String taskId,
+    required int plannedStart,
+    required int plannedEnd,
+    this.status = const Value.absent(),
+    this.isPinned = const Value.absent(),
+    this.isAdHoc = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.segmentStartedAt = const Value.absent(),
+    this.accumulatedSeconds = const Value.absent(),
+    this.actualMinutes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       taskId = Value(taskId),
+       plannedStart = Value(plannedStart),
+       plannedEnd = Value(plannedEnd);
+  static Insertable<StudySessionsData> custom({
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? taskId,
+    Expression<int>? plannedStart,
+    Expression<int>? plannedEnd,
+    Expression<String>? status,
+    Expression<int>? isPinned,
+    Expression<int>? isAdHoc,
+    Expression<int>? startedAt,
+    Expression<int>? endedAt,
+    Expression<int>? segmentStartedAt,
+    Expression<int>? accumulatedSeconds,
+    Expression<int>? actualMinutes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (taskId != null) 'task_id': taskId,
+      if (plannedStart != null) 'planned_start': plannedStart,
+      if (plannedEnd != null) 'planned_end': plannedEnd,
+      if (status != null) 'status': status,
+      if (isPinned != null) 'is_pinned': isPinned,
+      if (isAdHoc != null) 'is_ad_hoc': isAdHoc,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (segmentStartedAt != null) 'segment_started_at': segmentStartedAt,
+      if (accumulatedSeconds != null) 'accumulated_seconds': accumulatedSeconds,
+      if (actualMinutes != null) 'actual_minutes': actualMinutes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StudySessionsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<String>? taskId,
+    Value<int>? plannedStart,
+    Value<int>? plannedEnd,
+    Value<String>? status,
+    Value<int>? isPinned,
+    Value<int>? isAdHoc,
+    Value<int?>? startedAt,
+    Value<int?>? endedAt,
+    Value<int?>? segmentStartedAt,
+    Value<int>? accumulatedSeconds,
+    Value<int?>? actualMinutes,
+    Value<int>? rowid,
+  }) {
+    return StudySessionsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      taskId: taskId ?? this.taskId,
+      plannedStart: plannedStart ?? this.plannedStart,
+      plannedEnd: plannedEnd ?? this.plannedEnd,
+      status: status ?? this.status,
+      isPinned: isPinned ?? this.isPinned,
+      isAdHoc: isAdHoc ?? this.isAdHoc,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      segmentStartedAt: segmentStartedAt ?? this.segmentStartedAt,
+      accumulatedSeconds: accumulatedSeconds ?? this.accumulatedSeconds,
+      actualMinutes: actualMinutes ?? this.actualMinutes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (plannedStart.present) {
+      map['planned_start'] = Variable<int>(plannedStart.value);
+    }
+    if (plannedEnd.present) {
+      map['planned_end'] = Variable<int>(plannedEnd.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (isPinned.present) {
+      map['is_pinned'] = Variable<int>(isPinned.value);
+    }
+    if (isAdHoc.present) {
+      map['is_ad_hoc'] = Variable<int>(isAdHoc.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<int>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<int>(endedAt.value);
+    }
+    if (segmentStartedAt.present) {
+      map['segment_started_at'] = Variable<int>(segmentStartedAt.value);
+    }
+    if (accumulatedSeconds.present) {
+      map['accumulated_seconds'] = Variable<int>(accumulatedSeconds.value);
+    }
+    if (actualMinutes.present) {
+      map['actual_minutes'] = Variable<int>(actualMinutes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StudySessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('taskId: $taskId, ')
+          ..write('plannedStart: $plannedStart, ')
+          ..write('plannedEnd: $plannedEnd, ')
+          ..write('status: $status, ')
+          ..write('isPinned: $isPinned, ')
+          ..write('isAdHoc: $isAdHoc, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('segmentStartedAt: $segmentStartedAt, ')
+          ..write('accumulatedSeconds: $accumulatedSeconds, ')
+          ..write('actualMinutes: $actualMinutes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class DataVersion extends Table with TableInfo<DataVersion, DataVersionData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -493,8 +1881,18 @@ class DataVersion extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  DataVersionData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DataVersionData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}value'],
+      )!,
+    );
   }
 
   @override
@@ -511,7 +1909,118 @@ class DataVersion extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class Availability extends Table with TableInfo {
+class DataVersionData extends DataClass implements Insertable<DataVersionData> {
+  final int id;
+  final int value;
+  const DataVersionData({required this.id, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['value'] = Variable<int>(value);
+    return map;
+  }
+
+  DataVersionCompanion toCompanion(bool nullToAbsent) {
+    return DataVersionCompanion(id: Value(id), value: Value(value));
+  }
+
+  factory DataVersionData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DataVersionData(
+      id: serializer.fromJson<int>(json['id']),
+      value: serializer.fromJson<int>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'value': serializer.toJson<int>(value),
+    };
+  }
+
+  DataVersionData copyWith({int? id, int? value}) =>
+      DataVersionData(id: id ?? this.id, value: value ?? this.value);
+  DataVersionData copyWithCompanion(DataVersionCompanion data) {
+    return DataVersionData(
+      id: data.id.present ? data.id.value : this.id,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DataVersionData(')
+          ..write('id: $id, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DataVersionData &&
+          other.id == this.id &&
+          other.value == this.value);
+}
+
+class DataVersionCompanion extends UpdateCompanion<DataVersionData> {
+  final Value<int> id;
+  final Value<int> value;
+  const DataVersionCompanion({
+    this.id = const Value.absent(),
+    this.value = const Value.absent(),
+  });
+  DataVersionCompanion.insert({
+    this.id = const Value.absent(),
+    this.value = const Value.absent(),
+  });
+  static Insertable<DataVersionData> custom({
+    Expression<int>? id,
+    Expression<int>? value,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (value != null) 'value': value,
+    });
+  }
+
+  DataVersionCompanion copyWith({Value<int>? id, Value<int>? value}) {
+    return DataVersionCompanion(id: id ?? this.id, value: value ?? this.value);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<int>(value.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DataVersionCompanion(')
+          ..write('id: $id, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Availability extends Table
+    with TableInfo<Availability, AvailabilityData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -600,8 +2109,42 @@ class Availability extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  AvailabilityData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AvailabilityData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      dayOfWeek: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day_of_week'],
+      )!,
+      startMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_minute'],
+      )!,
+      endMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_minute'],
+      )!,
+      isEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}is_enabled'],
+      )!,
+    );
   }
 
   @override
@@ -620,7 +2163,299 @@ class Availability extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class AvailabilityExceptions extends Table with TableInfo {
+class AvailabilityData extends DataClass
+    implements Insertable<AvailabilityData> {
+  final String id;
+  final int createdAt;
+  final int updatedAt;
+  final int? deletedAt;
+  final int dayOfWeek;
+  final int startMinute;
+  final int endMinute;
+  final int isEnabled;
+  const AvailabilityData({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.dayOfWeek,
+    required this.startMinute,
+    required this.endMinute,
+    required this.isEnabled,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['day_of_week'] = Variable<int>(dayOfWeek);
+    map['start_minute'] = Variable<int>(startMinute);
+    map['end_minute'] = Variable<int>(endMinute);
+    map['is_enabled'] = Variable<int>(isEnabled);
+    return map;
+  }
+
+  AvailabilityCompanion toCompanion(bool nullToAbsent) {
+    return AvailabilityCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      dayOfWeek: Value(dayOfWeek),
+      startMinute: Value(startMinute),
+      endMinute: Value(endMinute),
+      isEnabled: Value(isEnabled),
+    );
+  }
+
+  factory AvailabilityData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AvailabilityData(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      dayOfWeek: serializer.fromJson<int>(json['dayOfWeek']),
+      startMinute: serializer.fromJson<int>(json['startMinute']),
+      endMinute: serializer.fromJson<int>(json['endMinute']),
+      isEnabled: serializer.fromJson<int>(json['isEnabled']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'dayOfWeek': serializer.toJson<int>(dayOfWeek),
+      'startMinute': serializer.toJson<int>(startMinute),
+      'endMinute': serializer.toJson<int>(endMinute),
+      'isEnabled': serializer.toJson<int>(isEnabled),
+    };
+  }
+
+  AvailabilityData copyWith({
+    String? id,
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    int? dayOfWeek,
+    int? startMinute,
+    int? endMinute,
+    int? isEnabled,
+  }) => AvailabilityData(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    dayOfWeek: dayOfWeek ?? this.dayOfWeek,
+    startMinute: startMinute ?? this.startMinute,
+    endMinute: endMinute ?? this.endMinute,
+    isEnabled: isEnabled ?? this.isEnabled,
+  );
+  AvailabilityData copyWithCompanion(AvailabilityCompanion data) {
+    return AvailabilityData(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      dayOfWeek: data.dayOfWeek.present ? data.dayOfWeek.value : this.dayOfWeek,
+      startMinute: data.startMinute.present
+          ? data.startMinute.value
+          : this.startMinute,
+      endMinute: data.endMinute.present ? data.endMinute.value : this.endMinute,
+      isEnabled: data.isEnabled.present ? data.isEnabled.value : this.isEnabled,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AvailabilityData(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dayOfWeek: $dayOfWeek, ')
+          ..write('startMinute: $startMinute, ')
+          ..write('endMinute: $endMinute, ')
+          ..write('isEnabled: $isEnabled')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    dayOfWeek,
+    startMinute,
+    endMinute,
+    isEnabled,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AvailabilityData &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.dayOfWeek == this.dayOfWeek &&
+          other.startMinute == this.startMinute &&
+          other.endMinute == this.endMinute &&
+          other.isEnabled == this.isEnabled);
+}
+
+class AvailabilityCompanion extends UpdateCompanion<AvailabilityData> {
+  final Value<String> id;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<int> dayOfWeek;
+  final Value<int> startMinute;
+  final Value<int> endMinute;
+  final Value<int> isEnabled;
+  final Value<int> rowid;
+  const AvailabilityCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.dayOfWeek = const Value.absent(),
+    this.startMinute = const Value.absent(),
+    this.endMinute = const Value.absent(),
+    this.isEnabled = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AvailabilityCompanion.insert({
+    required String id,
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    required int dayOfWeek,
+    required int startMinute,
+    required int endMinute,
+    this.isEnabled = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       dayOfWeek = Value(dayOfWeek),
+       startMinute = Value(startMinute),
+       endMinute = Value(endMinute);
+  static Insertable<AvailabilityData> custom({
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<int>? dayOfWeek,
+    Expression<int>? startMinute,
+    Expression<int>? endMinute,
+    Expression<int>? isEnabled,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (dayOfWeek != null) 'day_of_week': dayOfWeek,
+      if (startMinute != null) 'start_minute': startMinute,
+      if (endMinute != null) 'end_minute': endMinute,
+      if (isEnabled != null) 'is_enabled': isEnabled,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AvailabilityCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<int>? dayOfWeek,
+    Value<int>? startMinute,
+    Value<int>? endMinute,
+    Value<int>? isEnabled,
+    Value<int>? rowid,
+  }) {
+    return AvailabilityCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      dayOfWeek: dayOfWeek ?? this.dayOfWeek,
+      startMinute: startMinute ?? this.startMinute,
+      endMinute: endMinute ?? this.endMinute,
+      isEnabled: isEnabled ?? this.isEnabled,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (dayOfWeek.present) {
+      map['day_of_week'] = Variable<int>(dayOfWeek.value);
+    }
+    if (startMinute.present) {
+      map['start_minute'] = Variable<int>(startMinute.value);
+    }
+    if (endMinute.present) {
+      map['end_minute'] = Variable<int>(endMinute.value);
+    }
+    if (isEnabled.present) {
+      map['is_enabled'] = Variable<int>(isEnabled.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AvailabilityCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dayOfWeek: $dayOfWeek, ')
+          ..write('startMinute: $startMinute, ')
+          ..write('endMinute: $endMinute, ')
+          ..write('isEnabled: $isEnabled, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class AvailabilityExceptions extends Table
+    with TableInfo<AvailabilityExceptions, AvailabilityExceptionsData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -708,8 +2543,45 @@ class AvailabilityExceptions extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  AvailabilityExceptionsData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AvailabilityExceptionsData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      startMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_minute'],
+      )!,
+      endMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_minute'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
   }
 
   @override
@@ -729,7 +2601,303 @@ class AvailabilityExceptions extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class Settings extends Table with TableInfo {
+class AvailabilityExceptionsData extends DataClass
+    implements Insertable<AvailabilityExceptionsData> {
+  final String id;
+  final int createdAt;
+  final int updatedAt;
+  final int? deletedAt;
+  final String date;
+  final int startMinute;
+  final int endMinute;
+  final String? note;
+  const AvailabilityExceptionsData({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.date,
+    required this.startMinute,
+    required this.endMinute,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['date'] = Variable<String>(date);
+    map['start_minute'] = Variable<int>(startMinute);
+    map['end_minute'] = Variable<int>(endMinute);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  AvailabilityExceptionsCompanion toCompanion(bool nullToAbsent) {
+    return AvailabilityExceptionsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      date: Value(date),
+      startMinute: Value(startMinute),
+      endMinute: Value(endMinute),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory AvailabilityExceptionsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AvailabilityExceptionsData(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      date: serializer.fromJson<String>(json['date']),
+      startMinute: serializer.fromJson<int>(json['startMinute']),
+      endMinute: serializer.fromJson<int>(json['endMinute']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'date': serializer.toJson<String>(date),
+      'startMinute': serializer.toJson<int>(startMinute),
+      'endMinute': serializer.toJson<int>(endMinute),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  AvailabilityExceptionsData copyWith({
+    String? id,
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    String? date,
+    int? startMinute,
+    int? endMinute,
+    Value<String?> note = const Value.absent(),
+  }) => AvailabilityExceptionsData(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    date: date ?? this.date,
+    startMinute: startMinute ?? this.startMinute,
+    endMinute: endMinute ?? this.endMinute,
+    note: note.present ? note.value : this.note,
+  );
+  AvailabilityExceptionsData copyWithCompanion(
+    AvailabilityExceptionsCompanion data,
+  ) {
+    return AvailabilityExceptionsData(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      date: data.date.present ? data.date.value : this.date,
+      startMinute: data.startMinute.present
+          ? data.startMinute.value
+          : this.startMinute,
+      endMinute: data.endMinute.present ? data.endMinute.value : this.endMinute,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AvailabilityExceptionsData(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('date: $date, ')
+          ..write('startMinute: $startMinute, ')
+          ..write('endMinute: $endMinute, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    date,
+    startMinute,
+    endMinute,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AvailabilityExceptionsData &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.date == this.date &&
+          other.startMinute == this.startMinute &&
+          other.endMinute == this.endMinute &&
+          other.note == this.note);
+}
+
+class AvailabilityExceptionsCompanion
+    extends UpdateCompanion<AvailabilityExceptionsData> {
+  final Value<String> id;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<String> date;
+  final Value<int> startMinute;
+  final Value<int> endMinute;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const AvailabilityExceptionsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.date = const Value.absent(),
+    this.startMinute = const Value.absent(),
+    this.endMinute = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AvailabilityExceptionsCompanion.insert({
+    required String id,
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String date,
+    required int startMinute,
+    required int endMinute,
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       date = Value(date),
+       startMinute = Value(startMinute),
+       endMinute = Value(endMinute);
+  static Insertable<AvailabilityExceptionsData> custom({
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? date,
+    Expression<int>? startMinute,
+    Expression<int>? endMinute,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (date != null) 'date': date,
+      if (startMinute != null) 'start_minute': startMinute,
+      if (endMinute != null) 'end_minute': endMinute,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AvailabilityExceptionsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<String>? date,
+    Value<int>? startMinute,
+    Value<int>? endMinute,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return AvailabilityExceptionsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      date: date ?? this.date,
+      startMinute: startMinute ?? this.startMinute,
+      endMinute: endMinute ?? this.endMinute,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (startMinute.present) {
+      map['start_minute'] = Variable<int>(startMinute.value);
+    }
+    if (endMinute.present) {
+      map['end_minute'] = Variable<int>(endMinute.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AvailabilityExceptionsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('date: $date, ')
+          ..write('startMinute: $startMinute, ')
+          ..write('endMinute: $endMinute, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Settings extends Table with TableInfo<Settings, SettingsData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -956,8 +3124,94 @@ class Settings extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  SettingsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SettingsData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      preferredSessionMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}preferred_session_minutes'],
+      )!,
+      breakMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}break_minutes'],
+      )!,
+      dailyLimitMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}daily_limit_minutes'],
+      )!,
+      themeMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}theme_mode'],
+      )!,
+      notificationsEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}notifications_enabled'],
+      )!,
+      showTaskNamesInNotifications: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}show_task_names_in_notifications'],
+      )!,
+      weekStartDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}week_start_day'],
+      )!,
+      defaultEstimateAssignment: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_estimate_assignment'],
+      )!,
+      defaultEstimateProject: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_estimate_project'],
+      )!,
+      defaultEstimateQuiz: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_estimate_quiz'],
+      )!,
+      defaultEstimateExam: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_estimate_exam'],
+      )!,
+      defaultEstimateReading: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_estimate_reading'],
+      )!,
+      defaultEstimateOther: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_estimate_other'],
+      )!,
+      significantDiffPct: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}significant_diff_pct'],
+      )!,
+      significantDiffMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}significant_diff_minutes'],
+      )!,
+      examRevisionDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}exam_revision_days'],
+      )!,
+      lastSuccessfulExportAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_successful_export_at'],
+      ),
+      backupNudgeDismissedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}backup_nudge_dismissed_at'],
+      ),
+      onboardingCompletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}onboarding_completed_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
   }
 
   @override
@@ -988,7 +3242,716 @@ class Settings extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class Milestones extends Table with TableInfo {
+class SettingsData extends DataClass implements Insertable<SettingsData> {
+  final int id;
+  final int preferredSessionMinutes;
+  final int breakMinutes;
+  final int dailyLimitMinutes;
+  final String themeMode;
+  final int notificationsEnabled;
+  final int showTaskNamesInNotifications;
+  final int weekStartDay;
+  final int defaultEstimateAssignment;
+  final int defaultEstimateProject;
+  final int defaultEstimateQuiz;
+  final int defaultEstimateExam;
+  final int defaultEstimateReading;
+  final int defaultEstimateOther;
+  final int significantDiffPct;
+  final int significantDiffMinutes;
+  final int examRevisionDays;
+  final int? lastSuccessfulExportAt;
+  final int? backupNudgeDismissedAt;
+  final int? onboardingCompletedAt;
+  final int updatedAt;
+  const SettingsData({
+    required this.id,
+    required this.preferredSessionMinutes,
+    required this.breakMinutes,
+    required this.dailyLimitMinutes,
+    required this.themeMode,
+    required this.notificationsEnabled,
+    required this.showTaskNamesInNotifications,
+    required this.weekStartDay,
+    required this.defaultEstimateAssignment,
+    required this.defaultEstimateProject,
+    required this.defaultEstimateQuiz,
+    required this.defaultEstimateExam,
+    required this.defaultEstimateReading,
+    required this.defaultEstimateOther,
+    required this.significantDiffPct,
+    required this.significantDiffMinutes,
+    required this.examRevisionDays,
+    this.lastSuccessfulExportAt,
+    this.backupNudgeDismissedAt,
+    this.onboardingCompletedAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['preferred_session_minutes'] = Variable<int>(preferredSessionMinutes);
+    map['break_minutes'] = Variable<int>(breakMinutes);
+    map['daily_limit_minutes'] = Variable<int>(dailyLimitMinutes);
+    map['theme_mode'] = Variable<String>(themeMode);
+    map['notifications_enabled'] = Variable<int>(notificationsEnabled);
+    map['show_task_names_in_notifications'] = Variable<int>(
+      showTaskNamesInNotifications,
+    );
+    map['week_start_day'] = Variable<int>(weekStartDay);
+    map['default_estimate_assignment'] = Variable<int>(
+      defaultEstimateAssignment,
+    );
+    map['default_estimate_project'] = Variable<int>(defaultEstimateProject);
+    map['default_estimate_quiz'] = Variable<int>(defaultEstimateQuiz);
+    map['default_estimate_exam'] = Variable<int>(defaultEstimateExam);
+    map['default_estimate_reading'] = Variable<int>(defaultEstimateReading);
+    map['default_estimate_other'] = Variable<int>(defaultEstimateOther);
+    map['significant_diff_pct'] = Variable<int>(significantDiffPct);
+    map['significant_diff_minutes'] = Variable<int>(significantDiffMinutes);
+    map['exam_revision_days'] = Variable<int>(examRevisionDays);
+    if (!nullToAbsent || lastSuccessfulExportAt != null) {
+      map['last_successful_export_at'] = Variable<int>(lastSuccessfulExportAt);
+    }
+    if (!nullToAbsent || backupNudgeDismissedAt != null) {
+      map['backup_nudge_dismissed_at'] = Variable<int>(backupNudgeDismissedAt);
+    }
+    if (!nullToAbsent || onboardingCompletedAt != null) {
+      map['onboarding_completed_at'] = Variable<int>(onboardingCompletedAt);
+    }
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  SettingsCompanion toCompanion(bool nullToAbsent) {
+    return SettingsCompanion(
+      id: Value(id),
+      preferredSessionMinutes: Value(preferredSessionMinutes),
+      breakMinutes: Value(breakMinutes),
+      dailyLimitMinutes: Value(dailyLimitMinutes),
+      themeMode: Value(themeMode),
+      notificationsEnabled: Value(notificationsEnabled),
+      showTaskNamesInNotifications: Value(showTaskNamesInNotifications),
+      weekStartDay: Value(weekStartDay),
+      defaultEstimateAssignment: Value(defaultEstimateAssignment),
+      defaultEstimateProject: Value(defaultEstimateProject),
+      defaultEstimateQuiz: Value(defaultEstimateQuiz),
+      defaultEstimateExam: Value(defaultEstimateExam),
+      defaultEstimateReading: Value(defaultEstimateReading),
+      defaultEstimateOther: Value(defaultEstimateOther),
+      significantDiffPct: Value(significantDiffPct),
+      significantDiffMinutes: Value(significantDiffMinutes),
+      examRevisionDays: Value(examRevisionDays),
+      lastSuccessfulExportAt: lastSuccessfulExportAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSuccessfulExportAt),
+      backupNudgeDismissedAt: backupNudgeDismissedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(backupNudgeDismissedAt),
+      onboardingCompletedAt: onboardingCompletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(onboardingCompletedAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory SettingsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SettingsData(
+      id: serializer.fromJson<int>(json['id']),
+      preferredSessionMinutes: serializer.fromJson<int>(
+        json['preferredSessionMinutes'],
+      ),
+      breakMinutes: serializer.fromJson<int>(json['breakMinutes']),
+      dailyLimitMinutes: serializer.fromJson<int>(json['dailyLimitMinutes']),
+      themeMode: serializer.fromJson<String>(json['themeMode']),
+      notificationsEnabled: serializer.fromJson<int>(
+        json['notificationsEnabled'],
+      ),
+      showTaskNamesInNotifications: serializer.fromJson<int>(
+        json['showTaskNamesInNotifications'],
+      ),
+      weekStartDay: serializer.fromJson<int>(json['weekStartDay']),
+      defaultEstimateAssignment: serializer.fromJson<int>(
+        json['defaultEstimateAssignment'],
+      ),
+      defaultEstimateProject: serializer.fromJson<int>(
+        json['defaultEstimateProject'],
+      ),
+      defaultEstimateQuiz: serializer.fromJson<int>(
+        json['defaultEstimateQuiz'],
+      ),
+      defaultEstimateExam: serializer.fromJson<int>(
+        json['defaultEstimateExam'],
+      ),
+      defaultEstimateReading: serializer.fromJson<int>(
+        json['defaultEstimateReading'],
+      ),
+      defaultEstimateOther: serializer.fromJson<int>(
+        json['defaultEstimateOther'],
+      ),
+      significantDiffPct: serializer.fromJson<int>(json['significantDiffPct']),
+      significantDiffMinutes: serializer.fromJson<int>(
+        json['significantDiffMinutes'],
+      ),
+      examRevisionDays: serializer.fromJson<int>(json['examRevisionDays']),
+      lastSuccessfulExportAt: serializer.fromJson<int?>(
+        json['lastSuccessfulExportAt'],
+      ),
+      backupNudgeDismissedAt: serializer.fromJson<int?>(
+        json['backupNudgeDismissedAt'],
+      ),
+      onboardingCompletedAt: serializer.fromJson<int?>(
+        json['onboardingCompletedAt'],
+      ),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'preferredSessionMinutes': serializer.toJson<int>(
+        preferredSessionMinutes,
+      ),
+      'breakMinutes': serializer.toJson<int>(breakMinutes),
+      'dailyLimitMinutes': serializer.toJson<int>(dailyLimitMinutes),
+      'themeMode': serializer.toJson<String>(themeMode),
+      'notificationsEnabled': serializer.toJson<int>(notificationsEnabled),
+      'showTaskNamesInNotifications': serializer.toJson<int>(
+        showTaskNamesInNotifications,
+      ),
+      'weekStartDay': serializer.toJson<int>(weekStartDay),
+      'defaultEstimateAssignment': serializer.toJson<int>(
+        defaultEstimateAssignment,
+      ),
+      'defaultEstimateProject': serializer.toJson<int>(defaultEstimateProject),
+      'defaultEstimateQuiz': serializer.toJson<int>(defaultEstimateQuiz),
+      'defaultEstimateExam': serializer.toJson<int>(defaultEstimateExam),
+      'defaultEstimateReading': serializer.toJson<int>(defaultEstimateReading),
+      'defaultEstimateOther': serializer.toJson<int>(defaultEstimateOther),
+      'significantDiffPct': serializer.toJson<int>(significantDiffPct),
+      'significantDiffMinutes': serializer.toJson<int>(significantDiffMinutes),
+      'examRevisionDays': serializer.toJson<int>(examRevisionDays),
+      'lastSuccessfulExportAt': serializer.toJson<int?>(lastSuccessfulExportAt),
+      'backupNudgeDismissedAt': serializer.toJson<int?>(backupNudgeDismissedAt),
+      'onboardingCompletedAt': serializer.toJson<int?>(onboardingCompletedAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  SettingsData copyWith({
+    int? id,
+    int? preferredSessionMinutes,
+    int? breakMinutes,
+    int? dailyLimitMinutes,
+    String? themeMode,
+    int? notificationsEnabled,
+    int? showTaskNamesInNotifications,
+    int? weekStartDay,
+    int? defaultEstimateAssignment,
+    int? defaultEstimateProject,
+    int? defaultEstimateQuiz,
+    int? defaultEstimateExam,
+    int? defaultEstimateReading,
+    int? defaultEstimateOther,
+    int? significantDiffPct,
+    int? significantDiffMinutes,
+    int? examRevisionDays,
+    Value<int?> lastSuccessfulExportAt = const Value.absent(),
+    Value<int?> backupNudgeDismissedAt = const Value.absent(),
+    Value<int?> onboardingCompletedAt = const Value.absent(),
+    int? updatedAt,
+  }) => SettingsData(
+    id: id ?? this.id,
+    preferredSessionMinutes:
+        preferredSessionMinutes ?? this.preferredSessionMinutes,
+    breakMinutes: breakMinutes ?? this.breakMinutes,
+    dailyLimitMinutes: dailyLimitMinutes ?? this.dailyLimitMinutes,
+    themeMode: themeMode ?? this.themeMode,
+    notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+    showTaskNamesInNotifications:
+        showTaskNamesInNotifications ?? this.showTaskNamesInNotifications,
+    weekStartDay: weekStartDay ?? this.weekStartDay,
+    defaultEstimateAssignment:
+        defaultEstimateAssignment ?? this.defaultEstimateAssignment,
+    defaultEstimateProject:
+        defaultEstimateProject ?? this.defaultEstimateProject,
+    defaultEstimateQuiz: defaultEstimateQuiz ?? this.defaultEstimateQuiz,
+    defaultEstimateExam: defaultEstimateExam ?? this.defaultEstimateExam,
+    defaultEstimateReading:
+        defaultEstimateReading ?? this.defaultEstimateReading,
+    defaultEstimateOther: defaultEstimateOther ?? this.defaultEstimateOther,
+    significantDiffPct: significantDiffPct ?? this.significantDiffPct,
+    significantDiffMinutes:
+        significantDiffMinutes ?? this.significantDiffMinutes,
+    examRevisionDays: examRevisionDays ?? this.examRevisionDays,
+    lastSuccessfulExportAt: lastSuccessfulExportAt.present
+        ? lastSuccessfulExportAt.value
+        : this.lastSuccessfulExportAt,
+    backupNudgeDismissedAt: backupNudgeDismissedAt.present
+        ? backupNudgeDismissedAt.value
+        : this.backupNudgeDismissedAt,
+    onboardingCompletedAt: onboardingCompletedAt.present
+        ? onboardingCompletedAt.value
+        : this.onboardingCompletedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  SettingsData copyWithCompanion(SettingsCompanion data) {
+    return SettingsData(
+      id: data.id.present ? data.id.value : this.id,
+      preferredSessionMinutes: data.preferredSessionMinutes.present
+          ? data.preferredSessionMinutes.value
+          : this.preferredSessionMinutes,
+      breakMinutes: data.breakMinutes.present
+          ? data.breakMinutes.value
+          : this.breakMinutes,
+      dailyLimitMinutes: data.dailyLimitMinutes.present
+          ? data.dailyLimitMinutes.value
+          : this.dailyLimitMinutes,
+      themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
+      notificationsEnabled: data.notificationsEnabled.present
+          ? data.notificationsEnabled.value
+          : this.notificationsEnabled,
+      showTaskNamesInNotifications: data.showTaskNamesInNotifications.present
+          ? data.showTaskNamesInNotifications.value
+          : this.showTaskNamesInNotifications,
+      weekStartDay: data.weekStartDay.present
+          ? data.weekStartDay.value
+          : this.weekStartDay,
+      defaultEstimateAssignment: data.defaultEstimateAssignment.present
+          ? data.defaultEstimateAssignment.value
+          : this.defaultEstimateAssignment,
+      defaultEstimateProject: data.defaultEstimateProject.present
+          ? data.defaultEstimateProject.value
+          : this.defaultEstimateProject,
+      defaultEstimateQuiz: data.defaultEstimateQuiz.present
+          ? data.defaultEstimateQuiz.value
+          : this.defaultEstimateQuiz,
+      defaultEstimateExam: data.defaultEstimateExam.present
+          ? data.defaultEstimateExam.value
+          : this.defaultEstimateExam,
+      defaultEstimateReading: data.defaultEstimateReading.present
+          ? data.defaultEstimateReading.value
+          : this.defaultEstimateReading,
+      defaultEstimateOther: data.defaultEstimateOther.present
+          ? data.defaultEstimateOther.value
+          : this.defaultEstimateOther,
+      significantDiffPct: data.significantDiffPct.present
+          ? data.significantDiffPct.value
+          : this.significantDiffPct,
+      significantDiffMinutes: data.significantDiffMinutes.present
+          ? data.significantDiffMinutes.value
+          : this.significantDiffMinutes,
+      examRevisionDays: data.examRevisionDays.present
+          ? data.examRevisionDays.value
+          : this.examRevisionDays,
+      lastSuccessfulExportAt: data.lastSuccessfulExportAt.present
+          ? data.lastSuccessfulExportAt.value
+          : this.lastSuccessfulExportAt,
+      backupNudgeDismissedAt: data.backupNudgeDismissedAt.present
+          ? data.backupNudgeDismissedAt.value
+          : this.backupNudgeDismissedAt,
+      onboardingCompletedAt: data.onboardingCompletedAt.present
+          ? data.onboardingCompletedAt.value
+          : this.onboardingCompletedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingsData(')
+          ..write('id: $id, ')
+          ..write('preferredSessionMinutes: $preferredSessionMinutes, ')
+          ..write('breakMinutes: $breakMinutes, ')
+          ..write('dailyLimitMinutes: $dailyLimitMinutes, ')
+          ..write('themeMode: $themeMode, ')
+          ..write('notificationsEnabled: $notificationsEnabled, ')
+          ..write(
+            'showTaskNamesInNotifications: $showTaskNamesInNotifications, ',
+          )
+          ..write('weekStartDay: $weekStartDay, ')
+          ..write('defaultEstimateAssignment: $defaultEstimateAssignment, ')
+          ..write('defaultEstimateProject: $defaultEstimateProject, ')
+          ..write('defaultEstimateQuiz: $defaultEstimateQuiz, ')
+          ..write('defaultEstimateExam: $defaultEstimateExam, ')
+          ..write('defaultEstimateReading: $defaultEstimateReading, ')
+          ..write('defaultEstimateOther: $defaultEstimateOther, ')
+          ..write('significantDiffPct: $significantDiffPct, ')
+          ..write('significantDiffMinutes: $significantDiffMinutes, ')
+          ..write('examRevisionDays: $examRevisionDays, ')
+          ..write('lastSuccessfulExportAt: $lastSuccessfulExportAt, ')
+          ..write('backupNudgeDismissedAt: $backupNudgeDismissedAt, ')
+          ..write('onboardingCompletedAt: $onboardingCompletedAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    preferredSessionMinutes,
+    breakMinutes,
+    dailyLimitMinutes,
+    themeMode,
+    notificationsEnabled,
+    showTaskNamesInNotifications,
+    weekStartDay,
+    defaultEstimateAssignment,
+    defaultEstimateProject,
+    defaultEstimateQuiz,
+    defaultEstimateExam,
+    defaultEstimateReading,
+    defaultEstimateOther,
+    significantDiffPct,
+    significantDiffMinutes,
+    examRevisionDays,
+    lastSuccessfulExportAt,
+    backupNudgeDismissedAt,
+    onboardingCompletedAt,
+    updatedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SettingsData &&
+          other.id == this.id &&
+          other.preferredSessionMinutes == this.preferredSessionMinutes &&
+          other.breakMinutes == this.breakMinutes &&
+          other.dailyLimitMinutes == this.dailyLimitMinutes &&
+          other.themeMode == this.themeMode &&
+          other.notificationsEnabled == this.notificationsEnabled &&
+          other.showTaskNamesInNotifications ==
+              this.showTaskNamesInNotifications &&
+          other.weekStartDay == this.weekStartDay &&
+          other.defaultEstimateAssignment == this.defaultEstimateAssignment &&
+          other.defaultEstimateProject == this.defaultEstimateProject &&
+          other.defaultEstimateQuiz == this.defaultEstimateQuiz &&
+          other.defaultEstimateExam == this.defaultEstimateExam &&
+          other.defaultEstimateReading == this.defaultEstimateReading &&
+          other.defaultEstimateOther == this.defaultEstimateOther &&
+          other.significantDiffPct == this.significantDiffPct &&
+          other.significantDiffMinutes == this.significantDiffMinutes &&
+          other.examRevisionDays == this.examRevisionDays &&
+          other.lastSuccessfulExportAt == this.lastSuccessfulExportAt &&
+          other.backupNudgeDismissedAt == this.backupNudgeDismissedAt &&
+          other.onboardingCompletedAt == this.onboardingCompletedAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SettingsCompanion extends UpdateCompanion<SettingsData> {
+  final Value<int> id;
+  final Value<int> preferredSessionMinutes;
+  final Value<int> breakMinutes;
+  final Value<int> dailyLimitMinutes;
+  final Value<String> themeMode;
+  final Value<int> notificationsEnabled;
+  final Value<int> showTaskNamesInNotifications;
+  final Value<int> weekStartDay;
+  final Value<int> defaultEstimateAssignment;
+  final Value<int> defaultEstimateProject;
+  final Value<int> defaultEstimateQuiz;
+  final Value<int> defaultEstimateExam;
+  final Value<int> defaultEstimateReading;
+  final Value<int> defaultEstimateOther;
+  final Value<int> significantDiffPct;
+  final Value<int> significantDiffMinutes;
+  final Value<int> examRevisionDays;
+  final Value<int?> lastSuccessfulExportAt;
+  final Value<int?> backupNudgeDismissedAt;
+  final Value<int?> onboardingCompletedAt;
+  final Value<int> updatedAt;
+  const SettingsCompanion({
+    this.id = const Value.absent(),
+    this.preferredSessionMinutes = const Value.absent(),
+    this.breakMinutes = const Value.absent(),
+    this.dailyLimitMinutes = const Value.absent(),
+    this.themeMode = const Value.absent(),
+    this.notificationsEnabled = const Value.absent(),
+    this.showTaskNamesInNotifications = const Value.absent(),
+    this.weekStartDay = const Value.absent(),
+    this.defaultEstimateAssignment = const Value.absent(),
+    this.defaultEstimateProject = const Value.absent(),
+    this.defaultEstimateQuiz = const Value.absent(),
+    this.defaultEstimateExam = const Value.absent(),
+    this.defaultEstimateReading = const Value.absent(),
+    this.defaultEstimateOther = const Value.absent(),
+    this.significantDiffPct = const Value.absent(),
+    this.significantDiffMinutes = const Value.absent(),
+    this.examRevisionDays = const Value.absent(),
+    this.lastSuccessfulExportAt = const Value.absent(),
+    this.backupNudgeDismissedAt = const Value.absent(),
+    this.onboardingCompletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  SettingsCompanion.insert({
+    this.id = const Value.absent(),
+    this.preferredSessionMinutes = const Value.absent(),
+    this.breakMinutes = const Value.absent(),
+    this.dailyLimitMinutes = const Value.absent(),
+    this.themeMode = const Value.absent(),
+    this.notificationsEnabled = const Value.absent(),
+    this.showTaskNamesInNotifications = const Value.absent(),
+    this.weekStartDay = const Value.absent(),
+    this.defaultEstimateAssignment = const Value.absent(),
+    this.defaultEstimateProject = const Value.absent(),
+    this.defaultEstimateQuiz = const Value.absent(),
+    this.defaultEstimateExam = const Value.absent(),
+    this.defaultEstimateReading = const Value.absent(),
+    this.defaultEstimateOther = const Value.absent(),
+    this.significantDiffPct = const Value.absent(),
+    this.significantDiffMinutes = const Value.absent(),
+    this.examRevisionDays = const Value.absent(),
+    this.lastSuccessfulExportAt = const Value.absent(),
+    this.backupNudgeDismissedAt = const Value.absent(),
+    this.onboardingCompletedAt = const Value.absent(),
+    required int updatedAt,
+  }) : updatedAt = Value(updatedAt);
+  static Insertable<SettingsData> custom({
+    Expression<int>? id,
+    Expression<int>? preferredSessionMinutes,
+    Expression<int>? breakMinutes,
+    Expression<int>? dailyLimitMinutes,
+    Expression<String>? themeMode,
+    Expression<int>? notificationsEnabled,
+    Expression<int>? showTaskNamesInNotifications,
+    Expression<int>? weekStartDay,
+    Expression<int>? defaultEstimateAssignment,
+    Expression<int>? defaultEstimateProject,
+    Expression<int>? defaultEstimateQuiz,
+    Expression<int>? defaultEstimateExam,
+    Expression<int>? defaultEstimateReading,
+    Expression<int>? defaultEstimateOther,
+    Expression<int>? significantDiffPct,
+    Expression<int>? significantDiffMinutes,
+    Expression<int>? examRevisionDays,
+    Expression<int>? lastSuccessfulExportAt,
+    Expression<int>? backupNudgeDismissedAt,
+    Expression<int>? onboardingCompletedAt,
+    Expression<int>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (preferredSessionMinutes != null)
+        'preferred_session_minutes': preferredSessionMinutes,
+      if (breakMinutes != null) 'break_minutes': breakMinutes,
+      if (dailyLimitMinutes != null) 'daily_limit_minutes': dailyLimitMinutes,
+      if (themeMode != null) 'theme_mode': themeMode,
+      if (notificationsEnabled != null)
+        'notifications_enabled': notificationsEnabled,
+      if (showTaskNamesInNotifications != null)
+        'show_task_names_in_notifications': showTaskNamesInNotifications,
+      if (weekStartDay != null) 'week_start_day': weekStartDay,
+      if (defaultEstimateAssignment != null)
+        'default_estimate_assignment': defaultEstimateAssignment,
+      if (defaultEstimateProject != null)
+        'default_estimate_project': defaultEstimateProject,
+      if (defaultEstimateQuiz != null)
+        'default_estimate_quiz': defaultEstimateQuiz,
+      if (defaultEstimateExam != null)
+        'default_estimate_exam': defaultEstimateExam,
+      if (defaultEstimateReading != null)
+        'default_estimate_reading': defaultEstimateReading,
+      if (defaultEstimateOther != null)
+        'default_estimate_other': defaultEstimateOther,
+      if (significantDiffPct != null)
+        'significant_diff_pct': significantDiffPct,
+      if (significantDiffMinutes != null)
+        'significant_diff_minutes': significantDiffMinutes,
+      if (examRevisionDays != null) 'exam_revision_days': examRevisionDays,
+      if (lastSuccessfulExportAt != null)
+        'last_successful_export_at': lastSuccessfulExportAt,
+      if (backupNudgeDismissedAt != null)
+        'backup_nudge_dismissed_at': backupNudgeDismissedAt,
+      if (onboardingCompletedAt != null)
+        'onboarding_completed_at': onboardingCompletedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  SettingsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? preferredSessionMinutes,
+    Value<int>? breakMinutes,
+    Value<int>? dailyLimitMinutes,
+    Value<String>? themeMode,
+    Value<int>? notificationsEnabled,
+    Value<int>? showTaskNamesInNotifications,
+    Value<int>? weekStartDay,
+    Value<int>? defaultEstimateAssignment,
+    Value<int>? defaultEstimateProject,
+    Value<int>? defaultEstimateQuiz,
+    Value<int>? defaultEstimateExam,
+    Value<int>? defaultEstimateReading,
+    Value<int>? defaultEstimateOther,
+    Value<int>? significantDiffPct,
+    Value<int>? significantDiffMinutes,
+    Value<int>? examRevisionDays,
+    Value<int?>? lastSuccessfulExportAt,
+    Value<int?>? backupNudgeDismissedAt,
+    Value<int?>? onboardingCompletedAt,
+    Value<int>? updatedAt,
+  }) {
+    return SettingsCompanion(
+      id: id ?? this.id,
+      preferredSessionMinutes:
+          preferredSessionMinutes ?? this.preferredSessionMinutes,
+      breakMinutes: breakMinutes ?? this.breakMinutes,
+      dailyLimitMinutes: dailyLimitMinutes ?? this.dailyLimitMinutes,
+      themeMode: themeMode ?? this.themeMode,
+      notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      showTaskNamesInNotifications:
+          showTaskNamesInNotifications ?? this.showTaskNamesInNotifications,
+      weekStartDay: weekStartDay ?? this.weekStartDay,
+      defaultEstimateAssignment:
+          defaultEstimateAssignment ?? this.defaultEstimateAssignment,
+      defaultEstimateProject:
+          defaultEstimateProject ?? this.defaultEstimateProject,
+      defaultEstimateQuiz: defaultEstimateQuiz ?? this.defaultEstimateQuiz,
+      defaultEstimateExam: defaultEstimateExam ?? this.defaultEstimateExam,
+      defaultEstimateReading:
+          defaultEstimateReading ?? this.defaultEstimateReading,
+      defaultEstimateOther: defaultEstimateOther ?? this.defaultEstimateOther,
+      significantDiffPct: significantDiffPct ?? this.significantDiffPct,
+      significantDiffMinutes:
+          significantDiffMinutes ?? this.significantDiffMinutes,
+      examRevisionDays: examRevisionDays ?? this.examRevisionDays,
+      lastSuccessfulExportAt:
+          lastSuccessfulExportAt ?? this.lastSuccessfulExportAt,
+      backupNudgeDismissedAt:
+          backupNudgeDismissedAt ?? this.backupNudgeDismissedAt,
+      onboardingCompletedAt:
+          onboardingCompletedAt ?? this.onboardingCompletedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (preferredSessionMinutes.present) {
+      map['preferred_session_minutes'] = Variable<int>(
+        preferredSessionMinutes.value,
+      );
+    }
+    if (breakMinutes.present) {
+      map['break_minutes'] = Variable<int>(breakMinutes.value);
+    }
+    if (dailyLimitMinutes.present) {
+      map['daily_limit_minutes'] = Variable<int>(dailyLimitMinutes.value);
+    }
+    if (themeMode.present) {
+      map['theme_mode'] = Variable<String>(themeMode.value);
+    }
+    if (notificationsEnabled.present) {
+      map['notifications_enabled'] = Variable<int>(notificationsEnabled.value);
+    }
+    if (showTaskNamesInNotifications.present) {
+      map['show_task_names_in_notifications'] = Variable<int>(
+        showTaskNamesInNotifications.value,
+      );
+    }
+    if (weekStartDay.present) {
+      map['week_start_day'] = Variable<int>(weekStartDay.value);
+    }
+    if (defaultEstimateAssignment.present) {
+      map['default_estimate_assignment'] = Variable<int>(
+        defaultEstimateAssignment.value,
+      );
+    }
+    if (defaultEstimateProject.present) {
+      map['default_estimate_project'] = Variable<int>(
+        defaultEstimateProject.value,
+      );
+    }
+    if (defaultEstimateQuiz.present) {
+      map['default_estimate_quiz'] = Variable<int>(defaultEstimateQuiz.value);
+    }
+    if (defaultEstimateExam.present) {
+      map['default_estimate_exam'] = Variable<int>(defaultEstimateExam.value);
+    }
+    if (defaultEstimateReading.present) {
+      map['default_estimate_reading'] = Variable<int>(
+        defaultEstimateReading.value,
+      );
+    }
+    if (defaultEstimateOther.present) {
+      map['default_estimate_other'] = Variable<int>(defaultEstimateOther.value);
+    }
+    if (significantDiffPct.present) {
+      map['significant_diff_pct'] = Variable<int>(significantDiffPct.value);
+    }
+    if (significantDiffMinutes.present) {
+      map['significant_diff_minutes'] = Variable<int>(
+        significantDiffMinutes.value,
+      );
+    }
+    if (examRevisionDays.present) {
+      map['exam_revision_days'] = Variable<int>(examRevisionDays.value);
+    }
+    if (lastSuccessfulExportAt.present) {
+      map['last_successful_export_at'] = Variable<int>(
+        lastSuccessfulExportAt.value,
+      );
+    }
+    if (backupNudgeDismissedAt.present) {
+      map['backup_nudge_dismissed_at'] = Variable<int>(
+        backupNudgeDismissedAt.value,
+      );
+    }
+    if (onboardingCompletedAt.present) {
+      map['onboarding_completed_at'] = Variable<int>(
+        onboardingCompletedAt.value,
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingsCompanion(')
+          ..write('id: $id, ')
+          ..write('preferredSessionMinutes: $preferredSessionMinutes, ')
+          ..write('breakMinutes: $breakMinutes, ')
+          ..write('dailyLimitMinutes: $dailyLimitMinutes, ')
+          ..write('themeMode: $themeMode, ')
+          ..write('notificationsEnabled: $notificationsEnabled, ')
+          ..write(
+            'showTaskNamesInNotifications: $showTaskNamesInNotifications, ',
+          )
+          ..write('weekStartDay: $weekStartDay, ')
+          ..write('defaultEstimateAssignment: $defaultEstimateAssignment, ')
+          ..write('defaultEstimateProject: $defaultEstimateProject, ')
+          ..write('defaultEstimateQuiz: $defaultEstimateQuiz, ')
+          ..write('defaultEstimateExam: $defaultEstimateExam, ')
+          ..write('defaultEstimateReading: $defaultEstimateReading, ')
+          ..write('defaultEstimateOther: $defaultEstimateOther, ')
+          ..write('significantDiffPct: $significantDiffPct, ')
+          ..write('significantDiffMinutes: $significantDiffMinutes, ')
+          ..write('examRevisionDays: $examRevisionDays, ')
+          ..write('lastSuccessfulExportAt: $lastSuccessfulExportAt, ')
+          ..write('backupNudgeDismissedAt: $backupNudgeDismissedAt, ')
+          ..write('onboardingCompletedAt: $onboardingCompletedAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Milestones extends Table with TableInfo<Milestones, MilestonesData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1077,8 +4040,42 @@ class Milestones extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  MilestonesData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MilestonesData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      isCompleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}is_completed'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
   }
 
   @override
@@ -1095,7 +4092,298 @@ class Milestones extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class EstimateCalibration extends Table with TableInfo {
+class MilestonesData extends DataClass implements Insertable<MilestonesData> {
+  final String id;
+  final int createdAt;
+  final int updatedAt;
+  final int? deletedAt;
+  final String taskId;
+  final String title;
+  final int isCompleted;
+  final int sortOrder;
+  const MilestonesData({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.taskId,
+    required this.title,
+    required this.isCompleted,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['task_id'] = Variable<String>(taskId);
+    map['title'] = Variable<String>(title);
+    map['is_completed'] = Variable<int>(isCompleted);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  MilestonesCompanion toCompanion(bool nullToAbsent) {
+    return MilestonesCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      taskId: Value(taskId),
+      title: Value(title),
+      isCompleted: Value(isCompleted),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory MilestonesData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MilestonesData(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      taskId: serializer.fromJson<String>(json['taskId']),
+      title: serializer.fromJson<String>(json['title']),
+      isCompleted: serializer.fromJson<int>(json['isCompleted']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'taskId': serializer.toJson<String>(taskId),
+      'title': serializer.toJson<String>(title),
+      'isCompleted': serializer.toJson<int>(isCompleted),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  MilestonesData copyWith({
+    String? id,
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    String? taskId,
+    String? title,
+    int? isCompleted,
+    int? sortOrder,
+  }) => MilestonesData(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    taskId: taskId ?? this.taskId,
+    title: title ?? this.title,
+    isCompleted: isCompleted ?? this.isCompleted,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  MilestonesData copyWithCompanion(MilestonesCompanion data) {
+    return MilestonesData(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      title: data.title.present ? data.title.value : this.title,
+      isCompleted: data.isCompleted.present
+          ? data.isCompleted.value
+          : this.isCompleted,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MilestonesData(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('taskId: $taskId, ')
+          ..write('title: $title, ')
+          ..write('isCompleted: $isCompleted, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    taskId,
+    title,
+    isCompleted,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MilestonesData &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.taskId == this.taskId &&
+          other.title == this.title &&
+          other.isCompleted == this.isCompleted &&
+          other.sortOrder == this.sortOrder);
+}
+
+class MilestonesCompanion extends UpdateCompanion<MilestonesData> {
+  final Value<String> id;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<String> taskId;
+  final Value<String> title;
+  final Value<int> isCompleted;
+  final Value<int> sortOrder;
+  final Value<int> rowid;
+  const MilestonesCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.isCompleted = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MilestonesCompanion.insert({
+    required String id,
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String taskId,
+    required String title,
+    this.isCompleted = const Value.absent(),
+    required int sortOrder,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       taskId = Value(taskId),
+       title = Value(title),
+       sortOrder = Value(sortOrder);
+  static Insertable<MilestonesData> custom({
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? taskId,
+    Expression<String>? title,
+    Expression<int>? isCompleted,
+    Expression<int>? sortOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (taskId != null) 'task_id': taskId,
+      if (title != null) 'title': title,
+      if (isCompleted != null) 'is_completed': isCompleted,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MilestonesCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<String>? taskId,
+    Value<String>? title,
+    Value<int>? isCompleted,
+    Value<int>? sortOrder,
+    Value<int>? rowid,
+  }) {
+    return MilestonesCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      taskId: taskId ?? this.taskId,
+      title: title ?? this.title,
+      isCompleted: isCompleted ?? this.isCompleted,
+      sortOrder: sortOrder ?? this.sortOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (isCompleted.present) {
+      map['is_completed'] = Variable<int>(isCompleted.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MilestonesCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('taskId: $taskId, ')
+          ..write('title: $title, ')
+          ..write('isCompleted: $isCompleted, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class EstimateCalibration extends Table
+    with TableInfo<EstimateCalibration, EstimateCalibrationData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1139,8 +4427,25 @@ class EstimateCalibration extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {taskType};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  EstimateCalibrationData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EstimateCalibrationData(
+      taskType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_type'],
+      )!,
+      lastAppliedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_applied_at'],
+      ),
+      dismissedAtQualifyingCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}dismissed_at_qualifying_count'],
+      ),
+    );
   }
 
   @override
@@ -1155,6 +4460,196 @@ class EstimateCalibration extends Table with TableInfo {
   ];
   @override
   bool get dontWriteConstraints => true;
+}
+
+class EstimateCalibrationData extends DataClass
+    implements Insertable<EstimateCalibrationData> {
+  final String taskType;
+  final int? lastAppliedAt;
+  final int? dismissedAtQualifyingCount;
+  const EstimateCalibrationData({
+    required this.taskType,
+    this.lastAppliedAt,
+    this.dismissedAtQualifyingCount,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['task_type'] = Variable<String>(taskType);
+    if (!nullToAbsent || lastAppliedAt != null) {
+      map['last_applied_at'] = Variable<int>(lastAppliedAt);
+    }
+    if (!nullToAbsent || dismissedAtQualifyingCount != null) {
+      map['dismissed_at_qualifying_count'] = Variable<int>(
+        dismissedAtQualifyingCount,
+      );
+    }
+    return map;
+  }
+
+  EstimateCalibrationCompanion toCompanion(bool nullToAbsent) {
+    return EstimateCalibrationCompanion(
+      taskType: Value(taskType),
+      lastAppliedAt: lastAppliedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastAppliedAt),
+      dismissedAtQualifyingCount:
+          dismissedAtQualifyingCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dismissedAtQualifyingCount),
+    );
+  }
+
+  factory EstimateCalibrationData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EstimateCalibrationData(
+      taskType: serializer.fromJson<String>(json['taskType']),
+      lastAppliedAt: serializer.fromJson<int?>(json['lastAppliedAt']),
+      dismissedAtQualifyingCount: serializer.fromJson<int?>(
+        json['dismissedAtQualifyingCount'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'taskType': serializer.toJson<String>(taskType),
+      'lastAppliedAt': serializer.toJson<int?>(lastAppliedAt),
+      'dismissedAtQualifyingCount': serializer.toJson<int?>(
+        dismissedAtQualifyingCount,
+      ),
+    };
+  }
+
+  EstimateCalibrationData copyWith({
+    String? taskType,
+    Value<int?> lastAppliedAt = const Value.absent(),
+    Value<int?> dismissedAtQualifyingCount = const Value.absent(),
+  }) => EstimateCalibrationData(
+    taskType: taskType ?? this.taskType,
+    lastAppliedAt: lastAppliedAt.present
+        ? lastAppliedAt.value
+        : this.lastAppliedAt,
+    dismissedAtQualifyingCount: dismissedAtQualifyingCount.present
+        ? dismissedAtQualifyingCount.value
+        : this.dismissedAtQualifyingCount,
+  );
+  EstimateCalibrationData copyWithCompanion(EstimateCalibrationCompanion data) {
+    return EstimateCalibrationData(
+      taskType: data.taskType.present ? data.taskType.value : this.taskType,
+      lastAppliedAt: data.lastAppliedAt.present
+          ? data.lastAppliedAt.value
+          : this.lastAppliedAt,
+      dismissedAtQualifyingCount: data.dismissedAtQualifyingCount.present
+          ? data.dismissedAtQualifyingCount.value
+          : this.dismissedAtQualifyingCount,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EstimateCalibrationData(')
+          ..write('taskType: $taskType, ')
+          ..write('lastAppliedAt: $lastAppliedAt, ')
+          ..write('dismissedAtQualifyingCount: $dismissedAtQualifyingCount')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(taskType, lastAppliedAt, dismissedAtQualifyingCount);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EstimateCalibrationData &&
+          other.taskType == this.taskType &&
+          other.lastAppliedAt == this.lastAppliedAt &&
+          other.dismissedAtQualifyingCount == this.dismissedAtQualifyingCount);
+}
+
+class EstimateCalibrationCompanion
+    extends UpdateCompanion<EstimateCalibrationData> {
+  final Value<String> taskType;
+  final Value<int?> lastAppliedAt;
+  final Value<int?> dismissedAtQualifyingCount;
+  final Value<int> rowid;
+  const EstimateCalibrationCompanion({
+    this.taskType = const Value.absent(),
+    this.lastAppliedAt = const Value.absent(),
+    this.dismissedAtQualifyingCount = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EstimateCalibrationCompanion.insert({
+    required String taskType,
+    this.lastAppliedAt = const Value.absent(),
+    this.dismissedAtQualifyingCount = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : taskType = Value(taskType);
+  static Insertable<EstimateCalibrationData> custom({
+    Expression<String>? taskType,
+    Expression<int>? lastAppliedAt,
+    Expression<int>? dismissedAtQualifyingCount,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (taskType != null) 'task_type': taskType,
+      if (lastAppliedAt != null) 'last_applied_at': lastAppliedAt,
+      if (dismissedAtQualifyingCount != null)
+        'dismissed_at_qualifying_count': dismissedAtQualifyingCount,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EstimateCalibrationCompanion copyWith({
+    Value<String>? taskType,
+    Value<int?>? lastAppliedAt,
+    Value<int?>? dismissedAtQualifyingCount,
+    Value<int>? rowid,
+  }) {
+    return EstimateCalibrationCompanion(
+      taskType: taskType ?? this.taskType,
+      lastAppliedAt: lastAppliedAt ?? this.lastAppliedAt,
+      dismissedAtQualifyingCount:
+          dismissedAtQualifyingCount ?? this.dismissedAtQualifyingCount,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (taskType.present) {
+      map['task_type'] = Variable<String>(taskType.value);
+    }
+    if (lastAppliedAt.present) {
+      map['last_applied_at'] = Variable<int>(lastAppliedAt.value);
+    }
+    if (dismissedAtQualifyingCount.present) {
+      map['dismissed_at_qualifying_count'] = Variable<int>(
+        dismissedAtQualifyingCount.value,
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EstimateCalibrationCompanion(')
+          ..write('taskType: $taskType, ')
+          ..write('lastAppliedAt: $lastAppliedAt, ')
+          ..write('dismissedAtQualifyingCount: $dismissedAtQualifyingCount, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
 }
 
 class DatabaseAtV1 extends GeneratedDatabase {

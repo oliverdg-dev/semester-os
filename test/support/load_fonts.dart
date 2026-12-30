@@ -16,3 +16,14 @@ Future<void> loadAppFonts() async {
     await loader.load();
   }
 }
+
+/// Stands in for SF on iOS: the test font is one em per letter, far wider than
+/// any real face, so a "does it fit" check needs a real one.
+Future<void> loadIosStandInFont() async {
+  // Display is the large navigation title.
+  for (final family in ['CupertinoSystemText', 'CupertinoSystemDisplay']) {
+    final loader = FontLoader(family)
+      ..addFont(rootBundle.load('assets/fonts/IBMPlexSans-Regular.ttf'));
+    await loader.load();
+  }
+}

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
+import '../../../../core/widgets/app_button.dart';
 
 /// Today's single visual anchor (DESIGN_SYSTEM §7, UX_FLOWS §3): what to do
 /// next, one supporting line and at most one primary action. It sits at the
@@ -10,22 +12,32 @@ class NextActionBlock extends StatelessWidget {
   const NextActionBlock({
     super.key,
     required this.headline,
-    required this.supporting,
-    this.primaryLabel,
-    this.onPrimary,
-    this.secondaryLabel,
-    this.onSecondary,
-  }) : assert((primaryLabel == null) == (onPrimary == null)),
-       assert((secondaryLabel == null) == (onSecondary == null));
+    this.supporting,
+    this.spokenSupporting,
+    this.supportingWidget,
+    this.detail,
+    this.primary,
+    this.secondary = const [],
+  }) : assert((supporting == null) != (supportingWidget == null));
 
   final String headline;
-  final String supporting;
 
-  /// The only filled button on Today. Omitted until its feature exists.
-  final String? primaryLabel;
-  final VoidCallback? onPrimary;
-  final String? secondaryLabel;
-  final VoidCallback? onSecondary;
+  /// The supporting line as text, or [supportingWidget] when it ticks.
+  final String? supporting;
+
+  /// What a screen reader says instead of [supporting].
+  final String? spokenSupporting;
+  final Widget? supportingWidget;
+
+  /// A second line under [supporting] (a date with its distance), on its own
+  /// line so a date never wraps mid-way.
+  final String? detail;
+
+  /// The only filled button on Today.
+  final NextActionButton? primary;
+
+  /// Text buttons beside it ("Complete", "Skip", "Open Plan").
+  final List<NextActionButton> secondary;
 
   @override
   Widget build(BuildContext context) {
@@ -38,29 +50,49 @@ class NextActionBlock extends StatelessWidget {
           child: Text(headline, style: theme.textTheme.headlineSmall),
         ),
         const SizedBox(height: Space.xs),
-        Text(
-          supporting,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        supportingWidget ??
+            Text(
+              supporting!,
+              semanticsLabel: spokenSupporting,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+        if (detail != null)
+          Text(
+            detail!,
+            style: context.appText.numeric.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-        if (onPrimary != null || onSecondary != null) ...[
+        if (primary != null || secondary.isNotEmpty) ...[
           const SizedBox(height: Space.lg),
           Wrap(
-            spacing: Space.sm,
+            // Text buttons have no side padding; the gap separates them.
+            spacing: Space.lg,
             runSpacing: Space.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (onPrimary != null)
-                FilledButton(onPressed: onPrimary, child: Text(primaryLabel!)),
-              if (onSecondary != null)
-                TextButton(
-                  onPressed: onSecondary,
-                  child: Text(secondaryLabel!),
+              if (primary != null)
+                AppButton.filled(
+                  label: primary!.label,
+                  onPressed: primary!.onPressed,
                 ),
+              for (final b in secondary)
+                AppButton.text(label: b.label, onPressed: b.onPressed),
             ],
           ),
         ],
       ],
     );
   }
+}
+
+/// A button of the block. A null [onPressed] shows it disabled (an action is
+/// running).
+class NextActionButton {
+  const NextActionButton(this.label, this.onPressed);
+
+  final String label;
+  final VoidCallback? onPressed;
 }

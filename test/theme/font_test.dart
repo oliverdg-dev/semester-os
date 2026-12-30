@@ -82,4 +82,116 @@ void main() {
     );
     expect(android.appBarTheme.titleTextStyle?.fontFamily, kAppFontFamily);
   });
+
+  group('letter spacing (impeccable critique 2026-10-13)', () {
+    // The Material 3 text theme merged into ThemeData carries tracking
+    // tuned for Roboto: +0.5 on body large, +0.4 on body small, +0.1 on label
+    // large. Measured with this very check before the fix; IBM Plex Sans is
+    // set at zero.
+    testWidgets('Material 3 alone would add tracking to Plex (the reason for '
+        'the explicit zero)', (tester) async {
+      late TextTheme resolved;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(useMaterial3: true, fontFamily: kAppFontFamily),
+          home: Builder(
+            builder: (context) {
+              resolved = Theme.of(context).textTheme;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(resolved.bodyLarge!.letterSpacing, 0.5);
+      expect(resolved.bodySmall!.letterSpacing, 0.4);
+      expect(resolved.labelLarge!.letterSpacing, 0.1);
+    });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      for (final brightness in Brightness.values) {
+        testWidgets('every role resolves to zero tracking ($platform, '
+            '$brightness)', (tester) async {
+          late ThemeData resolved;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: buildTheme(brightness, platform: platform),
+              home: Builder(
+                builder: (context) {
+                  resolved = Theme.of(context);
+                  return const SizedBox();
+                },
+              ),
+            ),
+          );
+          final t = resolved.textTheme;
+          final extra = resolved.extension<AppTextStyles>()!;
+          for (final (name, style) in {
+            'displaySmall': t.displaySmall,
+            'headlineSmall': t.headlineSmall,
+            'titleLarge': t.titleLarge,
+            'titleMedium': t.titleMedium,
+            'titleSmall': t.titleSmall,
+            'bodyLarge': t.bodyLarge,
+            'bodyMedium': t.bodyMedium,
+            'bodySmall': t.bodySmall,
+            'labelLarge': t.labelLarge,
+            'labelMedium': t.labelMedium,
+            'labelSmall': t.labelSmall,
+            'numeric': extra.numeric,
+            'numericSmall': extra.numericSmall,
+            'numericLarge': extra.numericLarge,
+            'timer': extra.timer,
+            'dateLine': extra.dateLine,
+            'iosBody': extra.iosBody,
+            'iosCaption': extra.iosCaption,
+          }.entries.map((e) => (e.key, e.value))) {
+            expect(style!.letterSpacing, 0, reason: name);
+          }
+        });
+      }
+    }
+  });
+
+  test('the new text roles: numericSmall 14 tabular, iOS body 17 and caption '
+      '13 in the system face', () {
+    for (final brightness in Brightness.values) {
+      final extra = buildTheme(brightness).extension<AppTextStyles>()!;
+      expect(extra.numericSmall.fontSize, 14);
+      expect(
+        extra.numericSmall.fontFeatures,
+        contains(const FontFeature.tabularFigures()),
+      );
+      expect(extra.iosBody.fontSize, 17);
+      expect(extra.iosBody.fontFamily, kIosSystemFontFamily);
+      expect(extra.iosBody.fontWeight, FontWeight.w400);
+      expect(extra.iosCaption.fontSize, 13);
+      expect(extra.iosCaption.fontFamily, kIosSystemFontFamily);
+      expect(extra.iosCaption.fontWeight, FontWeight.w400);
+    }
+  });
+
+  test('screens and widgets take sizes and radii from the theme tokens', () {
+    final offenders = <String>[];
+    for (final dir in [
+      'lib/core/widgets',
+      'lib/features/tasks/presentation',
+      'lib/features/settings/presentation',
+      'lib/features/subjects/presentation',
+      'lib/features/dashboard/presentation',
+    ]) {
+      for (final file in Directory(dir).listSync(recursive: true)) {
+        if (file is! File || !file.path.endsWith('.dart')) continue;
+        final lines = file.readAsLinesSync();
+        for (var i = 0; i < lines.length; i++) {
+          final line = lines[i];
+          if (RegExp(r'fontSize:\s*\d').hasMatch(line) ||
+              line.contains('Radius.circular(') ||
+              line.contains('BorderRadius.circular(')) {
+            offenders.add('${file.path}:${i + 1}: ${line.trim()}');
+          }
+        }
+      }
+    }
+    expect(offenders, isEmpty, reason: 'use AppTextStyles and Radii tokens');
+  });
 }

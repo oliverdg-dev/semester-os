@@ -1,0 +1,20 @@
+name: Setup
+description: Pinned Flutter, packages and generated Drift code.
+runs:
+  using: composite
+  steps:
+    # Reads the exact Flutter version pinned in pubspec.yaml (environment.flutter).
+    - uses: subosito/flutter-action@v2
+      with:
+        flutter-version-file: pubspec.yaml
+        cache: true
+
+    - name: Packages
+      shell: bash
+      run: |
+        flutter pub get
+        (cd packages/semester_scheduler && dart pub get)
+
+    - name: Generate Drift code
+      shell: bash
+      run: dart run build_runner build

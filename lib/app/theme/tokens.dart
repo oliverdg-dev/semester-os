@@ -1,4 +1,3 @@
-import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
 /// Color tokens from docs/DESIGN_SYSTEM.md §2. Contrast ratios are checked by
@@ -60,12 +59,27 @@ class AppPalette {
   /// Kept visibly apart from the accent and capacity colors (contrast test).
   final List<Color> subjects;
 
+  /// Names of the subject colors, in palette order. A swatch is never the only
+  /// identifier: the color picker reads the name aloud.
+  static const subjectNames = [
+    'Blue',
+    'Plum',
+    'Green',
+    'Rose',
+    'Orange',
+    'Olive',
+    'Ochre',
+    'Sky',
+    'Slate',
+    'Brown',
+  ];
+
   static const light = AppPalette(
     background: Color(0xFFF6F7F8),
     surface: Color(0xFFFFFFFF),
     surfaceVariant: Color(0xFFEEF0F2),
     divider: Color(0xFFE3E6EA),
-    outline: Color(0xFF8A929C),
+    outline: Color(0xFF838B95),
     textPrimary: Color(0xFF15181C),
     textSecondary: Color(0xFF4A525C),
     accent: Color(0xFF0F766E),
@@ -133,6 +147,9 @@ class AppPalette {
 
 /// 4-pt spacing scale (DESIGN_SYSTEM §4).
 abstract final class Space {
+  /// A line's width: the gap around a grid block.
+  static const double hairline = 1;
+  static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 8;
   static const double md = 12;
@@ -141,30 +158,47 @@ abstract final class Space {
   static const double xxl = 32;
   static const double xxxl = 48;
 
+  /// From an Android form field's edge to its text, typed or picked: Material's
+  /// own inset for an outlined text field.
+  static const double fieldInset = lg;
+
+  /// Minimum height and width of an Android tap target (Material 48 dp).
+  static const double minTarget = 48;
+
   /// Page gutter for compact widths; medium and expanded use [xl].
   static const double gutterCompact = lg;
 
+  /// Added before the leading end of an iOS top bar in an iPad window, so a
+  /// control starts right of the system's window controls, which end about 70
+  /// from the window's left edge. The bar's own 16 comes on top.
+  static const double windowControlsInset = 60;
+
+  /// How far down the window those controls reach, with a gap.
+  static const double windowControlsBottom = 56;
+
   /// Maximum width of a reading column.
   static const double maxContentWidth = 720;
+
+  /// Maximum width of the Android quick-add bottom sheet (Material 3 sheets
+  /// stop at 640 dp on wide windows).
+  static const double sheetMaxWidth = 640;
+
+  /// Maximum width of the session timer's centered panel (RESPONSIVE_DESIGN §2)
+  /// and of onboarding's buttons.
+  static const double timerMaxWidth = 560;
+
+  /// Minimum height of an iOS list row and of every iOS tap target (HIG 44 pt).
+  static const double iosMinTarget = 44;
 }
 
 /// Corner radii (DESIGN_SYSTEM §4).
 abstract final class Radii {
   static const chip = Radius.circular(4);
   static const block = Radius.circular(8);
+
+  /// Corners of an iOS inset grouped section (settings and forms on iOS).
+  static const group = Radius.circular(10);
   static const sheet = Radius.circular(16);
-}
-
-/// Motion tokens (DESIGN_SYSTEM §6). Callers use [Motion.duration] so reduced
-/// motion turns transitions instant.
-abstract final class Motion {
-  static const short = Duration(milliseconds: 150);
-  static const medium = Duration(milliseconds: 200);
-  static const long = Duration(milliseconds: 250);
-  static const curve = Curves.easeOutCubic;
-
-  static Duration duration(Duration base, {required bool reduceMotion}) =>
-      reduceMotion ? Duration.zero : base;
 }
 
 /// Width classes from docs/RESPONSIVE_DESIGN.md §1.
